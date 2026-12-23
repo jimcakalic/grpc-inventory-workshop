@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: inventory-client
+
+server:
+  port: 8085
+
+grpc:
+  registry:
+    host: localhost
+    port: 9090
+  client:
+    service-name: inventory
+    instance-id-prefix: inventory-
+    total-shards: 3
+    reconnect-delay-ms: 1000
+    snapshot-poll-interval-ms: 3000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus

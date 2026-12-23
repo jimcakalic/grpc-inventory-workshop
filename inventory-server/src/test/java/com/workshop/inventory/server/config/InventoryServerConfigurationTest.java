@@ -1,0 +1,50 @@
+package com.workshop.inventory.server.config;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.workshop.inventory.server.domain.IdempotencyTracker;
+import com.workshop.inventory.server.domain.InventoryStore;
+import com.workshop.inventory.server.grpc.InventoryMutationOutcomeMapper;
+import com.workshop.inventory.server.grpc.InventoryProductMapper;
+import com.workshop.inventory.server.observability.InventoryRpcMetrics;
+import com.workshop.inventory.server.registration.ShardIdentity;
+import io.grpc.ManagedChannel;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.time.Clock;
+import org.junit.jupiter.api.Test;
+
+class InventoryServerConfigurationTest {
+
+    @Test
+    void constructsDomainTransportAndObservabilityBeans() {
+        final InventoryServerConfiguration configuration = new InventoryServerConfiguration();
+        final Clock clock = configuration.inventoryClock();
+        final IdempotencyTracker tracker = configuration.idempotencyTracker(clock, 10_000L);
+        final InventoryStore store = configuration.inventoryStore(tracker, clock);
+        final ShardIdentity identity = configuration.shardIdentity(1, 3, "inventory.local", 9092, "inventory");
+        final InventoryProductMapper productMapper = configuration.inventoryProductMapper(identity);
+        final InventoryMutationOutcomeMapper outcomeMapper =
+                configuration.inventoryMutationOutcomeMapper(productMapper);
+        final InventoryRpcMetrics metrics = configuration.inventoryRpcMetrics(
+                new SimpleMeterRegistry(), identity);
+        final ManagedChannel registryChannel = configuration.registryChannel("localhost", 9090);
+
+        assertEquals("inventory-1", identity.instanceId());
+        assertTrue(store.list("").isEmpty());
+        assertNotNull(outcomeMapper);
+        assertNotNull(metrics);
+        registryChannel.shutdownNow();
+    }
+
+    @Test
+    void rejectsInvalidRetentionAndShardConfiguration() {
+        final InventoryServerConfiguration configuration = new InventoryServerConfiguration();
+        final Clock clock = configuration.inventoryClock();
+        assertThrows(IllegalArgumentException.class, () -> configuration.idempotencyTracker(clock, 0));
+        assertThrows(IllegalArgumentException.class,
+                () -> configuration.shardIdentity(3, 3, "localhost", 9091, "inventory"));
+    }
+}

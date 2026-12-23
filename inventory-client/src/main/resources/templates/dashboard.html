@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>grpc-inventory-workshop Dashboard</title>
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <script src="https://unpkg.com/htmx.org@1.9.12/dist/ext/sse.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; background: #f8fafc; color: #0f172a; }
+    .card { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; }
+    .snapshot { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .75rem; padding: .75rem 0; border-top: 1px solid #e2e8f0; }
+    .snapshot small { color: #64748b; }
+  </style>
+</head>
+<body>
+  <h1>gRPC Inventory Workshop</h1>
+  <div class="card" hx-ext="sse" sse-connect="/events/inventory" sse-swap="snapshot" hx-swap="beforeend">
+    <h2>Live inventory snapshots</h2>
+    <p>Waiting for shard snapshots from the gRPC inventory stream...</p>
+  </div>
+</body>
+</html>

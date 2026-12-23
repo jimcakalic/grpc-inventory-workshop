@@ -1,0 +1,264 @@
+# Engineering Tutorial & Learning Guide: `grpc-inventory-workshop`
+
+Welcome to `grpc-inventory-workshop`. This guide is a **hands-on tutorial** designed to take a junior engineer from basic Java services to building **resilient, distributed gRPC systems**. Rather than telling you to "study" a file, every section embeds the actual design concepts, code snippets from this repository, and the distributed-systems reasoning behind them.
+
+---
+
+## Table of Contents
+
+1. [System Architecture & Module Boundaries](#1-system-architecture--module-boundaries)
+2. [Why Explicit gRPC-Java Instead of Starters](#2-why-explicit-grpc-java-instead-of-starters)
+3. [Service Discovery & Failure Detection (`registry` + `common-grpc`)](#3-service-discovery--failure-detection-registry--common-grpc)
+4. [Object-Oriented Design & Java 21 Idioms in This Codebase](#4-object-oriented-design--java-21-idioms-in-this-codebase)
+5. [Shard-Local Concurrency & Atomic State (`inventory-server`)](#5-shard-local-concurrency--atomic-state-inventory-server)
+6. [Idempotency: Making Retries Safe Across Network Failures](#6-idempotency-making-retries-safe-across-network-failures)
+7. [Correlated Unary-over-Bidirectional-Stream Multiplexing (`inventory-client`)](#7-correlated-unary-over-bidirectional-stream-multiplexing-inventory-client)
+8. [Testing Distributed Code Deterministically (No Reflection)](#8-testing-distributed-code-deterministically-no-reflection)
+9. [Observability, Chaos Engineering & Failure Terminology](#9-observability-chaos-engineering--failure-terminology)
+10. [Hands-On Lab Exercises](#10-hands-on-lab-exercises)
+
+---
+
+## 1. System Architecture & Module Boundaries
+
+Visual diagrams (both SVG and PNG) are located in `docs/diagrams/`:
+
+* `docs/diagrams/system-architecture.svg` / `.png` — Full topology across UI, client gateway, registry, shards, and observability.
+* `docs/diagrams/registry-discovery-flow.svg` / `.png` — Heartbeat registration, watch-stream pushes, and eviction on process failure.
+* `docs/diagrams/bidi-stream-multiplexing.svg` / `.png` — How concurrent requests share one persistent HTTP/2 bidirectional stream.
+
+The project is split into five Maven modules so that **wire contracts**, **shared transport plumbing**, **discovery**, **stateful shards**, and **edge gateway logic** never leak into each other:
+
+| Module | Role | Key Distributed Concept |
+| :--- | :--- | :--- |
+| `proto` | Protobuf v3 schemas (`registry.proto`, `inventory.proto`) | Contract-first schema evolution |
+| `common-grpc` | `RegistryNameResolver`, `EndpointAddressTranslator`, `ShardAwareLoadBalancer`, `RoutingHeaders` | Custom client-side service discovery & shard routing |
+| `registry` | `EndpointCatalog`, `GrpcRegistryService`, lifecycle server | Lease/heartbeat-based membership tracking |
+| `inventory-server` | `InventoryGrpcService`, product/stock mutators, registry and Netty lifecycles | Atomic product commands, idempotency, and observable server streams |
+| `inventory-client` | `InventoryClientTransportLifecycle`, per-shard sessions, snapshot feed, dashboard | Shard-pinned multiplexing and live SSE presentation |
+
+---
+
+## 2. Why Explicit gRPC-Java Instead of Starters
+
+Many Spring Boot projects pull in third-party gRPC starters that hide `io.grpc.Server`, `ManagedChannel`, `NameResolver`, and `LoadBalancer` behind auto-configuration annotations. In this workshop, we wire them **explicitly** via Spring `@Configuration` and `SmartLifecycle` beans.
+
+Why? Because in distributed systems, the hardest bugs live in the transport layer:
+* **Channel lifecycle:** When does a channel open, reconnect, or shut down gracefully?
+* **Name resolution:** How does a client learn that Shard 1 disappeared?
+* **Load balancing:** How do you route a request for `SKU-100` to Shard 0 instead of blindly round-robining?
+* **Backpressure and stream termination:** What happens to 200 in-flight requests if a TCP connection drops?
+
+By wiring gRPC-Java explicitly and pairing it with **Java 21 virtual threads** and `TCP_NODELAY`, you can trace every frame from an HTTP/SSE request down to the HTTP/2 stream and back.
+
+---
+
+## 3. Service Discovery & Failure Detection (`registry` + `common-grpc`)
+
+In a static monolith, a caller reads a fixed URL from a config file. In a dynamic distributed system, pods start, stop, relocate, and experience process failures.
+
+### How the Registry Works
+1. **Registration via Heartbeat Stream:** Each `inventory-server` shard holds an immutable `ShardIdentity`:
+   ```java
+   public record ShardIdentity(
+           String instanceId, String serviceName, int shardId, int totalShards, String host, int port) {
+       public ShardIdentity {
+           if (instanceId == null || instanceId.isBlank()) {
+               throw new IllegalArgumentException("instanceId must not be blank");
+           }
+           if (serviceName == null || serviceName.isBlank()) {
+               throw new IllegalArgumentException("serviceName must not be blank");
+           }
+           if (shardId < 0 || totalShards <= 0 || shardId >= totalShards) {
+               throw new IllegalArgumentException("shardId must be in [0, totalShards)");
+           }
+           if (host == null || host.isBlank()) {
+               throw new IllegalArgumentException("host must not be blank");
+           }
+           if (port <= 0 || port > 65_535) {
+               throw new IllegalArgumentException("port must be between 1 and 65535");
+           }
+       }
+   }
+   ```
+   `RegistryRegistrationLifecycle` opens the client-streaming heartbeat to `registry` (`:9090`), sends an immediate registration, and reconnects after stream interruption. `InventoryGrpcServerLifecycle` starts the shard's Netty listener first, with a Java 21 virtual-thread executor and `TCP_NODELAY`.
+2. **Immediate Eviction on Stream Interruption:** When a shard shuts down cleanly or suffers a process failure, its gRPC stream closes or errors. `registry` detects that stream interruption and immediately evicts the endpoint from its `EndpointCatalog`—and also expires stale heartbeats if a network partition silently halts frames.
+3. **Push-Based Watch Streams:** `inventory-client` opens a watch stream to `registry`. Whenever `EndpointCatalog` changes, `registry` pushes a fresh endpoint snapshot to all watchers. `RegistryNameResolver` hands those updated addresses to `ShardAwareLoadBalancer`.
+
+**Takeaway:** Push-based streaming discovery reacts in milliseconds to shard failure without hammering the registry with high-frequency HTTP polling.
+
+---
+
+## 4. Object-Oriented Design & Java 21 Idioms in This Codebase
+
+Good distributed systems require clear local code. This repository enforces strict Object-Oriented Design rules:
+
+### Rule A: "Ask, Don't Tell"
+In traditional JavaBean code, callers pull fields out of a store (`store.getStock("SKU-100")`), subtract in the caller, and call `store.setStock("SKU-100", next)`. In a concurrent server, that **check-then-act** pattern causes race conditions (two threads read `10`, both subtract `6`, and inventory goes negative).
+
+Instead, `InventoryStore` exposes **domain commands** (`replenish`, `reserve`, `inspect`). Callers ask the store to perform an atomic reservation; the store encapsulates both the state and the concurrency guard.
+
+### Rule B: Immutable `record`s as Mementos
+When data crosses a boundary (Protobuf ↔ Domain ↔ UI), we use immutable Java `record`s with **compact constructors** that enforce invariants immediately on creation:
+```java
+public record InventorySnapshot(
+        String sku,
+        String name,
+        int availableQuantity,
+        int reservedQuantity,
+        int allocatedQuantity,
+        long version,
+        Instant updatedAt) {
+    public InventorySnapshot {
+        if (sku == null || sku.isBlank()) {
+            throw new IllegalArgumentException("sku must not be blank");
+        }
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("name must not be blank");
+        }
+        if (availableQuantity < 0) {
+            throw new IllegalArgumentException("availableQuantity must not be negative");
+        }
+        if (reservedQuantity < 0) {
+            throw new IllegalArgumentException("reservedQuantity must not be negative");
+        }
+        if (allocatedQuantity < 0) {
+            throw new IllegalArgumentException("allocatedQuantity must not be negative");
+        }
+        if (version < 0) {
+            throw new IllegalArgumentException("version must not be negative");
+        }
+        Objects.requireNonNull(updatedAt, "updatedAt must not be null");
+    }
+}
+```
+Because `InventorySnapshot` is immutable, it can be safely shared across threads, logged, serialized, and cached with zero defensive copying.
+
+### Rule C: Sealed Interfaces for Exhaustive Outcomes
+Instead of returning `null`, magic integers, or throwing exceptions for normal business outcomes like "out of stock," RPC mutations return `InventoryMutationOutcome`:
+```java
+public sealed interface InventoryMutationOutcome
+        permits InventoryMutationOutcome.Applied,
+                InventoryMutationOutcome.Duplicate,
+                InventoryMutationOutcome.InsufficientStock,
+                InventoryMutationOutcome.InsufficientReservation,
+                InventoryMutationOutcome.VersionConflict,
+                InventoryMutationOutcome.ProductAlreadyExists,
+                InventoryMutationOutcome.ProductNotFound {
+    ...
+}
+```
+The legacy three-argument `reserve` method still demonstrates `ReservationOutcome`; the gRPC adapters use the broader mutation result for create, replenish, reserve, release, and allocate. Callers can use Java 21 pattern matching and handle failures without examining mutable store state.
+
+### Rule D: Zero Lombok, Zero `*Utils`, Zero Technical Prefixes
+* **No Lombok:** Explicit constructors and compact validation keep invariants visible in code review and static analysis.
+* **No `*Utils` / `*Helper` classes:** Static grab-bag classes hide missing domain collaborators.
+* **No `I` / `C` prefixes:** Use `InventoryStore` and `InMemoryInventoryStore`, not `IInventoryStore`.
+
+---
+
+## 5. Shard-Local Concurrency & Atomic State (`inventory-server`)
+
+Look at `InMemoryInventoryStore.java`, `InventoryProductMutator.java`, and `InventoryStockMutator.java`. A shard-local concurrent map stores each immutable product snapshot, including available, reserved, and allocated balances.
+
+`InventoryStockMutator` performs the check and update inside `ConcurrentMap.compute`: reserve moves units from available to reserved, release moves them back, and allocate moves them from available to allocated. A positive `expectedVersion` is checked in that same per-SKU critical section; a mismatch becomes a `VersionConflict` mapped to gRPC `ABORTED`.
+
+### Why `ConcurrentHashMap.compute` Matters
+1. **Per-key atomicity:** Two threads reserving `SKU-100` simultaneously are serialized only on the bin lock for `SKU-100`. Requests for `SKU-200` proceed in parallel without blocking.
+2. **No lost updates:** The read of `existing`, the check `available < quantity`, the increment of `version`, and the write of `updated` happen as a single atomic transition.
+3. **Why `AtomicReference<InventoryMutationOutcome>`?** A lambda passed to `compute` returns the new map value (`InventorySnapshot`), not the business outcome. The reference captures the exact domain result produced inside that critical section.
+
+---
+
+## 6. Idempotency: Making Retries Safe Across Network Failures
+
+In distributed systems, there is a fundamental ambiguity called the **Two Generals Problem**: if a client sends `reserve("SKU-100", 4)` and the TCP stream drops before the response arrives, the client *cannot know* whether the server:
+* Never received the request, OR
+* Committed the reservation and lost the reply packet.
+
+If the client retries blindly, it might deduct `4` units **twice** (`8` units total).
+
+### How `IdempotencyTracker` Solves This
+Every mutation carries a client-generated `idempotencyKey`. `IdempotencyTracker.executeOnce(...)` serializes equal command fingerprints with bounded striped locks before the store changes `ledger`.
+* If the operation, SKU, quantity/version, and key match an unexpired recorded command, the store returns a `Duplicate` result **without applying the mutation again**.
+* If the entry's `recordedAt + retentionWindow` is before `clock.instant()`, it is lazily evicted so memory stays bounded.
+* Different operation payloads produce different fingerprints, so accidentally reusing a key for another SKU or quantity cannot replay an unrelated snapshot.
+
+**Design Tip:** Inject `java.time.Clock` rather than calling `Instant.now()` directly. That lets unit tests use `Clock.fixed(...)` to test TTL expiration deterministically with zero `Thread.sleep(...)` calls.
+
+---
+
+## 7. Correlated Unary-over-Bidirectional-Stream Multiplexing (`inventory-client`)
+
+A standard gRPC unary call creates one RPC per logical request. When you want to push many concurrent operations over a **single persistent bidirectional stream** (`StreamFrame`), responses can arrive out of order.
+
+`InventoryClientTransportLifecycle` registers the custom resolver and load balancer, then creates one `InventoryClientShardSession` per shard. Each session attaches `workshop-target-instance-id` metadata so the initial stream is pinned to `inventory-<shardId>`; each frame is routed to the session chosen by the same `floorMod(sku.hashCode(), totalShards)` rule used by `ShardAwareLoadBalancer`.
+
+`StreamFrameMultiplexer` bridges concurrent callers to those shard sessions. `CorrelatedFrame` contains the real protobuf `StreamFrame`, and each pending entry retains both the request and its future:
+
+```java
+public CompletableFuture<CorrelatedFrame> send(final CorrelatedFrame frame) {
+    Objects.requireNonNull(frame, "frame must not be null");
+    final CompletableFuture<CorrelatedFrame> future = new CompletableFuture<>();
+    final PendingRequest pending = new PendingRequest(frame, future);
+    final PendingRequest existing = inFlight.putIfAbsent(frame.correlationId(), pending);
+    if (existing != null) {
+        throw new IllegalArgumentException("Duplicate in-flight correlationId: " + frame.correlationId());
+    }
+    try {
+        outboundWriter.accept(frame);
+    } catch (RuntimeException ex) {
+        inFlight.remove(frame.correlationId(), pending);
+        future.completeExceptionally(ex);
+    }
+    return future;
+}
+```
+
+### Key Distributed Mechanics
+1. **Correlation Map (`ConcurrentHashMap<String, PendingRequest>`):** Before writing the frame to the wire, the multiplexer registers its request and `CompletableFuture` under `correlationId`. Putting it in the map *before* writing prevents a race condition where a fast server reply arrives before registration.
+2. **Duplicate Correlation Guard:** `putIfAbsent` rejects accidental reuse of an active `correlationId`.
+3. **Unmatched Inbound Handling:** `completeInbound(...)` removes the future and completes it; if a late frame arrives after a timeout or stream reset, it logs a warning and returns `false` instead of throwing.
+4. **Fail-Fast on Stream Interruption:** `failMatchingInFlight(...)` fails requests routed through an interrupted shard session without disturbing other shards; application shutdown uses `failAllInFlight(cause)`.
+
+### Dashboard snapshot path
+
+`InventorySnapshotPollingLifecycle` periodically calls server-streaming `ListProducts` through the same discovered channel. `InventorySnapshotFeed` keeps the newest version per pod/SKU and fans changes out to `InventoryDashboardController`, which renders escaped HTML as the named `snapshot` SSE event consumed by `dashboard.html`.
+
+---
+
+## 8. Testing Distributed Code Deterministically (No Reflection)
+
+This repository enforces:
+* **PMD (`maven-pmd-plugin`):** Fails the build on high cyclomatic/cognitive complexity or style violations.
+* **JaCoCo:** 100% class coverage and >= 95% instruction and branch coverage on hand-written classes.
+* **No Java reflection (`setAccessible(true)`):** Tests must exercise public or package-private behavior, never bypass encapsulation.
+
+Look at how `InMemoryInventoryStoreTest` and `StreamFrameMultiplexerTest` achieve deterministic speed:
+* **Injected `Clock.fixed(...)`:** Zero flaky timing tests.
+* **Callback injection (`Consumer<CorrelatedFrame>`):** `StreamFrameMultiplexer` accepts an outbound writer function, so unit tests can assert frame ordering, duplicate IDs, and stream interruption without booting Netty.
+* **`InProcessServerBuilder` / `InProcessChannelBuilder`:** For full gRPC `StreamObserver` tests (as in `common-grpc` and `registry`), `grpc-testing` runs real HTTP/2-semantic gRPC calls in memory with zero TCP port conflicts.
+
+---
+
+## 9. Observability, Chaos Engineering & Failure Terminology
+
+* **Logging:** Always declare `private static final Logger LOG = LoggerFactory.getLogger(ClassName.class);` using SLF4J 2 backed by Log4j2. Include structured key-value fields (`sku=...`, `version=...`, `correlationId=...`) so logs can be correlated across `inventory-client` and `inventory-server`.
+* **Metrics:** Micrometer exposes `/actuator/prometheus` on the inventory server and client. The server records per-pod RPC latency/request counts, active streams, retries, and `ABORTED` / `UNAVAILABLE` rates.
+* **Chaos Monkey (`de.codecentric:chaos-monkey-spring-boot` 4.0.0):** The server enables `@Component` and `@Service` watchers and exposes `/actuator/chaosmonkey`. It is disabled by default; set `CHAOS_MONKEY_ENABLED=true` only during a controlled demo to observe how gRPC statuses and client retries behave when a watched bean is interrupted.
+* **Precise Failure Terminology:** Describe `"application termination"`, `"process failure"`, or `"stream interruption"` instead of vague failure labels.
+
+---
+
+## 10. Hands-On Lab Exercises
+
+1. **Lab 1 — Verify Idempotency Under Retry:**
+   Write a test or trigger a reservation twice with the same `idempotencyKey` and confirm that `availableQuantity` drops only once while the second call returns `InventoryMutationOutcome.Duplicate`.
+2. **Lab 2 — Add TTL Expiration Test:**
+   Create a mutable test `Clock` that advances past `Duration.ofMinutes(5)` and verify `IdempotencyTracker.executeOnce(...)` allows the expired command fingerprint to run again.
+3. **Lab 3 — Trigger Stream Interruption:**
+   Simulate an error on the bidirectional stream and observe `StreamFrameMultiplexer.failAllInFlight(...)` immediately releasing all waiting `CompletableFuture`s.
+4. **Lab 4 — Kill a Shard & Watch Recovery:**
+   Run `registry`, three `inventory-server` shards (`GRPC_INVENTORY_SHARD_ID=0`, `1`, `2`), and `inventory-client`. Stop shard `1` and watch `registry` evict it, the instance-pinned session reconnect, and newer product snapshots appear on the client dashboard via SSE.
+5. **Lab 5 — Enforce the Quality Gate:**
+   Run `mvn verify` after each change and inspect both PMD output and the JaCoCo coverage report.

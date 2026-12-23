@@ -1,0 +1,154 @@
+package com.workshop.inventory.server.grpc;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.workshop.grpc.inventory.proto.InventoryServiceGrpc;
+import com.workshop.grpc.inventory.proto.OrderCommand;
+import com.workshop.grpc.inventory.proto.OrderEvent;
+import com.workshop.inventory.server.domain.IdempotencyTracker;
+import com.workshop.inventory.server.domain.InMemoryInventoryStore;
+import com.workshop.inventory.server.domain.InventoryStore;
+import com.workshop.inventory.server.observability.InventoryRpcMetrics;
+import com.workshop.inventory.server.registration.ShardIdentity;
+import io.grpc.ManagedChannel;
+import io.grpc.Server;
+import io.grpc.ServerBuilder;
+import io.grpc.netty.shaded.io.grpc.netty.NettyChannelBuilder;
+import io.grpc.stub.StreamObserver;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.io.IOException;
+import java.net.ServerSocket;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import org.junit.jupiter.api.Test;
+
+class InventoryGrpcServerLifecycleTest {
+
+    @Test
+    void startsAndStopsTheVirtualThreadServerIdempotently() throws IOException {
+        final InventoryGrpcServerLifecycle lifecycle = new InventoryGrpcServerLifecycle(
+                service(), availablePort(), true, 500L);
+        assertTrue(lifecycle.isAutoStartup());
+        assertEquals(0, lifecycle.getPhase());
+        assertFalse(lifecycle.isRunning());
+        lifecycle.stop();
+
+        lifecycle.start();
+        assertTrue(lifecycle.isRunning());
+        lifecycle.start();
+        final AtomicBoolean stopped = new AtomicBoolean();
+        lifecycle.stop(() -> stopped.set(true));
+        assertTrue(stopped.get());
+        assertFalse(lifecycle.isRunning());
+        lifecycle.stop();
+    }
+
+    @Test
+    void rejectsInvalidServerSettingsAndCleansUpAfterBindFailure() throws IOException {
+        final InventoryGrpcService service = service();
+        assertThrows(NullPointerException.class, () -> new InventoryGrpcServerLifecycle(null, 9091, true, 10));
+        assertThrows(IllegalArgumentException.class,
+                () -> new InventoryGrpcServerLifecycle(service, 0, true, 10));
+        assertThrows(IllegalArgumentException.class,
+                () -> new InventoryGrpcServerLifecycle(service, 65_536, true, 10));
+        assertThrows(IllegalArgumentException.class,
+                () -> new InventoryGrpcServerLifecycle(service, 9091, true, 0));
+
+        final int port = availablePort();
+        final Server occupyingServer = ServerBuilder.forPort(port).addService(service).build().start();
+        final InventoryGrpcServerLifecycle lifecycle =
+                new InventoryGrpcServerLifecycle(service, port, true, 10);
+        try {
+            assertThrows(IllegalStateException.class, lifecycle::start);
+            assertFalse(lifecycle.isRunning());
+            lifecycle.stop();
+        } finally {
+            occupyingServer.shutdownNow();
+        }
+    }
+
+    @Test
+    void forcesServerTerminationWhenAnOrderStreamRemainsOpen() throws Exception {
+        final int port = availablePort();
+        final InventoryGrpcServerLifecycle lifecycle =
+                new InventoryGrpcServerLifecycle(service(), port, false, 10L);
+        lifecycle.start();
+        final ManagedChannel channel = openOrderStream(port);
+
+        lifecycle.stop();
+
+        assertFalse(lifecycle.isRunning());
+        channel.shutdownNow();
+    }
+
+    @Test
+    void restoresInterruptStatusWhenGracefulWaitIsInterrupted() throws Exception {
+        final int port = availablePort();
+        final InventoryGrpcServerLifecycle lifecycle =
+                new InventoryGrpcServerLifecycle(service(), port, true, 5_000L);
+        lifecycle.start();
+        final ManagedChannel channel = openOrderStream(port);
+
+        Thread.currentThread().interrupt();
+        try {
+            lifecycle.stop();
+            assertTrue(Thread.interrupted());
+        } finally {
+            Thread.interrupted();
+            channel.shutdownNow();
+        }
+    }
+
+    private static ManagedChannel openOrderStream(final int port) throws InterruptedException {
+        final ManagedChannel channel = NettyChannelBuilder.forAddress("localhost", port).usePlaintext().build();
+        final CountDownLatch eventReceived = new CountDownLatch(1);
+        final StreamObserver<OrderCommand> requests = InventoryServiceGrpc.newStub(channel).streamOrders(
+                new StreamObserver<>() {
+                    @Override
+                    public void onNext(final OrderEvent event) {
+                        eventReceived.countDown();
+                    }
+
+                    @Override
+                    public void onError(final Throwable throwable) {
+                        eventReceived.countDown();
+                    }
+
+                    @Override
+                    public void onCompleted() {
+                        eventReceived.countDown();
+                    }
+                });
+        requests.onNext(OrderCommand.newBuilder().setCommandId("open-stream").build());
+        assertTrue(eventReceived.await(2, TimeUnit.SECONDS));
+        return channel;
+    }
+
+    private static int availablePort() throws IOException {
+        try (ServerSocket socket = new ServerSocket(0)) {
+            return socket.getLocalPort();
+        }
+    }
+
+    private static InventoryGrpcService service() {
+        final Clock clock = Clock.systemUTC();
+        final InventoryStore store = new InMemoryInventoryStore(new IdempotencyTracker(Duration.ofMinutes(5), clock), clock);
+        final ShardIdentity identity = new ShardIdentity("inventory-0", "inventory", 0, 3, "localhost", 9091);
+        final InventoryProductMapper productMapper = new InventoryProductMapper(identity);
+        final InventoryRpcMetrics metrics = new InventoryRpcMetrics(new SimpleMeterRegistry(), identity.instanceId());
+        final InventoryMutationDispatcher dispatcher = new InventoryMutationDispatcher(
+                store, productMapper, new InventoryMutationOutcomeMapper(productMapper), metrics);
+        return new InventoryGrpcService(
+                dispatcher,
+                metrics,
+                new InventoryReplenishmentStream(dispatcher, metrics, identity),
+                new InventoryOrderStream(dispatcher, metrics, identity),
+                new InventoryMultiplexedStream(dispatcher, metrics, identity));
+    }
+}

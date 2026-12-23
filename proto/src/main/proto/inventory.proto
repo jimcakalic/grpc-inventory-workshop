@@ -1,0 +1,140 @@
+syntax = "proto3";
+
+package com.workshop.grpc.inventory;
+
+option java_multiple_files = true;
+option java_package = "com.workshop.grpc.inventory.proto";
+option java_outer_classname = "InventoryProto";
+
+// Distributed inventory service demonstrating all four gRPC patterns plus unary-over-bidi multiplexing.
+service InventoryService {
+  // Unary RPC: creates a new SKU record with idempotency protection.
+  rpc CreateProduct(CreateProductRequest) returns (CreateProductResponse);
+
+  // Unary RPC: releases previously reserved units back to available inventory.
+  rpc Release(ReleaseRequest) returns (ReleaseResponse);
+
+  // Server-streaming RPC: streams catalog items with backpressure control.
+  rpc ListProducts(ListProductsRequest) returns (stream ProductRecord);
+
+  // Client-streaming RPC: ingests batch replenishment events and returns a batch summary.
+  rpc Replenish(stream ReplenishItem) returns (ReplenishSummary);
+
+  // Native bidirectional streaming RPC: demonstrates subchannel pinning under HTTP/2.
+  rpc StreamOrders(stream OrderCommand) returns (stream OrderEvent);
+
+  // Multiplexed bidirectional streaming RPC: carries correlated unary frames across pooled streams.
+  rpc MultiplexedSession(stream StreamFrame) returns (stream StreamFrame);
+}
+
+message ProductRecord {
+  string sku = 1;
+  string name = 2;
+  int32 available = 3;
+  int32 reserved = 4;
+  int32 allocated = 5;
+  int64 version = 6;
+  string served_by_pod = 7;
+}
+
+message CreateProductRequest {
+  string idempotency_key = 1;
+  string sku = 2;
+  string name = 3;
+  int32 initial_quantity = 4;
+}
+
+message CreateProductResponse {
+  ProductRecord product = 1;
+  bool deduplicated = 2;
+}
+
+message ReleaseRequest {
+  string idempotency_key = 1;
+  string sku = 2;
+  int32 quantity = 3;
+  int64 expected_version = 4;
+}
+
+message ReleaseResponse {
+  ProductRecord product = 1;
+  bool deduplicated = 2;
+}
+
+message ListProductsRequest {
+  string sku_prefix = 1;
+}
+
+message ReplenishItem {
+  string idempotency_key = 1;
+  string sku = 2;
+  int32 quantity = 3;
+}
+
+message ReplenishSummary {
+  int32 items_processed = 1;
+  int32 total_units_added = 2;
+  string served_by_pod = 3;
+}
+
+message ReserveRequest {
+  string idempotency_key = 1;
+  string sku = 2;
+  int32 quantity = 3;
+  int64 expected_version = 4;
+}
+
+message ReserveResponse {
+  ProductRecord product = 1;
+  bool deduplicated = 2;
+}
+
+message AllocateRequest {
+  string idempotency_key = 1;
+  string sku = 2;
+  int32 quantity = 3;
+  int64 expected_version = 4;
+}
+
+message AllocateResponse {
+  ProductRecord product = 1;
+  bool deduplicated = 2;
+}
+
+message OrderCommand {
+  string command_id = 1;
+  oneof action {
+    ReserveRequest reserve = 2;
+    AllocateRequest allocate = 3;
+  }
+}
+
+message OrderEvent {
+  string command_id = 1;
+  string served_by_pod = 2;
+  oneof outcome {
+    ReserveResponse reserved = 3;
+    AllocateResponse allocated = 4;
+    ErrorDetail error = 5;
+  }
+}
+
+message ErrorDetail {
+  int32 grpc_status_code = 1;
+  string message = 2;
+  string served_by_pod = 3;
+}
+
+// Envelope used for Phase 2 unary-over-bidirectional-stream multiplexing.
+message StreamFrame {
+  string correlation_id = 1;
+  int64 deadline_epoch_ms = 2;
+  string target_sku = 3;
+  oneof payload {
+    ReserveRequest reserve_request = 4;
+    ReserveResponse reserve_response = 5;
+    AllocateRequest allocate_request = 6;
+    AllocateResponse allocate_response = 7;
+    ErrorDetail error_detail = 8;
+  }
+}

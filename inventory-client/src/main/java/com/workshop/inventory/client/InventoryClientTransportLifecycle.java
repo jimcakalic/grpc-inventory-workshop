@@ -1,0 +1,192 @@
+package com.workshop.inventory.client;
+
+import com.workshop.grpc.inventory.proto.InventoryServiceGrpc;
+import com.workshop.grpc.inventory.proto.ListProductsRequest;
+import com.workshop.grpc.inventory.proto.ProductRecord;
+import com.workshop.inventory.client.multiplex.CorrelatedFrame;
+import io.grpc.ManagedChannel;
+import io.grpc.Status;
+import io.grpc.stub.StreamObserver;
+import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import org.springframework.context.SmartLifecycle;
+import org.springframework.stereotype.Component;
+
+/**
+ * Owns the inventory channel, discovery providers, and correlated bidirectional gRPC session.
+ */
+@SuppressWarnings("PMD.DoNotUseThreads")
+@Component
+public final class InventoryClientTransportLifecycle implements SmartLifecycle {
+
+    private final ManagedChannel registryChannel;
+    private final ScheduledExecutorService scheduler;
+    private final InventoryClientSettings settings;
+    private final InventoryGrpcProviderRegistration providers;
+    private final InventoryChannelFactory channelFactory;
+    private final AtomicBoolean running;
+    private final AtomicBoolean starting;
+    private final AtomicReference<ManagedChannel> inventoryChannel;
+    private final AtomicReference<InventoryServiceGrpc.InventoryServiceStub> inventoryStub;
+    private InventoryClientSessions sessions;
+
+    /**
+     * Creates the client transport lifecycle with externally managed registry resources.
+     *
+     * @param registryChannel shared registry channel
+     * @param scheduler virtual-thread scheduler for discovery and reconnects
+     * @param settings validated discovery and shard-routing properties
+     */
+    public InventoryClientTransportLifecycle(
+            final ManagedChannel registryChannel,
+            final ScheduledExecutorService scheduler,
+            final InventoryClientSettings settings,
+            final InventoryChannelFactory channelFactory) {
+        this.registryChannel = Objects.requireNonNull(registryChannel, "registryChannel must not be null");
+        this.scheduler = Objects.requireNonNull(scheduler, "scheduler must not be null");
+        this.settings = Objects.requireNonNull(settings, "settings must not be null");
+        this.channelFactory = Objects.requireNonNull(channelFactory, "channelFactory must not be null");
+        this.providers = new InventoryGrpcProviderRegistration(registryChannel, scheduler);
+        this.running = new AtomicBoolean();
+        this.starting = new AtomicBoolean();
+        this.inventoryChannel = new AtomicReference<>();
+        this.inventoryStub = new AtomicReference<>();
+    }
+
+    /**
+     * Registers explicit resolver and load-balancer providers, creates the channel, and opens a bidi session.
+     */
+    @Override
+    public void start() {
+        if (!running.get() && starting.compareAndSet(false, true)) {
+            try {
+                providers.register();
+                final ManagedChannel channel = channelFactory.open("inventory:///" + settings.serviceName());
+                inventoryChannel.set(channel);
+                inventoryStub.set(InventoryServiceGrpc.newStub(channel));
+                sessions = new InventoryClientSessions(
+                        new InventoryClientShardSessionFactory(channel, scheduler, settings),
+                        settings);
+                sessions.start();
+                running.set(true);
+            } catch (IllegalStateException | IllegalArgumentException exception) {
+                if (sessions != null) {
+                    sessions.stop();
+                }
+                closeChannel();
+                providers.deregister();
+                throw new IllegalStateException("Unable to start inventory client transport", exception);
+            } finally {
+                starting.set(false);
+            }
+        }
+    }
+
+    /**
+     * Sends one protobuf request frame and returns the future completed by its correlation response.
+     *
+     * @param frame request memento
+     * @return future for the matching response frame
+     */
+    public CompletableFuture<CorrelatedFrame> send(final CorrelatedFrame frame) {
+        final CompletableFuture<CorrelatedFrame> result;
+        if (running.get()) {
+            result = sessions.send(frame);
+        } else {
+            result = CompletableFuture.failedFuture(new IllegalStateException("Inventory client transport is not running"));
+        }
+        return result;
+    }
+
+    /**
+     * Starts one shard-aware server-streamed product list request.
+     *
+     * @param request prefix query
+     * @param responseObserver product snapshot observer
+     */
+    public void listProducts(
+            final ListProductsRequest request,
+            final StreamObserver<ProductRecord> responseObserver) {
+        final InventoryServiceGrpc.InventoryServiceStub stub = inventoryStub.get();
+        if (running.get()) {
+            stub.listProducts(request, responseObserver);
+        } else {
+            responseObserver.onError(Status.UNAVAILABLE.withDescription("Inventory client transport is not running")
+                    .asRuntimeException());
+        }
+    }
+
+    /**
+     * Stops the session and channel, fails in-flight callers, and deregisters custom gRPC providers.
+     */
+    @Override
+    public void stop() {
+        if (running.compareAndSet(true, false)) {
+            sessions.stop();
+            closeChannel();
+            providers.deregister();
+        }
+    }
+
+    /**
+     * Stops client transport before signaling Spring that shutdown is complete.
+     *
+     * @param callback Spring lifecycle completion callback
+     */
+    @Override
+    public void stop(final Runnable callback) {
+        stop();
+        callback.run();
+    }
+
+    /**
+     * Reports whether this client transport is active.
+     *
+     * @return true while the channel and session are owned
+     */
+    @Override
+    public boolean isRunning() {
+        return running.get();
+    }
+
+    /**
+     * Starts the client transport automatically with the application context.
+     *
+     * @return true
+     */
+    @Override
+    public boolean isAutoStartup() {
+        return true;
+    }
+
+    /**
+     * Starts the channel before the dashboard polling lifecycle.
+     *
+     * @return lifecycle phase value
+     */
+    @Override
+    public int getPhase() {
+        return 0;
+    }
+
+
+    private void closeChannel() {
+        final ManagedChannel channel = inventoryChannel.getAndSet(null);
+        if (channel != null) {
+            channel.shutdown();
+            try {
+                if (!channel.awaitTermination(3, TimeUnit.SECONDS)) {
+                    channel.shutdownNow();
+                }
+            } catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
+                channel.shutdownNow();
+            }
+        }
+    }
+
+}

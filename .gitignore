@@ -1,0 +1,31 @@
+# Maven build output
+target/
+**/target/
+
+# IntelliJ IDEA local project state
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# Local environment and application overrides
+.env
+.env.*
+!.env.example
+**/application-local.yml
+**/application-local.yaml
+
+# Runtime and JVM output
+*.log
+hs_err_pid*
+replay_pid*
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Junie transient artifacts; keep .junie/guidelines.md versioned
+.junie/plans/
+.junie/sessions/

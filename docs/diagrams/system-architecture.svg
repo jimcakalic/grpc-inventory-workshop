@@ -1,0 +1,2456 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="684pt" height="402.48pt" viewBox="0 0 684 402.48" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-21T21:33:55.260397</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.6.0, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 402.48 
+L 684 402.48 
+L 684 -0 
+L 0 -0 
+z
+" style="fill: #f8fafc"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 39.006 250.0272 
+L 137.214 250.0272 
+Q 145.584 250.0272 145.584 241.7112 
+L 145.584 177.4008 
+Q 145.584 169.0848 137.214 169.0848 
+L 39.006 169.0848 
+Q 30.636 169.0848 30.636 177.4008 
+L 30.636 241.7112 
+Q 30.636 250.0272 39.006 250.0272 
+z
+" clip-path="url(#p4932bbf5e6)" style="fill: #e0f2fe; stroke: #0284c7; stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 184.086 272.2032 
+L 315.774 272.2032 
+Q 324.144 272.2032 324.144 263.8872 
+L 324.144 155.2248 
+Q 324.144 146.9088 315.774 146.9088 
+L 184.086 146.9088 
+Q 175.716 146.9088 175.716 155.2248 
+L 175.716 263.8872 
+Q 175.716 272.2032 184.086 272.2032 
+z
+" clip-path="url(#p4932bbf5e6)" style="fill: #dcfce7; stroke: #16a34a; stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 390.546 155.7792 
+L 522.234 155.7792 
+Q 530.604 155.7792 530.604 147.4632 
+L 530.604 83.1528 
+Q 530.604 74.8368 522.234 74.8368 
+L 390.546 74.8368 
+Q 382.176 74.8368 382.176 83.1528 
+L 382.176 147.4632 
+Q 382.176 155.7792 390.546 155.7792 
+z
+" clip-path="url(#p4932bbf5e6)" style="fill: #fef3c7; stroke: #d97706; stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 390.546 261.1152 
+L 522.234 261.1152 
+Q 530.604 261.1152 530.604 252.7992 
+L 530.604 199.5768 
+Q 530.604 191.2608 522.234 191.2608 
+L 390.546 191.2608 
+Q 382.176 191.2608 382.176 199.5768 
+L 382.176 252.7992 
+Q 382.176 261.1152 390.546 261.1152 
+z
+" clip-path="url(#p4932bbf5e6)" style="fill: #ede9fe; stroke: #7c3aed; stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 390.546 330.4152 
+L 522.234 330.4152 
+Q 530.604 330.4152 530.604 322.0992 
+L 530.604 274.4208 
+Q 530.604 266.1048 522.234 266.1048 
+L 390.546 266.1048 
+Q 382.176 266.1048 382.176 274.4208 
+L 382.176 322.0992 
+Q 382.176 330.4152 390.546 330.4152 
+z
+" clip-path="url(#p4932bbf5e6)" style="fill: #ede9fe; stroke: #7c3aed; stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 390.546 388.6272 
+L 522.234 388.6272 
+Q 530.604 388.6272 530.604 380.3112 
+L 530.604 340.9488 
+Q 530.604 332.6328 522.234 332.6328 
+L 390.546 332.6328 
+Q 382.176 332.6328 382.176 340.9488 
+L 382.176 380.3112 
+Q 382.176 388.6272 390.546 388.6272 
+z
+" clip-path="url(#p4932bbf5e6)" style="fill: #ede9fe; stroke: #7c3aed; stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 557.946 261.1152 
+L 644.994 261.1152 
+Q 653.364 261.1152 653.364 252.7992 
+L 653.364 160.7688 
+Q 653.364 152.4528 644.994 152.4528 
+L 557.946 152.4528 
+Q 549.576 152.4528 549.576 160.7688 
+L 549.576 252.7992 
+Q 549.576 261.1152 557.946 261.1152 
+z
+" clip-path="url(#p4932bbf5e6)" style="fill: #f1f5f9; stroke: #475569; stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_9">
+    <path d="M 147.581275 209.556 
+Q 160.647506 209.556 172.036685 209.556 
+" clip-path="url(#p4932bbf5e6)" style="fill: none; stroke: #0284c7; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 166.436685 206.756 
+L 172.036685 209.556 
+L 166.436685 212.356 
+L 166.436685 206.756 
+z
+" clip-path="url(#p4932bbf5e6)" style="fill: #0284c7; stroke: #0284c7; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_10">
+    <path d="M 325.698935 166.713339 
+Q 353.160149 144.413879 379.319485 123.17159 
+" clip-path="url(#p4932bbf5e6)" style="fill: none; stroke-dasharray: 5.55,2.4; stroke-dashoffset: 0; stroke: #d97706; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 373.207207 124.528076 
+L 379.319485 123.17159 
+L 376.737307 128.875304 
+L 373.207207 124.528076 
+z
+" clip-path="url(#p4932bbf5e6)" style="fill: #d97706; stroke-dasharray: 5.55,2.4; stroke-dashoffset: 0; stroke: #d97706; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_11">
+    <path d="M 326.067302 210.107219 
+Q 353.16105 217.872301 378.642651 225.17534 
+" clip-path="url(#p4932bbf5e6)" style="fill: none; stroke: #16a34a; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 374.030803 220.940856 
+L 378.642651 225.17534 
+L 372.487955 226.324128 
+L 374.030803 220.940856 
+z
+" clip-path="url(#p4932bbf5e6)" style="fill: #16a34a; stroke: #16a34a; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_12">
+    <path d="M 325.399636 227.747419 
+Q 353.161455 262.225807 379.871497 295.397955 
+" clip-path="url(#p4932bbf5e6)" style="fill: none; stroke: #16a34a; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 378.540301 289.280119 
+L 379.871497 295.397955 
+L 374.17851 292.792211 
+L 378.540301 289.280119 
+z
+" clip-path="url(#p4932bbf5e6)" style="fill: #16a34a; stroke: #16a34a; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_13">
+    <path d="M 325.034811 244.607148 
+Q 353.159862 301.031723 380.53677 355.955371 
+" clip-path="url(#p4932bbf5e6)" style="fill: none; stroke-dasharray: 1.5,2.475; stroke-dashoffset: 0; stroke: #64748b; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 380.544518 349.694385 
+L 380.53677 355.955371 
+L 375.532631 352.19258 
+L 380.544518 349.694385 
+z
+" clip-path="url(#p4932bbf5e6)" style="fill: #64748b; stroke-dasharray: 1.5,2.475; stroke-dashoffset: 0; stroke: #64748b; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_14">
+    <path d="M 456.39 189.264094 
+Q 456.39 173.521043 456.39 159.455044 
+" clip-path="url(#p4932bbf5e6)" style="fill: none; stroke: #7c3aed; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 453.59 165.055044 
+L 456.39 159.455044 
+L 459.19 165.055044 
+L 453.59 165.055044 
+z
+" clip-path="url(#p4932bbf5e6)" style="fill: #7c3aed; stroke: #7c3aed; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_15">
+    <path d="M 532.329359 222.407631 
+Q 540.0874 217.87352 546.397538 214.185621 
+" clip-path="url(#p4932bbf5e6)" style="fill: none; stroke-dasharray: 5.55,2.4; stroke-dashoffset: 0; stroke: #475569; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 540.149872 214.593875 
+L 546.397538 214.185621 
+L 542.975542 219.428706 
+L 540.149872 214.593875 
+z
+" clip-path="url(#p4932bbf5e6)" style="fill: #475569; stroke-dasharray: 5.55,2.4; stroke-dashoffset: 0; stroke: #475569; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_16">
+    <path d="M 531.223508 117.208844 
+Q 540.090033 144.414102 548.43689 170.024856 
+" clip-path="url(#p4932bbf5e6)" style="fill: none; stroke-dasharray: 5.55,2.4; stroke-dashoffset: 0; stroke: #475569; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 549.363797 163.832858 
+L 548.43689 170.024856 
+L 544.039435 165.568132 
+L 549.363797 163.832858 
+z
+" clip-path="url(#p4932bbf5e6)" style="fill: #475569; stroke-dasharray: 5.55,2.4; stroke-dashoffset: 0; stroke: #475569; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="text_1">
+    <!-- grpc-inventory-workshop: System Architecture -->
+    <g style="fill: #0f172a" transform="translate(169.6975 36.148) scale(0.16 -0.16)">
+     <defs>
+      <path id="GoogleSans-Regular-67" d="M 1837 -1485 
+Q 1261 -1485 886 -1216 
+Q 512 -947 384 -570 
+L 883 -358 
+Q 986 -640 1238 -816 
+Q 1491 -992 1837 -992 
+Q 2342 -992 2620 -697 
+Q 2899 -403 2899 134 
+L 2899 499 
+L 2874 499 
+Q 2714 250 2422 93 
+Q 2131 -64 1760 -64 
+Q 1338 -64 989 153 
+Q 640 371 435 761 
+Q 230 1152 230 1651 
+Q 230 2144 435 2537 
+Q 640 2931 989 3148 
+Q 1338 3366 1760 3366 
+Q 2131 3366 2422 3209 
+Q 2714 3053 2874 2797 
+L 2899 2797 
+L 2899 3264 
+L 3418 3264 
+L 3418 128 
+Q 3418 -659 2982 -1072 
+Q 2547 -1485 1837 -1485 
+z
+M 1837 429 
+Q 2131 429 2371 576 
+Q 2611 723 2755 998 
+Q 2899 1274 2899 1651 
+Q 2899 2035 2755 2310 
+Q 2611 2586 2371 2730 
+Q 2131 2874 1837 2874 
+Q 1542 2874 1299 2726 
+Q 1056 2579 912 2304 
+Q 768 2029 768 1651 
+Q 768 1274 912 995 
+Q 1056 717 1299 573 
+Q 1542 429 1837 429 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-72" d="M 403 3264 
+L 922 3264 
+L 922 2739 
+L 947 2739 
+Q 1043 3008 1318 3184 
+Q 1594 3360 1894 3360 
+Q 2118 3360 2278 3296 
+L 2278 2707 
+Q 2074 2810 1818 2810 
+Q 1581 2810 1382 2675 
+Q 1184 2541 1065 2313 
+Q 947 2086 947 1824 
+L 947 0 
+L 403 0 
+L 403 3264 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-70" d="M 378 3264 
+L 896 3264 
+L 896 2778 
+L 922 2778 
+Q 1069 3027 1366 3196 
+Q 1664 3366 2035 3366 
+Q 2477 3366 2832 3142 
+Q 3187 2918 3392 2521 
+Q 3597 2125 3597 1632 
+Q 3597 1133 3392 739 
+Q 3187 346 2832 122 
+Q 2477 -102 2035 -102 
+Q 1664 -102 1366 67 
+Q 1069 237 922 480 
+L 896 480 
+L 922 32 
+L 922 -1382 
+L 378 -1382 
+L 378 3264 
+z
+M 1978 390 
+Q 2259 390 2508 544 
+Q 2758 698 2905 979 
+Q 3053 1261 3053 1632 
+Q 3053 2003 2905 2284 
+Q 2758 2566 2508 2720 
+Q 2259 2874 1978 2874 
+Q 1690 2874 1443 2720 
+Q 1197 2566 1046 2284 
+Q 896 2003 896 1632 
+Q 896 1261 1046 979 
+Q 1197 698 1443 544 
+Q 1690 390 1978 390 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-63" d="M 1882 -102 
+Q 1408 -102 1030 125 
+Q 653 352 441 745 
+Q 230 1139 230 1632 
+Q 230 2125 441 2521 
+Q 653 2918 1030 3142 
+Q 1408 3366 1882 3366 
+Q 2413 3366 2774 3120 
+Q 3136 2874 3290 2464 
+L 2797 2259 
+Q 2675 2560 2435 2717 
+Q 2195 2874 1856 2874 
+Q 1568 2874 1318 2717 
+Q 1069 2560 918 2278 
+Q 768 1997 768 1632 
+Q 768 1267 918 985 
+Q 1069 704 1318 547 
+Q 1568 390 1856 390 
+Q 2202 390 2451 550 
+Q 2701 710 2822 1005 
+L 3309 800 
+Q 3142 397 2774 147 
+Q 2406 -102 1882 -102 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-2d" d="M 397 2208 
+L 2426 2208 
+L 2426 1760 
+L 397 1760 
+L 397 2208 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-69" d="M 723 3866 
+Q 563 3866 448 3981 
+Q 333 4096 333 4256 
+Q 333 4422 448 4534 
+Q 563 4646 723 4646 
+Q 890 4646 1002 4534 
+Q 1114 4422 1114 4256 
+Q 1114 4096 1002 3981 
+Q 890 3866 723 3866 
+z
+M 454 3264 
+L 998 3264 
+L 998 0 
+L 454 0 
+L 454 3264 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-6e" d="M 403 3264 
+L 922 3264 
+L 922 2784 
+L 947 2784 
+Q 1082 3027 1376 3196 
+Q 1670 3366 2003 3366 
+Q 2592 3366 2902 3024 
+Q 3213 2682 3213 2093 
+L 3213 0 
+L 2669 0 
+L 2669 2010 
+Q 2669 2464 2451 2669 
+Q 2234 2874 1856 2874 
+Q 1594 2874 1386 2726 
+Q 1178 2579 1062 2339 
+Q 947 2099 947 1837 
+L 947 0 
+L 403 0 
+L 403 3264 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-76" d="M 45 3264 
+L 627 3264 
+L 1638 640 
+L 1651 640 
+L 2675 3264 
+L 3245 3264 
+L 1914 0 
+L 1363 0 
+L 45 3264 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-65" d="M 1856 -102 
+Q 1389 -102 1017 122 
+Q 646 346 438 739 
+Q 230 1133 230 1626 
+Q 230 2093 425 2493 
+Q 621 2893 982 3129 
+Q 1344 3366 1811 3366 
+Q 2291 3366 2643 3152 
+Q 2995 2938 3184 2560 
+Q 3373 2182 3373 1696 
+Q 3373 1619 3360 1530 
+L 774 1530 
+Q 794 1158 954 902 
+Q 1114 646 1360 518 
+Q 1606 390 1875 390 
+Q 2515 390 2842 979 
+L 3302 755 
+Q 3098 365 2733 131 
+Q 2368 -102 1856 -102 
+z
+M 2797 1978 
+Q 2784 2182 2681 2387 
+Q 2579 2592 2361 2733 
+Q 2144 2874 1811 2874 
+Q 1427 2874 1158 2627 
+Q 890 2381 806 1978 
+L 2797 1978 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-74" d="M 1658 -51 
+Q 1459 -51 1289 13 
+Q 1120 77 1005 186 
+Q 749 429 749 858 
+L 749 2771 
+L 179 2771 
+L 179 3264 
+L 749 3264 
+L 749 4186 
+L 1293 4186 
+L 1293 3264 
+L 2093 3264 
+L 2093 2771 
+L 1293 2771 
+L 1293 992 
+Q 1293 723 1395 595 
+Q 1517 454 1747 454 
+Q 1946 454 2106 563 
+L 2106 32 
+Q 2010 -13 1910 -32 
+Q 1811 -51 1658 -51 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-6f" d="M 1907 -102 
+Q 1427 -102 1043 128 
+Q 659 358 444 755 
+Q 230 1152 230 1632 
+Q 230 2112 444 2509 
+Q 659 2906 1043 3136 
+Q 1427 3366 1907 3366 
+Q 2387 3366 2771 3136 
+Q 3155 2906 3369 2509 
+Q 3584 2112 3584 1632 
+Q 3584 1152 3369 755 
+Q 3155 358 2771 128 
+Q 2387 -102 1907 -102 
+z
+M 1907 390 
+Q 2208 390 2467 540 
+Q 2726 691 2883 972 
+Q 3040 1254 3040 1632 
+Q 3040 2010 2883 2291 
+Q 2726 2573 2467 2723 
+Q 2208 2874 1907 2874 
+Q 1606 2874 1344 2723 
+Q 1082 2573 925 2291 
+Q 768 2010 768 1632 
+Q 768 1254 925 972 
+Q 1082 691 1344 540 
+Q 1606 390 1907 390 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-79" d="M 1402 205 
+L 51 3264 
+L 640 3264 
+L 1664 838 
+L 1677 838 
+L 2662 3264 
+L 3251 3264 
+L 1235 -1382 
+L 672 -1382 
+L 1402 205 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-77" d="M 45 3264 
+L 608 3264 
+L 1382 685 
+L 1389 685 
+L 2214 3264 
+L 2771 3264 
+L 3597 691 
+L 3603 691 
+L 4378 3264 
+L 4928 3264 
+L 3872 0 
+L 3322 0 
+L 2477 2605 
+L 1638 0 
+L 1094 0 
+L 45 3264 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-6b" d="M 403 4582 
+L 947 4582 
+L 947 1702 
+L 2483 3264 
+L 3174 3264 
+L 3174 3238 
+L 1894 1946 
+L 3213 26 
+L 3213 0 
+L 2560 0 
+L 1510 1568 
+L 947 1005 
+L 947 0 
+L 403 0 
+L 403 4582 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-73" d="M 1542 -102 
+Q 1018 -102 666 144 
+Q 314 390 166 774 
+L 653 992 
+Q 774 698 1014 538 
+Q 1254 378 1542 378 
+Q 1850 378 2067 502 
+Q 2285 627 2285 858 
+Q 2285 1062 2112 1187 
+Q 1939 1312 1568 1402 
+L 1171 1504 
+Q 781 1600 531 1830 
+Q 282 2061 282 2426 
+Q 282 2707 451 2921 
+Q 621 3136 902 3251 
+Q 1184 3366 1510 3366 
+Q 1939 3366 2275 3180 
+Q 2611 2995 2752 2662 
+L 2278 2445 
+Q 2061 2880 1504 2880 
+Q 1235 2880 1033 2755 
+Q 832 2630 832 2438 
+Q 832 2259 973 2147 
+Q 1114 2035 1395 1965 
+L 1869 1843 
+Q 2349 1722 2592 1482 
+Q 2835 1242 2835 896 
+Q 2835 595 2662 368 
+Q 2490 141 2195 19 
+Q 1901 -102 1542 -102 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-68" d="M 403 4582 
+L 947 4582 
+L 947 3232 
+L 922 2784 
+L 947 2784 
+Q 1082 3034 1373 3200 
+Q 1664 3366 2010 3366 
+Q 2605 3366 2918 3017 
+Q 3232 2669 3232 2093 
+L 3232 0 
+L 2688 0 
+L 2688 2010 
+Q 2688 2451 2464 2662 
+Q 2240 2874 1882 2874 
+Q 1626 2874 1411 2720 
+Q 1197 2566 1072 2323 
+Q 947 2080 947 1818 
+L 947 0 
+L 403 0 
+L 403 4582 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-3a" d="M 762 2483 
+Q 589 2483 470 2601 
+Q 352 2720 352 2893 
+Q 352 3066 470 3184 
+Q 589 3302 762 3302 
+Q 934 3302 1052 3184 
+Q 1171 3066 1171 2893 
+Q 1171 2720 1052 2601 
+Q 934 2483 762 2483 
+z
+M 762 -38 
+Q 589 -38 470 80 
+Q 352 198 352 371 
+Q 352 538 470 656 
+Q 589 774 762 774 
+Q 934 774 1052 656 
+Q 1171 538 1171 371 
+Q 1171 198 1052 80 
+Q 934 -38 762 -38 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-20" d="M 0 0 
+L 0 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-53" d="M 1792 -102 
+Q 1446 -102 1123 42 
+Q 800 186 550 464 
+Q 301 742 192 1139 
+L 710 1350 
+Q 819 941 1113 678 
+Q 1408 416 1805 416 
+Q 2202 416 2477 630 
+Q 2752 845 2752 1216 
+Q 2752 1536 2518 1744 
+Q 2285 1952 1754 2131 
+L 1466 2234 
+Q 979 2406 672 2688 
+Q 365 2970 365 3469 
+Q 365 3795 544 4073 
+Q 723 4352 1043 4518 
+Q 1363 4685 1760 4685 
+Q 2157 4685 2451 4537 
+Q 2746 4390 2922 4179 
+Q 3098 3968 3168 3763 
+L 2662 3546 
+Q 2592 3782 2365 3974 
+Q 2138 4166 1766 4166 
+Q 1414 4166 1164 3968 
+Q 915 3770 915 3469 
+Q 915 3200 1126 3030 
+Q 1338 2861 1766 2714 
+L 2067 2611 
+Q 2650 2400 2976 2083 
+Q 3302 1766 3302 1222 
+Q 3302 781 3075 480 
+Q 2848 179 2502 38 
+Q 2157 -102 1792 -102 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-6d" d="M 403 3264 
+L 922 3264 
+L 922 2784 
+L 947 2784 
+Q 1088 3034 1369 3200 
+Q 1651 3366 1965 3366 
+Q 2323 3366 2588 3193 
+Q 2854 3021 2970 2733 
+Q 3142 3021 3427 3193 
+Q 3712 3366 4090 3366 
+Q 4653 3366 4937 3024 
+Q 5222 2682 5222 2093 
+L 5222 0 
+L 4685 0 
+L 4685 2010 
+Q 4685 2464 4499 2669 
+Q 4314 2874 3949 2874 
+Q 3706 2874 3507 2733 
+Q 3309 2592 3197 2355 
+Q 3085 2118 3085 1843 
+L 3085 0 
+L 2541 0 
+L 2541 2003 
+Q 2541 2464 2355 2669 
+Q 2170 2874 1811 2874 
+Q 1568 2874 1369 2730 
+Q 1171 2586 1059 2346 
+Q 947 2106 947 1830 
+L 947 0 
+L 403 0 
+L 403 3264 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-41" d="M 1837 4582 
+L 2451 4582 
+L 4192 0 
+L 3597 0 
+L 3136 1261 
+L 1152 1261 
+L 691 0 
+L 96 0 
+L 1837 4582 
+z
+M 2950 1773 
+L 2336 3424 
+L 2157 3917 
+L 2131 3917 
+L 1952 3424 
+L 1338 1773 
+L 2950 1773 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-75" d="M 1587 -102 
+Q 998 -102 688 243 
+Q 378 589 378 1210 
+L 378 3264 
+L 922 3264 
+L 922 1293 
+Q 922 826 1133 608 
+Q 1344 390 1702 390 
+Q 1978 390 2192 537 
+Q 2406 685 2524 921 
+Q 2643 1158 2643 1421 
+L 2643 3264 
+L 3187 3264 
+L 3187 0 
+L 2669 0 
+L 2669 474 
+L 2643 474 
+Q 2509 230 2214 64 
+Q 1920 -102 1587 -102 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#GoogleSans-Regular-67"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="59.699997"/>
+     <use xlink:href="#GoogleSans-Regular-70" x="97.199982"/>
+     <use xlink:href="#GoogleSans-Regular-63" x="156.999969"/>
+     <use xlink:href="#GoogleSans-Regular-2d" x="211.59996"/>
+     <use xlink:href="#GoogleSans-Regular-69" x="255.699951"/>
+     <use xlink:href="#GoogleSans-Regular-6e" x="278.299942"/>
+     <use xlink:href="#GoogleSans-Regular-76" x="334.399933"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="385.799927"/>
+     <use xlink:href="#GoogleSans-Regular-6e" x="442.099915"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="498.199905"/>
+     <use xlink:href="#GoogleSans-Regular-6f" x="534.799896"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="594.399887"/>
+     <use xlink:href="#GoogleSans-Regular-79" x="631.899872"/>
+     <use xlink:href="#GoogleSans-Regular-2d" x="683.499863"/>
+     <use xlink:href="#GoogleSans-Regular-77" x="727.599854"/>
+     <use xlink:href="#GoogleSans-Regular-6f" x="805.299835"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="864.899826"/>
+     <use xlink:href="#GoogleSans-Regular-6b" x="902.399811"/>
+     <use xlink:href="#GoogleSans-Regular-73" x="952.899796"/>
+     <use xlink:href="#GoogleSans-Regular-68" x="1000.199783"/>
+     <use xlink:href="#GoogleSans-Regular-6f" x="1056.599777"/>
+     <use xlink:href="#GoogleSans-Regular-70" x="1116.199768"/>
+     <use xlink:href="#GoogleSans-Regular-3a" x="1175.999756"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="1199.799744"/>
+     <use xlink:href="#GoogleSans-Regular-53" x="1222.999741"/>
+     <use xlink:href="#GoogleSans-Regular-79" x="1279.199738"/>
+     <use xlink:href="#GoogleSans-Regular-73" x="1330.799728"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="1378.099716"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="1414.699707"/>
+     <use xlink:href="#GoogleSans-Regular-6d" x="1470.999695"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="1558.599686"/>
+     <use xlink:href="#GoogleSans-Regular-41" x="1581.799683"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="1648.799667"/>
+     <use xlink:href="#GoogleSans-Regular-63" x="1686.299652"/>
+     <use xlink:href="#GoogleSans-Regular-68" x="1740.899643"/>
+     <use xlink:href="#GoogleSans-Regular-69" x="1797.299637"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="1819.899628"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="1856.499619"/>
+     <use xlink:href="#GoogleSans-Regular-63" x="1912.799606"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="1967.399597"/>
+     <use xlink:href="#GoogleSans-Regular-75" x="2003.999588"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="2060.099579"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="2097.599564"/>
+    </g>
+   </g>
+   <g id="text_2">
+    <!-- Java 21 • Spring Boot 4.2.1 • Explicit gRPC-Java • Custom NameResolver &amp; LoadBalancer -->
+    <g style="fill: #475569" transform="translate(144.766406 55.1608) scale(0.1 -0.1)">
+     <defs>
+      <path id="GoogleSans-Regular-4a" d="M 1581 -102 
+Q 1075 -102 697 176 
+Q 320 454 166 960 
+L 678 1171 
+Q 909 416 1581 416 
+Q 1958 416 2185 678 
+Q 2413 941 2413 1370 
+L 2413 4582 
+L 2957 4582 
+L 2957 1414 
+Q 2957 934 2781 592 
+Q 2605 250 2294 74 
+Q 1984 -102 1581 -102 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-61" d="M 1446 -102 
+Q 1088 -102 806 38 
+Q 525 179 371 425 
+Q 218 672 218 986 
+Q 218 1504 608 1795 
+Q 998 2086 1594 2086 
+Q 1888 2086 2141 2022 
+Q 2394 1958 2528 1875 
+L 2528 2074 
+Q 2528 2438 2272 2659 
+Q 2016 2880 1626 2880 
+Q 1357 2880 1123 2761 
+Q 890 2643 755 2432 
+L 346 2739 
+Q 538 3034 877 3200 
+Q 1216 3366 1626 3366 
+Q 2291 3366 2668 3017 
+Q 3046 2669 3046 2067 
+L 3046 0 
+L 2528 0 
+L 2528 467 
+L 2502 467 
+Q 2362 230 2080 64 
+Q 1798 -102 1446 -102 
+z
+M 1498 378 
+Q 1773 378 2009 518 
+Q 2246 659 2387 896 
+Q 2528 1133 2528 1414 
+Q 2374 1517 2150 1581 
+Q 1926 1645 1677 1645 
+Q 1229 1645 1001 1459 
+Q 774 1274 774 979 
+Q 774 710 979 544 
+Q 1184 378 1498 378 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-32" d="M 288 544 
+Q 1542 1805 1894 2189 
+Q 2221 2541 2336 2739 
+Q 2451 2938 2451 3219 
+Q 2451 3405 2355 3577 
+Q 2259 3750 2070 3856 
+Q 1882 3962 1619 3962 
+Q 1274 3962 1062 3760 
+Q 851 3558 787 3322 
+L 294 3520 
+Q 352 3725 518 3945 
+Q 685 4166 966 4323 
+Q 1248 4480 1632 4480 
+Q 2035 4480 2345 4307 
+Q 2656 4134 2829 3846 
+Q 3002 3558 3002 3226 
+Q 3002 2554 2298 1837 
+L 986 518 
+L 3053 518 
+L 3053 0 
+L 288 0 
+L 288 544 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-31" d="M 1338 3616 
+L 570 3066 
+L 288 3482 
+L 1536 4378 
+L 1882 4378 
+L 1882 0 
+L 1338 0 
+L 1338 3616 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-2022" d="M 1222 1350 
+Q 928 1350 713 1564 
+Q 499 1779 499 2074 
+Q 499 2374 713 2585 
+Q 928 2797 1222 2797 
+Q 1517 2797 1728 2582 
+Q 1939 2368 1939 2074 
+Q 1939 1779 1728 1564 
+Q 1517 1350 1222 1350 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-42" d="M 512 4582 
+L 2157 4582 
+Q 2502 4582 2806 4422 
+Q 3110 4262 3289 3980 
+Q 3469 3699 3469 3347 
+Q 3469 3014 3299 2764 
+Q 3130 2515 2842 2381 
+L 2842 2355 
+Q 3187 2240 3404 1958 
+Q 3622 1677 3622 1299 
+Q 3622 928 3433 630 
+Q 3245 333 2928 166 
+Q 2611 0 2246 0 
+L 512 0 
+L 512 4582 
+z
+M 2157 2605 
+Q 2387 2605 2563 2710 
+Q 2739 2816 2835 2985 
+Q 2931 3155 2931 3334 
+Q 2931 3507 2838 3676 
+Q 2746 3846 2576 3955 
+Q 2406 4064 2182 4064 
+L 1056 4064 
+L 1056 2605 
+L 2157 2605 
+z
+M 2278 518 
+Q 2509 518 2691 633 
+Q 2874 749 2973 931 
+Q 3072 1114 3072 1306 
+Q 3072 1498 2969 1680 
+Q 2867 1862 2681 1974 
+Q 2496 2086 2253 2086 
+L 1056 2086 
+L 1056 518 
+L 2278 518 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-34" d="M 2387 941 
+L 288 941 
+L 288 1350 
+L 2336 4378 
+L 2925 4378 
+L 2925 1453 
+L 3488 1453 
+L 3488 941 
+L 2925 941 
+L 2925 0 
+L 2387 0 
+L 2387 941 
+z
+M 2387 1453 
+L 2387 3584 
+L 2362 3584 
+L 909 1453 
+L 2387 1453 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-2e" d="M 762 -38 
+Q 589 -38 470 80 
+Q 352 198 352 371 
+Q 352 538 470 656 
+Q 589 774 762 774 
+Q 934 774 1052 656 
+Q 1171 538 1171 371 
+Q 1171 198 1052 80 
+Q 934 -38 762 -38 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-45" d="M 512 4582 
+L 3162 4582 
+L 3162 4064 
+L 1056 4064 
+L 1056 2547 
+L 2957 2547 
+L 2957 2035 
+L 1056 2035 
+L 1056 518 
+L 3162 518 
+L 3162 0 
+L 512 0 
+L 512 4582 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-78" d="M 1235 1658 
+L 109 3264 
+L 723 3264 
+L 1562 2054 
+L 2374 3264 
+L 3014 3264 
+L 1869 1658 
+L 3034 0 
+L 2400 0 
+L 1555 1254 
+L 717 0 
+L 83 0 
+L 1235 1658 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-6c" d="M 403 4582 
+L 947 4582 
+L 947 0 
+L 403 0 
+L 403 4582 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-52" d="M 512 4582 
+L 2061 4582 
+Q 2438 4582 2764 4409 
+Q 3091 4237 3286 3926 
+Q 3482 3616 3482 3226 
+Q 3482 2906 3338 2630 
+Q 3194 2355 2941 2169 
+Q 2688 1984 2381 1920 
+L 2368 1901 
+L 3661 26 
+L 3661 0 
+L 3021 0 
+L 1773 1869 
+L 1056 1869 
+L 1056 0 
+L 512 0 
+L 512 4582 
+z
+M 2029 2374 
+Q 2266 2374 2474 2483 
+Q 2682 2592 2806 2787 
+Q 2931 2982 2931 3226 
+Q 2931 3437 2822 3629 
+Q 2714 3821 2518 3942 
+Q 2323 4064 2067 4064 
+L 1056 4064 
+L 1056 2374 
+L 2029 2374 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-50" d="M 512 4582 
+L 2054 4582 
+Q 2438 4582 2764 4409 
+Q 3091 4237 3286 3926 
+Q 3482 3616 3482 3226 
+Q 3482 2835 3286 2524 
+Q 3091 2214 2764 2041 
+Q 2438 1869 2054 1869 
+L 1056 1869 
+L 1056 0 
+L 512 0 
+L 512 4582 
+z
+M 2067 2387 
+Q 2323 2387 2518 2508 
+Q 2714 2630 2822 2822 
+Q 2931 3014 2931 3226 
+Q 2931 3437 2822 3629 
+Q 2714 3821 2518 3942 
+Q 2323 4064 2067 4064 
+L 1056 4064 
+L 1056 2387 
+L 2067 2387 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-43" d="M 2662 -102 
+Q 1997 -102 1453 211 
+Q 909 525 598 1072 
+Q 288 1619 288 2291 
+Q 288 2963 598 3510 
+Q 909 4058 1453 4371 
+Q 1997 4685 2662 4685 
+Q 3174 4685 3600 4493 
+Q 4026 4301 4339 3936 
+L 3949 3558 
+Q 3686 3872 3376 4019 
+Q 3066 4166 2662 4166 
+Q 2163 4166 1747 3932 
+Q 1331 3699 1084 3273 
+Q 838 2848 838 2291 
+Q 838 1734 1084 1308 
+Q 1331 883 1747 649 
+Q 2163 416 2662 416 
+Q 3494 416 4077 1101 
+L 4474 717 
+Q 4160 339 3689 118 
+Q 3219 -102 2662 -102 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-4e" d="M 512 4582 
+L 1178 4582 
+L 3475 934 
+L 3501 934 
+L 3475 1818 
+L 3475 4582 
+L 4019 4582 
+L 4019 0 
+L 3456 0 
+L 1056 3821 
+L 1030 3821 
+L 1056 2938 
+L 1056 0 
+L 512 0 
+L 512 4582 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-26" d="M 3302 774 
+L 3738 205 
+L 3328 -102 
+L 3002 326 
+Q 2554 -102 1933 -102 
+Q 1478 -102 1100 109 
+Q 723 320 502 688 
+Q 282 1056 282 1504 
+Q 282 1907 496 2268 
+Q 710 2630 1082 2861 
+L 1075 2867 
+Q 909 3085 825 3267 
+Q 742 3450 742 3642 
+Q 742 3923 889 4163 
+Q 1037 4403 1286 4544 
+Q 1536 4685 1830 4685 
+Q 2214 4685 2476 4464 
+Q 2739 4243 2848 3910 
+L 2381 3661 
+Q 2208 4166 1830 4166 
+Q 1594 4166 1440 4022 
+Q 1286 3878 1286 3642 
+Q 1286 3405 1446 3200 
+L 2989 1184 
+L 3411 1907 
+L 3840 1651 
+L 3302 774 
+z
+M 1933 390 
+Q 2400 390 2701 730 
+L 1382 2464 
+Q 1107 2317 940 2057 
+Q 774 1798 774 1510 
+Q 774 1190 928 934 
+Q 1082 678 1347 534 
+Q 1613 390 1933 390 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-4c" d="M 512 4582 
+L 1056 4582 
+L 1056 518 
+L 3059 518 
+L 3059 0 
+L 512 0 
+L 512 4582 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-64" d="M 1792 -102 
+Q 1350 -102 995 122 
+Q 640 346 435 739 
+Q 230 1133 230 1632 
+Q 230 2125 435 2521 
+Q 640 2918 995 3142 
+Q 1350 3366 1792 3366 
+Q 2163 3366 2457 3196 
+Q 2752 3027 2906 2778 
+L 2931 2778 
+L 2906 3232 
+L 2906 4582 
+L 3450 4582 
+L 3450 0 
+L 2931 0 
+L 2931 480 
+L 2906 480 
+Q 2752 237 2457 67 
+Q 2163 -102 1792 -102 
+z
+M 1850 390 
+Q 2138 390 2384 544 
+Q 2630 698 2780 979 
+Q 2931 1261 2931 1632 
+Q 2931 2003 2780 2284 
+Q 2630 2566 2384 2720 
+Q 2138 2874 1850 2874 
+Q 1568 2874 1318 2720 
+Q 1069 2566 918 2281 
+Q 768 1997 768 1632 
+Q 768 1267 918 982 
+Q 1069 698 1318 544 
+Q 1568 390 1850 390 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#GoogleSans-Regular-4a"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="52.999985"/>
+     <use xlink:href="#GoogleSans-Regular-76" x="106.099976"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="157.499969"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="210.59996"/>
+     <use xlink:href="#GoogleSans-Regular-32" x="233.799957"/>
+     <use xlink:href="#GoogleSans-Regular-31" x="286.399948"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="324.399933"/>
+     <use xlink:href="#GoogleSans-Regular-2022" x="347.59993"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="385.699921"/>
+     <use xlink:href="#GoogleSans-Regular-53" x="408.899918"/>
+     <use xlink:href="#GoogleSans-Regular-70" x="465.099915"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="524.899902"/>
+     <use xlink:href="#GoogleSans-Regular-69" x="562.399887"/>
+     <use xlink:href="#GoogleSans-Regular-6e" x="584.999878"/>
+     <use xlink:href="#GoogleSans-Regular-67" x="641.099869"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="700.799866"/>
+     <use xlink:href="#GoogleSans-Regular-42" x="723.999863"/>
+     <use xlink:href="#GoogleSans-Regular-6f" x="784.599854"/>
+     <use xlink:href="#GoogleSans-Regular-6f" x="844.199844"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="903.799835"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="940.399826"/>
+     <use xlink:href="#GoogleSans-Regular-34" x="963.599823"/>
+     <use xlink:href="#GoogleSans-Regular-2e" x="1022.899811"/>
+     <use xlink:href="#GoogleSans-Regular-32" x="1046.699799"/>
+     <use xlink:href="#GoogleSans-Regular-2e" x="1099.299789"/>
+     <use xlink:href="#GoogleSans-Regular-31" x="1123.099777"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="1161.099762"/>
+     <use xlink:href="#GoogleSans-Regular-2022" x="1184.299759"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="1222.39975"/>
+     <use xlink:href="#GoogleSans-Regular-45" x="1245.599747"/>
+     <use xlink:href="#GoogleSans-Regular-78" x="1300.699738"/>
+     <use xlink:href="#GoogleSans-Regular-70" x="1349.399734"/>
+     <use xlink:href="#GoogleSans-Regular-6c" x="1409.199722"/>
+     <use xlink:href="#GoogleSans-Regular-69" x="1430.299713"/>
+     <use xlink:href="#GoogleSans-Regular-63" x="1452.899704"/>
+     <use xlink:href="#GoogleSans-Regular-69" x="1507.499695"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="1530.099686"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="1566.699677"/>
+     <use xlink:href="#GoogleSans-Regular-67" x="1589.899673"/>
+     <use xlink:href="#GoogleSans-Regular-52" x="1649.59967"/>
+     <use xlink:href="#GoogleSans-Regular-50" x="1708.199661"/>
+     <use xlink:href="#GoogleSans-Regular-43" x="1765.799652"/>
+     <use xlink:href="#GoogleSans-Regular-2d" x="1839.899643"/>
+     <use xlink:href="#GoogleSans-Regular-4a" x="1883.999634"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="1936.999619"/>
+     <use xlink:href="#GoogleSans-Regular-76" x="1990.099609"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="2041.499603"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="2094.599594"/>
+     <use xlink:href="#GoogleSans-Regular-2022" x="2117.799591"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="2155.899582"/>
+     <use xlink:href="#GoogleSans-Regular-43" x="2179.099579"/>
+     <use xlink:href="#GoogleSans-Regular-75" x="2253.19957"/>
+     <use xlink:href="#GoogleSans-Regular-73" x="2309.299561"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="2356.599548"/>
+     <use xlink:href="#GoogleSans-Regular-6f" x="2393.199539"/>
+     <use xlink:href="#GoogleSans-Regular-6d" x="2452.79953"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="2540.399521"/>
+     <use xlink:href="#GoogleSans-Regular-4e" x="2563.599518"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="2634.399506"/>
+     <use xlink:href="#GoogleSans-Regular-6d" x="2687.499496"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="2775.099487"/>
+     <use xlink:href="#GoogleSans-Regular-52" x="2831.399475"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="2889.999466"/>
+     <use xlink:href="#GoogleSans-Regular-73" x="2946.299454"/>
+     <use xlink:href="#GoogleSans-Regular-6f" x="2993.599442"/>
+     <use xlink:href="#GoogleSans-Regular-6c" x="3053.199432"/>
+     <use xlink:href="#GoogleSans-Regular-76" x="3074.299423"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="3125.699417"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="3181.999405"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="3219.49939"/>
+     <use xlink:href="#GoogleSans-Regular-26" x="3242.699387"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="3305.499374"/>
+     <use xlink:href="#GoogleSans-Regular-4c" x="3328.699371"/>
+     <use xlink:href="#GoogleSans-Regular-6f" x="3379.599365"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="3439.199356"/>
+     <use xlink:href="#GoogleSans-Regular-64" x="3492.299347"/>
+     <use xlink:href="#GoogleSans-Regular-42" x="3552.499344"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="3613.099335"/>
+     <use xlink:href="#GoogleSans-Regular-6c" x="3666.199326"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="3687.299316"/>
+     <use xlink:href="#GoogleSans-Regular-6e" x="3740.399307"/>
+     <use xlink:href="#GoogleSans-Regular-63" x="3796.499298"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="3851.099289"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="3907.399277"/>
+    </g>
+   </g>
+   <g id="text_3">
+    <!-- Workshop UI -->
+    <g style="fill: #0f172a" transform="translate(56.314844 202.21592) scale(0.11 -0.11)">
+     <defs>
+      <path id="GoogleSans-Regular-57" d="M 109 4582 
+L 710 4582 
+L 1542 1216 
+L 1619 902 
+L 1645 902 
+L 1741 1216 
+L 2765 4582 
+L 3328 4582 
+L 4307 1216 
+L 4403 902 
+L 4429 902 
+L 5331 4582 
+L 5933 4582 
+L 4698 0 
+L 4134 0 
+L 3162 3315 
+L 3059 3674 
+L 3034 3674 
+L 2925 3315 
+L 1914 0 
+L 1350 0 
+L 109 4582 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-55" d="M 2086 -102 
+Q 1594 -102 1210 125 
+Q 826 352 614 758 
+Q 403 1165 403 1696 
+L 403 4582 
+L 947 4582 
+L 947 1670 
+Q 947 1114 1241 765 
+Q 1536 416 2086 416 
+Q 2637 416 2934 765 
+Q 3232 1114 3232 1670 
+L 3232 4582 
+L 3776 4582 
+L 3776 1696 
+Q 3776 1165 3574 755 
+Q 3373 346 2989 122 
+Q 2605 -102 2086 -102 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-49" d="M 512 4582 
+L 1056 4582 
+L 1056 0 
+L 512 0 
+L 512 4582 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#GoogleSans-Regular-57"/>
+     <use xlink:href="#GoogleSans-Regular-6f" x="94.399994"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="153.999985"/>
+     <use xlink:href="#GoogleSans-Regular-6b" x="191.499969"/>
+     <use xlink:href="#GoogleSans-Regular-73" x="241.999954"/>
+     <use xlink:href="#GoogleSans-Regular-68" x="289.299942"/>
+     <use xlink:href="#GoogleSans-Regular-6f" x="345.699936"/>
+     <use xlink:href="#GoogleSans-Regular-70" x="405.299927"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="465.099915"/>
+     <use xlink:href="#GoogleSans-Regular-55" x="488.299911"/>
+     <use xlink:href="#GoogleSans-Regular-49" x="553.599899"/>
+    </g>
+   </g>
+   <g id="text_4">
+    <!-- Browser -->
+    <g style="fill: #334155" transform="translate(72.109414 221.526384) scale(0.085 -0.085)">
+     <use xlink:href="#GoogleSans-Regular-42"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="60.599991"/>
+     <use xlink:href="#GoogleSans-Regular-6f" x="98.099976"/>
+     <use xlink:href="#GoogleSans-Regular-77" x="157.699966"/>
+     <use xlink:href="#GoogleSans-Regular-73" x="235.399948"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="282.699936"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="338.999924"/>
+    </g>
+    <!-- htmx + SSE -->
+    <g style="fill: #334155" transform="translate(66.9025 230.664416) scale(0.085 -0.085)">
+     <defs>
+      <path id="GoogleSans-Regular-2b" d="M 3174 1510 
+L 2010 1510 
+L 2010 346 
+L 1562 346 
+L 1562 1510 
+L 397 1510 
+L 397 1958 
+L 1562 1958 
+L 1562 3123 
+L 2010 3123 
+L 2010 1958 
+L 3174 1958 
+L 3174 1510 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#GoogleSans-Regular-68"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="56.399994"/>
+     <use xlink:href="#GoogleSans-Regular-6d" x="92.999985"/>
+     <use xlink:href="#GoogleSans-Regular-78" x="180.599976"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="229.299973"/>
+     <use xlink:href="#GoogleSans-Regular-2b" x="252.499969"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="308.299957"/>
+     <use xlink:href="#GoogleSans-Regular-53" x="331.499954"/>
+     <use xlink:href="#GoogleSans-Regular-53" x="387.699951"/>
+     <use xlink:href="#GoogleSans-Regular-45" x="443.899948"/>
+    </g>
+   </g>
+   <g id="text_5">
+    <!-- inventory-client -->
+    <g style="fill: #0f172a" transform="translate(210.378125 196.06164) scale(0.11 -0.11)">
+     <use xlink:href="#GoogleSans-Regular-69"/>
+     <use xlink:href="#GoogleSans-Regular-6e" x="22.599991"/>
+     <use xlink:href="#GoogleSans-Regular-76" x="78.699982"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="130.099976"/>
+     <use xlink:href="#GoogleSans-Regular-6e" x="186.399963"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="242.499954"/>
+     <use xlink:href="#GoogleSans-Regular-6f" x="279.099945"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="338.699936"/>
+     <use xlink:href="#GoogleSans-Regular-79" x="376.199921"/>
+     <use xlink:href="#GoogleSans-Regular-2d" x="427.799911"/>
+     <use xlink:href="#GoogleSans-Regular-63" x="471.899902"/>
+     <use xlink:href="#GoogleSans-Regular-6c" x="526.499893"/>
+     <use xlink:href="#GoogleSans-Regular-69" x="547.599884"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="570.199875"/>
+     <use xlink:href="#GoogleSans-Regular-6e" x="626.499863"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="682.599854"/>
+    </g>
+   </g>
+   <g id="text_6">
+    <!-- Gateway (:8085) -->
+    <g style="fill: #334155" transform="translate(217.959375 221.329542) scale(0.085 -0.085)">
+     <defs>
+      <path id="GoogleSans-Regular-47" d="M 2662 -102 
+Q 2016 -102 1472 211 
+Q 928 525 608 1075 
+Q 288 1626 288 2291 
+Q 288 2957 608 3507 
+Q 928 4058 1472 4371 
+Q 2016 4685 2662 4685 
+Q 3168 4685 3613 4505 
+Q 4058 4326 4346 4000 
+L 3962 3610 
+Q 3738 3878 3398 4022 
+Q 3059 4166 2669 4166 
+Q 2189 4166 1766 3932 
+Q 1344 3699 1091 3273 
+Q 838 2848 838 2291 
+Q 838 1734 1091 1308 
+Q 1344 883 1766 649 
+Q 2189 416 2669 416 
+Q 3130 416 3440 560 
+Q 3750 704 3974 941 
+Q 4141 1120 4243 1373 
+Q 4346 1626 4371 1933 
+L 2675 1933 
+L 2675 2438 
+L 4877 2438 
+Q 4909 2259 4909 2106 
+Q 4909 1683 4774 1283 
+Q 4640 883 4346 582 
+Q 3712 -102 2662 -102 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-28" d="M 1542 -870 
+Q 1075 -333 739 432 
+Q 403 1197 403 2061 
+Q 403 2925 739 3689 
+Q 1075 4454 1542 4992 
+L 1939 4710 
+Q 1504 4192 1222 3491 
+Q 941 2790 941 2061 
+Q 941 1331 1222 630 
+Q 1504 -70 1939 -589 
+L 1542 -870 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-38" d="M 1766 -102 
+Q 1350 -102 1011 70 
+Q 672 243 480 540 
+Q 288 838 288 1203 
+Q 288 1574 489 1852 
+Q 691 2131 1018 2291 
+L 1018 2317 
+Q 762 2470 598 2723 
+Q 435 2976 435 3251 
+Q 435 3597 604 3878 
+Q 774 4160 1078 4320 
+Q 1382 4480 1766 4480 
+Q 2144 4480 2448 4320 
+Q 2752 4160 2921 3878 
+Q 3091 3597 3091 3251 
+Q 3091 2976 2928 2723 
+Q 2765 2470 2515 2317 
+L 2515 2291 
+Q 2842 2131 3043 1852 
+Q 3245 1574 3245 1203 
+Q 3245 838 3049 540 
+Q 2854 243 2515 70 
+Q 2176 -102 1766 -102 
+z
+M 1766 2547 
+Q 2106 2547 2323 2745 
+Q 2541 2944 2541 3264 
+Q 2541 3584 2320 3773 
+Q 2099 3962 1766 3962 
+Q 1427 3962 1206 3773 
+Q 986 3584 986 3264 
+Q 986 2944 1206 2745 
+Q 1427 2547 1766 2547 
+z
+M 1766 416 
+Q 2157 416 2422 643 
+Q 2688 870 2688 1235 
+Q 2688 1587 2422 1814 
+Q 2157 2042 1766 2042 
+Q 1376 2042 1107 1814 
+Q 838 1587 838 1235 
+Q 838 870 1107 643 
+Q 1376 416 1766 416 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-30" d="M 2061 -102 
+Q 1542 -102 1142 202 
+Q 742 506 528 1027 
+Q 314 1549 314 2189 
+Q 314 2829 528 3350 
+Q 742 3872 1139 4176 
+Q 1536 4480 2061 4480 
+Q 2586 4480 2982 4176 
+Q 3379 3872 3596 3350 
+Q 3814 2829 3814 2189 
+Q 3814 1549 3596 1027 
+Q 3379 506 2979 202 
+Q 2579 -102 2061 -102 
+z
+M 2061 416 
+Q 2426 416 2694 649 
+Q 2963 883 3110 1286 
+Q 3258 1690 3258 2189 
+Q 3258 2688 3110 3091 
+Q 2963 3494 2694 3728 
+Q 2426 3962 2061 3962 
+Q 1696 3962 1427 3728 
+Q 1158 3494 1014 3091 
+Q 870 2688 870 2189 
+Q 870 1690 1014 1286 
+Q 1158 883 1427 649 
+Q 1696 416 2061 416 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-35" d="M 1754 -102 
+Q 1446 -102 1145 29 
+Q 845 160 614 425 
+Q 384 691 288 1082 
+L 768 1274 
+Q 870 883 1126 649 
+Q 1382 416 1741 416 
+Q 2170 416 2442 678 
+Q 2714 941 2714 1363 
+Q 2714 1779 2445 2051 
+Q 2176 2323 1754 2323 
+Q 1523 2323 1318 2217 
+Q 1114 2112 986 1926 
+L 435 2170 
+L 717 4378 
+L 2982 4378 
+L 2982 3859 
+L 1165 3859 
+L 992 2534 
+L 1018 2528 
+Q 1357 2816 1850 2816 
+Q 2227 2816 2550 2630 
+Q 2874 2445 3066 2112 
+Q 3258 1779 3258 1370 
+Q 3258 960 3062 624 
+Q 2867 288 2524 93 
+Q 2182 -102 1754 -102 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-29" d="M 128 -589 
+Q 563 -70 844 630 
+Q 1126 1331 1126 2061 
+Q 1126 2790 844 3491 
+Q 563 4192 128 4710 
+L 525 4992 
+Q 992 4454 1328 3689 
+Q 1664 2925 1664 2061 
+Q 1664 1197 1328 432 
+Q 992 -333 525 -870 
+L 128 -589 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#GoogleSans-Regular-47"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="81.299988"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="134.399979"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="170.999969"/>
+     <use xlink:href="#GoogleSans-Regular-77" x="227.299957"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="304.999939"/>
+     <use xlink:href="#GoogleSans-Regular-79" x="358.09993"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="409.699921"/>
+     <use xlink:href="#GoogleSans-Regular-28" x="432.899918"/>
+     <use xlink:href="#GoogleSans-Regular-3a" x="465.199905"/>
+     <use xlink:href="#GoogleSans-Regular-38" x="488.999893"/>
+     <use xlink:href="#GoogleSans-Regular-30" x="544.099884"/>
+     <use xlink:href="#GoogleSans-Regular-38" x="608.599869"/>
+     <use xlink:href="#GoogleSans-Regular-35" x="663.69986"/>
+     <use xlink:href="#GoogleSans-Regular-29" x="719.999847"/>
+    </g>
+    <!-- StreamFrame Multiplexer -->
+    <g style="fill: #334155" transform="translate(201.449453 230.63173) scale(0.085 -0.085)">
+     <defs>
+      <path id="GoogleSans-Regular-46" d="M 512 4582 
+L 3162 4582 
+L 3162 4064 
+L 1056 4064 
+L 1056 2496 
+L 2957 2496 
+L 2957 1984 
+L 1056 1984 
+L 1056 0 
+L 512 0 
+L 512 4582 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-4d" d="M 512 4582 
+L 1299 4582 
+L 2758 826 
+L 2784 826 
+L 4243 4582 
+L 5030 4582 
+L 5030 0 
+L 4493 0 
+L 4493 2912 
+L 4518 3782 
+L 4493 3782 
+L 2995 0 
+L 2547 0 
+L 1050 3782 
+L 1024 3782 
+L 1050 2912 
+L 1050 0 
+L 512 0 
+L 512 4582 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#GoogleSans-Regular-53"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="56.199997"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="92.799988"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="130.299973"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="186.59996"/>
+     <use xlink:href="#GoogleSans-Regular-6d" x="239.699951"/>
+     <use xlink:href="#GoogleSans-Regular-46" x="327.299942"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="380.399933"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="417.899918"/>
+     <use xlink:href="#GoogleSans-Regular-6d" x="470.999908"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="558.599899"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="614.899887"/>
+     <use xlink:href="#GoogleSans-Regular-4d" x="638.099884"/>
+     <use xlink:href="#GoogleSans-Regular-75" x="724.699875"/>
+     <use xlink:href="#GoogleSans-Regular-6c" x="780.799866"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="801.899857"/>
+     <use xlink:href="#GoogleSans-Regular-69" x="838.499847"/>
+     <use xlink:href="#GoogleSans-Regular-70" x="861.099838"/>
+     <use xlink:href="#GoogleSans-Regular-6c" x="920.899826"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="941.999817"/>
+     <use xlink:href="#GoogleSans-Regular-78" x="998.299805"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="1046.999802"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="1103.299789"/>
+    </g>
+    <!-- ShardAwareLoadBalancer -->
+    <g style="fill: #334155" transform="translate(200.155859 239.769761) scale(0.085 -0.085)">
+     <use xlink:href="#GoogleSans-Regular-53"/>
+     <use xlink:href="#GoogleSans-Regular-68" x="56.199997"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="112.599991"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="165.699982"/>
+     <use xlink:href="#GoogleSans-Regular-64" x="203.199966"/>
+     <use xlink:href="#GoogleSans-Regular-41" x="263.399963"/>
+     <use xlink:href="#GoogleSans-Regular-77" x="330.399948"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="408.09993"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="461.199921"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="498.699905"/>
+     <use xlink:href="#GoogleSans-Regular-4c" x="554.999893"/>
+     <use xlink:href="#GoogleSans-Regular-6f" x="605.899887"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="665.499878"/>
+     <use xlink:href="#GoogleSans-Regular-64" x="718.599869"/>
+     <use xlink:href="#GoogleSans-Regular-42" x="778.799866"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="839.399857"/>
+     <use xlink:href="#GoogleSans-Regular-6c" x="892.499847"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="913.599838"/>
+     <use xlink:href="#GoogleSans-Regular-6e" x="966.699829"/>
+     <use xlink:href="#GoogleSans-Regular-63" x="1022.79982"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="1077.399811"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="1133.699799"/>
+    </g>
+    <!-- RegistryNameResolver -->
+    <g style="fill: #334155" transform="translate(206.323672 249.009792) scale(0.085 -0.085)">
+     <use xlink:href="#GoogleSans-Regular-52"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="58.599991"/>
+     <use xlink:href="#GoogleSans-Regular-67" x="114.899979"/>
+     <use xlink:href="#GoogleSans-Regular-69" x="174.599976"/>
+     <use xlink:href="#GoogleSans-Regular-73" x="197.199966"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="244.499954"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="281.099945"/>
+     <use xlink:href="#GoogleSans-Regular-79" x="318.59993"/>
+     <use xlink:href="#GoogleSans-Regular-4e" x="370.199921"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="440.999908"/>
+     <use xlink:href="#GoogleSans-Regular-6d" x="494.099899"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="581.69989"/>
+     <use xlink:href="#GoogleSans-Regular-52" x="637.999878"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="696.599869"/>
+     <use xlink:href="#GoogleSans-Regular-73" x="752.899857"/>
+     <use xlink:href="#GoogleSans-Regular-6f" x="800.199844"/>
+     <use xlink:href="#GoogleSans-Regular-6c" x="859.799835"/>
+     <use xlink:href="#GoogleSans-Regular-76" x="880.899826"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="932.29982"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="988.599808"/>
+    </g>
+   </g>
+   <g id="text_7">
+    <!-- registry -->
+    <g style="fill: #0f172a" transform="translate(437.190703 107.934404) scale(0.11 -0.11)">
+     <use xlink:href="#GoogleSans-Regular-72"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="37.499985"/>
+     <use xlink:href="#GoogleSans-Regular-67" x="93.799973"/>
+     <use xlink:href="#GoogleSans-Regular-69" x="153.499969"/>
+     <use xlink:href="#GoogleSans-Regular-73" x="176.09996"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="223.399948"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="259.999939"/>
+     <use xlink:href="#GoogleSans-Regular-79" x="297.499924"/>
+    </g>
+   </g>
+   <g id="text_8">
+    <!-- Discovery (:9090) -->
+    <g style="fill: #334155" transform="translate(422.255195 122.831158) scale(0.085 -0.085)">
+     <defs>
+      <path id="GoogleSans-Regular-44" d="M 512 4582 
+L 1894 4582 
+Q 2598 4582 3123 4291 
+Q 3648 4000 3929 3481 
+Q 4211 2963 4211 2291 
+Q 4211 1619 3929 1100 
+Q 3648 582 3123 291 
+Q 2598 0 1894 0 
+L 512 0 
+L 512 4582 
+z
+M 1894 518 
+Q 2707 518 3184 985 
+Q 3661 1453 3661 2291 
+Q 3661 3130 3184 3597 
+Q 2707 4064 1894 4064 
+L 1056 4064 
+L 1056 518 
+L 1894 518 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-39" d="M 1139 198 
+L 2240 1741 
+L 2227 1754 
+Q 2003 1600 1664 1600 
+Q 1331 1600 1011 1785 
+Q 691 1971 489 2294 
+Q 288 2618 288 3014 
+Q 288 3398 489 3734 
+Q 691 4070 1033 4275 
+Q 1376 4480 1779 4480 
+Q 2214 4480 2556 4269 
+Q 2899 4058 3088 3722 
+Q 3277 3386 3277 3014 
+Q 3277 2662 3133 2339 
+Q 2989 2016 2720 1619 
+L 1574 -102 
+L 1139 198 
+z
+M 1779 2086 
+Q 2035 2086 2256 2211 
+Q 2477 2336 2605 2550 
+Q 2733 2765 2733 3021 
+Q 2733 3283 2605 3497 
+Q 2477 3712 2256 3837 
+Q 2035 3962 1779 3962 
+Q 1523 3962 1305 3837 
+Q 1088 3712 960 3497 
+Q 832 3283 832 3021 
+Q 832 2765 960 2550 
+Q 1088 2336 1305 2211 
+Q 1523 2086 1779 2086 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#GoogleSans-Regular-44"/>
+     <use xlink:href="#GoogleSans-Regular-69" x="70.299988"/>
+     <use xlink:href="#GoogleSans-Regular-73" x="92.899979"/>
+     <use xlink:href="#GoogleSans-Regular-63" x="140.199966"/>
+     <use xlink:href="#GoogleSans-Regular-6f" x="194.799957"/>
+     <use xlink:href="#GoogleSans-Regular-76" x="254.399948"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="305.799942"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="362.09993"/>
+     <use xlink:href="#GoogleSans-Regular-79" x="399.599915"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="451.199905"/>
+     <use xlink:href="#GoogleSans-Regular-28" x="474.399902"/>
+     <use xlink:href="#GoogleSans-Regular-3a" x="506.69989"/>
+     <use xlink:href="#GoogleSans-Regular-39" x="530.499878"/>
+     <use xlink:href="#GoogleSans-Regular-30" x="586.199875"/>
+     <use xlink:href="#GoogleSans-Regular-39" x="650.69986"/>
+     <use xlink:href="#GoogleSans-Regular-30" x="706.399857"/>
+     <use xlink:href="#GoogleSans-Regular-29" x="770.899841"/>
+    </g>
+    <!-- EndpointCatalog -->
+    <g style="fill: #334155" transform="translate(423.948555 132.133345) scale(0.085 -0.085)">
+     <use xlink:href="#GoogleSans-Regular-45"/>
+     <use xlink:href="#GoogleSans-Regular-6e" x="55.099991"/>
+     <use xlink:href="#GoogleSans-Regular-64" x="111.199982"/>
+     <use xlink:href="#GoogleSans-Regular-70" x="171.399979"/>
+     <use xlink:href="#GoogleSans-Regular-6f" x="231.199966"/>
+     <use xlink:href="#GoogleSans-Regular-69" x="290.799957"/>
+     <use xlink:href="#GoogleSans-Regular-6e" x="313.399948"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="369.499939"/>
+     <use xlink:href="#GoogleSans-Regular-43" x="406.09993"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="480.199921"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="533.299911"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="569.899902"/>
+     <use xlink:href="#GoogleSans-Regular-6c" x="622.999893"/>
+     <use xlink:href="#GoogleSans-Regular-6f" x="644.099884"/>
+     <use xlink:href="#GoogleSans-Regular-67" x="703.699875"/>
+    </g>
+    <!-- Heartbeat &amp; Watch Streams -->
+    <g style="fill: #334155" transform="translate(402.774258 141.408173) scale(0.085 -0.085)">
+     <defs>
+      <path id="GoogleSans-Regular-48" d="M 512 4582 
+L 1056 4582 
+L 1056 2605 
+L 3411 2605 
+L 3411 4582 
+L 3955 4582 
+L 3955 0 
+L 3411 0 
+L 3411 2086 
+L 1056 2086 
+L 1056 0 
+L 512 0 
+L 512 4582 
+z
+" transform="scale(0.015625)"/>
+      <path id="GoogleSans-Regular-62" d="M 2061 -102 
+Q 1690 -102 1392 67 
+Q 1094 237 947 480 
+L 922 480 
+L 922 0 
+L 403 0 
+L 403 4582 
+L 947 4582 
+L 947 3232 
+L 922 2778 
+L 947 2778 
+Q 1094 3027 1392 3196 
+Q 1690 3366 2061 3366 
+Q 2502 3366 2857 3142 
+Q 3213 2918 3417 2521 
+Q 3622 2125 3622 1632 
+Q 3622 1133 3417 739 
+Q 3213 346 2857 122 
+Q 2502 -102 2061 -102 
+z
+M 2003 390 
+Q 2285 390 2534 544 
+Q 2784 698 2931 979 
+Q 3078 1261 3078 1632 
+Q 3078 2003 2931 2284 
+Q 2784 2566 2534 2720 
+Q 2285 2874 2003 2874 
+Q 1715 2874 1468 2720 
+Q 1222 2566 1072 2284 
+Q 922 2003 922 1632 
+Q 922 1261 1072 979 
+Q 1222 698 1468 544 
+Q 1715 390 2003 390 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#GoogleSans-Regular-48"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="69.799988"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="126.099976"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="179.199966"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="216.699951"/>
+     <use xlink:href="#GoogleSans-Regular-62" x="253.299942"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="313.499939"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="369.799927"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="422.899918"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="459.499908"/>
+     <use xlink:href="#GoogleSans-Regular-26" x="482.699905"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="545.499893"/>
+     <use xlink:href="#GoogleSans-Regular-57" x="568.69989"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="663.099884"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="716.199875"/>
+     <use xlink:href="#GoogleSans-Regular-63" x="752.799866"/>
+     <use xlink:href="#GoogleSans-Regular-68" x="807.399857"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="863.79985"/>
+     <use xlink:href="#GoogleSans-Regular-53" x="886.999847"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="943.199844"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="979.799835"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="1017.29982"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="1073.599808"/>
+     <use xlink:href="#GoogleSans-Regular-6d" x="1126.699799"/>
+     <use xlink:href="#GoogleSans-Regular-73" x="1214.299789"/>
+    </g>
+   </g>
+   <g id="text_9">
+    <!-- inventory-server (0) -->
+    <g style="fill: #0f172a" transform="translate(406.315078 220.752584) scale(0.11 -0.11)">
+     <use xlink:href="#GoogleSans-Regular-69"/>
+     <use xlink:href="#GoogleSans-Regular-6e" x="22.599991"/>
+     <use xlink:href="#GoogleSans-Regular-76" x="78.699982"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="130.099976"/>
+     <use xlink:href="#GoogleSans-Regular-6e" x="186.399963"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="242.499954"/>
+     <use xlink:href="#GoogleSans-Regular-6f" x="279.099945"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="338.699936"/>
+     <use xlink:href="#GoogleSans-Regular-79" x="376.199921"/>
+     <use xlink:href="#GoogleSans-Regular-2d" x="427.799911"/>
+     <use xlink:href="#GoogleSans-Regular-73" x="471.899902"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="519.19989"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="575.499878"/>
+     <use xlink:href="#GoogleSans-Regular-76" x="612.999863"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="664.399857"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="720.699844"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="758.199829"/>
+     <use xlink:href="#GoogleSans-Regular-28" x="781.399826"/>
+     <use xlink:href="#GoogleSans-Regular-30" x="813.699814"/>
+     <use xlink:href="#GoogleSans-Regular-29" x="878.199799"/>
+    </g>
+   </g>
+   <g id="text_10">
+    <!-- Shard 0 (:9091) -->
+    <g style="fill: #334155" transform="translate(427.634102 231.207612) scale(0.085 -0.085)">
+     <use xlink:href="#GoogleSans-Regular-53"/>
+     <use xlink:href="#GoogleSans-Regular-68" x="56.199997"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="112.599991"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="165.699982"/>
+     <use xlink:href="#GoogleSans-Regular-64" x="203.199966"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="263.399963"/>
+     <use xlink:href="#GoogleSans-Regular-30" x="286.59996"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="351.099945"/>
+     <use xlink:href="#GoogleSans-Regular-28" x="374.299942"/>
+     <use xlink:href="#GoogleSans-Regular-3a" x="406.59993"/>
+     <use xlink:href="#GoogleSans-Regular-39" x="430.399918"/>
+     <use xlink:href="#GoogleSans-Regular-30" x="486.099915"/>
+     <use xlink:href="#GoogleSans-Regular-39" x="550.599899"/>
+     <use xlink:href="#GoogleSans-Regular-31" x="606.299896"/>
+     <use xlink:href="#GoogleSans-Regular-29" x="644.299881"/>
+    </g>
+    <!-- ConcurrentHashMap CAS -->
+    <g style="fill: #334155" transform="translate(406.621172 240.5098) scale(0.085 -0.085)">
+     <use xlink:href="#GoogleSans-Regular-43"/>
+     <use xlink:href="#GoogleSans-Regular-6f" x="74.099991"/>
+     <use xlink:href="#GoogleSans-Regular-6e" x="133.699982"/>
+     <use xlink:href="#GoogleSans-Regular-63" x="189.799973"/>
+     <use xlink:href="#GoogleSans-Regular-75" x="244.399963"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="300.499954"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="337.999939"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="375.499924"/>
+     <use xlink:href="#GoogleSans-Regular-6e" x="431.799911"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="487.899902"/>
+     <use xlink:href="#GoogleSans-Regular-48" x="524.499893"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="594.299881"/>
+     <use xlink:href="#GoogleSans-Regular-73" x="647.399872"/>
+     <use xlink:href="#GoogleSans-Regular-68" x="694.69986"/>
+     <use xlink:href="#GoogleSans-Regular-4d" x="751.099854"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="837.699844"/>
+     <use xlink:href="#GoogleSans-Regular-70" x="890.799835"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="950.599823"/>
+     <use xlink:href="#GoogleSans-Regular-43" x="973.79982"/>
+     <use xlink:href="#GoogleSans-Regular-41" x="1047.899811"/>
+     <use xlink:href="#GoogleSans-Regular-53" x="1114.899796"/>
+    </g>
+    <!-- Chaos Monkey -->
+    <g style="fill: #334155" transform="translate(427.729727 249.811987) scale(0.085 -0.085)">
+     <use xlink:href="#GoogleSans-Regular-43"/>
+     <use xlink:href="#GoogleSans-Regular-68" x="74.099991"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="130.499985"/>
+     <use xlink:href="#GoogleSans-Regular-6f" x="183.599976"/>
+     <use xlink:href="#GoogleSans-Regular-73" x="243.199966"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="290.499954"/>
+     <use xlink:href="#GoogleSans-Regular-4d" x="313.699951"/>
+     <use xlink:href="#GoogleSans-Regular-6f" x="400.299942"/>
+     <use xlink:href="#GoogleSans-Regular-6e" x="459.899933"/>
+     <use xlink:href="#GoogleSans-Regular-6b" x="515.999924"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="566.499908"/>
+     <use xlink:href="#GoogleSans-Regular-79" x="622.799896"/>
+    </g>
+   </g>
+   <g id="text_11">
+    <!-- inventory-server (1) -->
+    <g style="fill: #0f172a" transform="translate(407.772578 293.600744) scale(0.11 -0.11)">
+     <use xlink:href="#GoogleSans-Regular-69"/>
+     <use xlink:href="#GoogleSans-Regular-6e" x="22.599991"/>
+     <use xlink:href="#GoogleSans-Regular-76" x="78.699982"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="130.099976"/>
+     <use xlink:href="#GoogleSans-Regular-6e" x="186.399963"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="242.499954"/>
+     <use xlink:href="#GoogleSans-Regular-6f" x="279.099945"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="338.699936"/>
+     <use xlink:href="#GoogleSans-Regular-79" x="376.199921"/>
+     <use xlink:href="#GoogleSans-Regular-2d" x="427.799911"/>
+     <use xlink:href="#GoogleSans-Regular-73" x="471.899902"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="519.19989"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="575.499878"/>
+     <use xlink:href="#GoogleSans-Regular-76" x="612.999863"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="664.399857"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="720.699844"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="758.199829"/>
+     <use xlink:href="#GoogleSans-Regular-28" x="781.399826"/>
+     <use xlink:href="#GoogleSans-Regular-31" x="813.699814"/>
+     <use xlink:href="#GoogleSans-Regular-29" x="851.699799"/>
+    </g>
+   </g>
+   <g id="text_12">
+    <!-- Shard 1 (:9092) -->
+    <g style="fill: #334155" transform="translate(428.140117 306.903984) scale(0.085 -0.085)">
+     <use xlink:href="#GoogleSans-Regular-53"/>
+     <use xlink:href="#GoogleSans-Regular-68" x="56.199997"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="112.599991"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="165.699982"/>
+     <use xlink:href="#GoogleSans-Regular-64" x="203.199966"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="263.399963"/>
+     <use xlink:href="#GoogleSans-Regular-31" x="286.59996"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="324.599945"/>
+     <use xlink:href="#GoogleSans-Regular-28" x="347.799942"/>
+     <use xlink:href="#GoogleSans-Regular-3a" x="380.09993"/>
+     <use xlink:href="#GoogleSans-Regular-39" x="403.899918"/>
+     <use xlink:href="#GoogleSans-Regular-30" x="459.599915"/>
+     <use xlink:href="#GoogleSans-Regular-39" x="524.099899"/>
+     <use xlink:href="#GoogleSans-Regular-32" x="579.799896"/>
+     <use xlink:href="#GoogleSans-Regular-29" x="632.399887"/>
+    </g>
+    <!-- IdempotencyTracker -->
+    <g style="fill: #334155" transform="translate(416.166406 316.042016) scale(0.085 -0.085)">
+     <defs>
+      <path id="GoogleSans-Regular-54" d="M 1453 4064 
+L 166 4064 
+L 166 4582 
+L 3277 4582 
+L 3277 4064 
+L 1997 4064 
+L 1997 0 
+L 1453 0 
+L 1453 4064 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#GoogleSans-Regular-49"/>
+     <use xlink:href="#GoogleSans-Regular-64" x="24.499985"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="84.699982"/>
+     <use xlink:href="#GoogleSans-Regular-6d" x="140.999969"/>
+     <use xlink:href="#GoogleSans-Regular-70" x="228.59996"/>
+     <use xlink:href="#GoogleSans-Regular-6f" x="288.399948"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="347.999939"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="384.59993"/>
+     <use xlink:href="#GoogleSans-Regular-6e" x="440.899918"/>
+     <use xlink:href="#GoogleSans-Regular-63" x="496.999908"/>
+     <use xlink:href="#GoogleSans-Regular-79" x="551.599899"/>
+     <use xlink:href="#GoogleSans-Regular-54" x="603.19989"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="656.999878"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="694.499863"/>
+     <use xlink:href="#GoogleSans-Regular-63" x="747.599854"/>
+     <use xlink:href="#GoogleSans-Regular-6b" x="802.199844"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="852.699829"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="908.999817"/>
+    </g>
+   </g>
+   <g id="text_13">
+    <!-- inventory-server (2) -->
+    <g style="fill: #0f172a" transform="translate(406.969922 357.134984) scale(0.11 -0.11)">
+     <use xlink:href="#GoogleSans-Regular-69"/>
+     <use xlink:href="#GoogleSans-Regular-6e" x="22.599991"/>
+     <use xlink:href="#GoogleSans-Regular-76" x="78.699982"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="130.099976"/>
+     <use xlink:href="#GoogleSans-Regular-6e" x="186.399963"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="242.499954"/>
+     <use xlink:href="#GoogleSans-Regular-6f" x="279.099945"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="338.699936"/>
+     <use xlink:href="#GoogleSans-Regular-79" x="376.199921"/>
+     <use xlink:href="#GoogleSans-Regular-2d" x="427.799911"/>
+     <use xlink:href="#GoogleSans-Regular-73" x="471.899902"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="519.19989"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="575.499878"/>
+     <use xlink:href="#GoogleSans-Regular-76" x="612.999863"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="664.399857"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="720.699844"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="758.199829"/>
+     <use xlink:href="#GoogleSans-Regular-28" x="781.399826"/>
+     <use xlink:href="#GoogleSans-Regular-32" x="813.699814"/>
+     <use xlink:href="#GoogleSans-Regular-29" x="866.299805"/>
+    </g>
+   </g>
+   <g id="text_14">
+    <!-- Shard 2 (:9093) -->
+    <g style="fill: #334155" transform="translate(427.481367 367.610784) scale(0.085 -0.085)">
+     <defs>
+      <path id="GoogleSans-Regular-33" d="M 1670 -102 
+Q 1395 -102 1107 13 
+Q 819 128 585 374 
+Q 352 621 250 992 
+L 742 1197 
+Q 845 826 1091 621 
+Q 1338 416 1670 416 
+Q 1914 416 2125 521 
+Q 2336 627 2461 816 
+Q 2586 1005 2586 1235 
+Q 2586 1459 2461 1644 
+Q 2336 1830 2121 1936 
+Q 1907 2042 1651 2042 
+L 1274 2042 
+L 1274 2547 
+L 1613 2547 
+Q 1965 2547 2201 2748 
+Q 2438 2950 2438 3283 
+Q 2438 3590 2208 3776 
+Q 1978 3962 1638 3962 
+Q 1306 3962 1117 3789 
+Q 928 3616 845 3366 
+L 346 3578 
+Q 461 3923 790 4201 
+Q 1120 4480 1638 4480 
+Q 2022 4480 2329 4326 
+Q 2637 4173 2813 3897 
+Q 2989 3622 2989 3283 
+Q 2989 2944 2816 2707 
+Q 2643 2470 2387 2336 
+L 2387 2310 
+Q 2714 2176 2925 1897 
+Q 3136 1619 3136 1242 
+Q 3136 858 2941 550 
+Q 2746 243 2410 70 
+Q 2074 -102 1670 -102 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#GoogleSans-Regular-53"/>
+     <use xlink:href="#GoogleSans-Regular-68" x="56.199997"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="112.599991"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="165.699982"/>
+     <use xlink:href="#GoogleSans-Regular-64" x="203.199966"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="263.399963"/>
+     <use xlink:href="#GoogleSans-Regular-32" x="286.59996"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="339.199951"/>
+     <use xlink:href="#GoogleSans-Regular-28" x="362.399948"/>
+     <use xlink:href="#GoogleSans-Regular-3a" x="394.699936"/>
+     <use xlink:href="#GoogleSans-Regular-39" x="418.499924"/>
+     <use xlink:href="#GoogleSans-Regular-30" x="474.199921"/>
+     <use xlink:href="#GoogleSans-Regular-39" x="538.699905"/>
+     <use xlink:href="#GoogleSans-Regular-33" x="594.399902"/>
+     <use xlink:href="#GoogleSans-Regular-29" x="647.899887"/>
+    </g>
+    <!-- Heartbeat Client -->
+    <g style="fill: #334155" transform="translate(424.538906 376.748816) scale(0.085 -0.085)">
+     <use xlink:href="#GoogleSans-Regular-48"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="69.799988"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="126.099976"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="179.199966"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="216.699951"/>
+     <use xlink:href="#GoogleSans-Regular-62" x="253.299942"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="313.499939"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="369.799927"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="422.899918"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="459.499908"/>
+     <use xlink:href="#GoogleSans-Regular-43" x="482.699905"/>
+     <use xlink:href="#GoogleSans-Regular-6c" x="556.799896"/>
+     <use xlink:href="#GoogleSans-Regular-69" x="577.899887"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="600.499878"/>
+     <use xlink:href="#GoogleSans-Regular-6e" x="656.799866"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="712.899857"/>
+    </g>
+   </g>
+   <g id="text_15">
+    <!-- Observability -->
+    <g style="fill: #0f172a" transform="translate(568.311875 195.651636) scale(0.11 -0.11)">
+     <defs>
+      <path id="GoogleSans-Regular-4f" d="M 2637 -102 
+Q 1978 -102 1440 218 
+Q 902 538 595 1088 
+Q 288 1638 288 2291 
+Q 288 2944 595 3494 
+Q 902 4045 1440 4365 
+Q 1978 4685 2637 4685 
+Q 3296 4685 3833 4365 
+Q 4371 4045 4678 3494 
+Q 4986 2944 4986 2291 
+Q 4986 1638 4678 1088 
+Q 4371 538 3833 218 
+Q 3296 -102 2637 -102 
+z
+M 2637 416 
+Q 3130 416 3542 656 
+Q 3955 896 4195 1321 
+Q 4435 1747 4435 2291 
+Q 4435 2835 4195 3260 
+Q 3955 3686 3542 3926 
+Q 3130 4166 2637 4166 
+Q 2144 4166 1731 3926 
+Q 1318 3686 1078 3260 
+Q 838 2835 838 2291 
+Q 838 1747 1078 1321 
+Q 1318 896 1731 656 
+Q 2144 416 2637 416 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#GoogleSans-Regular-4f"/>
+     <use xlink:href="#GoogleSans-Regular-62" x="82.399994"/>
+     <use xlink:href="#GoogleSans-Regular-73" x="142.599991"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="189.899979"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="246.199966"/>
+     <use xlink:href="#GoogleSans-Regular-76" x="283.699951"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="335.099945"/>
+     <use xlink:href="#GoogleSans-Regular-62" x="388.199936"/>
+     <use xlink:href="#GoogleSans-Regular-69" x="448.399933"/>
+     <use xlink:href="#GoogleSans-Regular-6c" x="470.999924"/>
+     <use xlink:href="#GoogleSans-Regular-69" x="492.099915"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="514.699905"/>
+     <use xlink:href="#GoogleSans-Regular-79" x="551.299896"/>
+    </g>
+   </g>
+   <g id="text_16">
+    <!-- Micrometer -->
+    <g style="fill: #334155" transform="translate(578.725859 215.009877) scale(0.085 -0.085)">
+     <use xlink:href="#GoogleSans-Regular-4d"/>
+     <use xlink:href="#GoogleSans-Regular-69" x="86.599991"/>
+     <use xlink:href="#GoogleSans-Regular-63" x="109.199982"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="163.799973"/>
+     <use xlink:href="#GoogleSans-Regular-6f" x="201.299957"/>
+     <use xlink:href="#GoogleSans-Regular-6d" x="260.899948"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="348.499939"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="404.799927"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="441.399918"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="497.699905"/>
+    </g>
+    <!-- /actuator/ -->
+    <g style="fill: #334155" transform="translate(582.465859 224.147908) scale(0.085 -0.085)">
+     <defs>
+      <path id="GoogleSans-Regular-2f" d="M 1408 4582 
+L 1907 4582 
+L 512 0 
+L 13 0 
+L 1408 4582 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#GoogleSans-Regular-2f"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="29.999985"/>
+     <use xlink:href="#GoogleSans-Regular-63" x="83.099976"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="137.699966"/>
+     <use xlink:href="#GoogleSans-Regular-75" x="174.299957"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="230.399948"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="283.499939"/>
+     <use xlink:href="#GoogleSans-Regular-6f" x="320.09993"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="379.699921"/>
+     <use xlink:href="#GoogleSans-Regular-2f" x="417.199905"/>
+    </g>
+    <!-- prometheus -->
+    <g style="fill: #334155" transform="translate(577.947578 233.285939) scale(0.085 -0.085)">
+     <use xlink:href="#GoogleSans-Regular-70"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="59.799988"/>
+     <use xlink:href="#GoogleSans-Regular-6f" x="97.299973"/>
+     <use xlink:href="#GoogleSans-Regular-6d" x="156.899963"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="244.499954"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="300.799942"/>
+     <use xlink:href="#GoogleSans-Regular-68" x="337.399933"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="393.799927"/>
+     <use xlink:href="#GoogleSans-Regular-75" x="450.099915"/>
+     <use xlink:href="#GoogleSans-Regular-73" x="506.199905"/>
+    </g>
+    <!-- Log4j2 + SLF4J -->
+    <g style="fill: #334155" transform="translate(572.595898 242.588127) scale(0.085 -0.085)">
+     <defs>
+      <path id="GoogleSans-Regular-6a" d="M 723 3866 
+Q 563 3866 448 3981 
+Q 333 4096 333 4256 
+Q 333 4422 448 4534 
+Q 563 4646 723 4646 
+Q 890 4646 1002 4534 
+Q 1114 4422 1114 4256 
+Q 1114 4096 1002 3981 
+Q 890 3866 723 3866 
+z
+M 96 -1446 
+Q -58 -1446 -192 -1402 
+L -192 -883 
+Q -141 -915 -64 -934 
+Q 13 -954 77 -954 
+Q 275 -954 364 -829 
+Q 454 -704 454 -461 
+L 454 3264 
+L 998 3264 
+L 998 -461 
+Q 998 -954 758 -1200 
+Q 518 -1446 96 -1446 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#GoogleSans-Regular-4c"/>
+     <use xlink:href="#GoogleSans-Regular-6f" x="50.899994"/>
+     <use xlink:href="#GoogleSans-Regular-67" x="110.499985"/>
+     <use xlink:href="#GoogleSans-Regular-34" x="170.199982"/>
+     <use xlink:href="#GoogleSans-Regular-6a" x="229.499969"/>
+     <use xlink:href="#GoogleSans-Regular-32" x="252.09996"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="304.699951"/>
+     <use xlink:href="#GoogleSans-Regular-2b" x="327.899948"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="383.699936"/>
+     <use xlink:href="#GoogleSans-Regular-53" x="406.899933"/>
+     <use xlink:href="#GoogleSans-Regular-4c" x="463.09993"/>
+     <use xlink:href="#GoogleSans-Regular-46" x="513.999924"/>
+     <use xlink:href="#GoogleSans-Regular-34" x="567.099915"/>
+     <use xlink:href="#GoogleSans-Regular-4a" x="626.399902"/>
+    </g>
+   </g>
+   <g id="text_17">
+    <g id="patch_17">
+     <path d="M 141.973266 202.163512 
+L 179.326734 202.163512 
+Q 180.496734 202.163512 180.496734 200.993512 
+L 180.496734 193.724887 
+Q 180.496734 192.554887 179.326734 192.554887 
+L 141.973266 192.554887 
+Q 140.803266 192.554887 140.803266 193.724887 
+L 140.803266 200.993512 
+Q 140.803266 202.163512 141.973266 202.163512 
+z
+" style="fill: #f8fafc; opacity: 0.85"/>
+    </g>
+    <!-- HTTP / SSE -->
+    <g style="fill: #0284c7" transform="translate(141.973266 199.3092) scale(0.078 -0.078)">
+     <use xlink:href="#GoogleSans-Regular-48"/>
+     <use xlink:href="#GoogleSans-Regular-54" x="69.799988"/>
+     <use xlink:href="#GoogleSans-Regular-54" x="123.599976"/>
+     <use xlink:href="#GoogleSans-Regular-50" x="177.399963"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="234.999954"/>
+     <use xlink:href="#GoogleSans-Regular-2f" x="258.199951"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="288.199936"/>
+     <use xlink:href="#GoogleSans-Regular-53" x="311.399933"/>
+     <use xlink:href="#GoogleSans-Regular-53" x="367.59993"/>
+     <use xlink:href="#GoogleSans-Regular-45" x="423.799927"/>
+    </g>
+   </g>
+   <g id="text_18">
+    <g id="patch_18">
+     <path d="M 327.982453 137.021512 
+L 378.337547 137.021512 
+Q 379.507547 137.021512 379.507547 135.851512 
+L 379.507547 128.582887 
+Q 379.507547 127.412887 378.337547 127.412887 
+L 327.982453 127.412887 
+Q 326.812453 127.412887 326.812453 128.582887 
+L 326.812453 135.851512 
+Q 326.812453 137.021512 327.982453 137.021512 
+z
+" style="fill: #f8fafc; opacity: 0.85"/>
+    </g>
+    <!-- Watch Stream -->
+    <g style="fill: #d97706" transform="translate(327.982453 134.1672) scale(0.078 -0.078)">
+     <use xlink:href="#GoogleSans-Regular-57"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="94.399994"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="147.499985"/>
+     <use xlink:href="#GoogleSans-Regular-63" x="184.099976"/>
+     <use xlink:href="#GoogleSans-Regular-68" x="238.699966"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="295.09996"/>
+     <use xlink:href="#GoogleSans-Regular-53" x="318.299957"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="374.499954"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="411.099945"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="448.59993"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="504.899918"/>
+     <use xlink:href="#GoogleSans-Regular-6d" x="557.999908"/>
+    </g>
+   </g>
+   <g id="text_19">
+    <g id="patch_19">
+     <path d="M 321.802172 210.479512 
+L 384.517828 210.479512 
+Q 385.687828 210.479512 385.687828 209.309512 
+L 385.687828 202.040887 
+Q 385.687828 200.870887 384.517828 200.870887 
+L 321.802172 200.870887 
+Q 320.632172 200.870887 320.632172 202.040887 
+L 320.632172 209.309512 
+Q 320.632172 210.479512 321.802172 210.479512 
+z
+" style="fill: #f8fafc; opacity: 0.85"/>
+    </g>
+    <!-- Bidi StreamFrame -->
+    <g style="fill: #16a34a" transform="translate(321.802172 207.6252) scale(0.078 -0.078)">
+     <use xlink:href="#GoogleSans-Regular-42"/>
+     <use xlink:href="#GoogleSans-Regular-69" x="60.599991"/>
+     <use xlink:href="#GoogleSans-Regular-64" x="83.199982"/>
+     <use xlink:href="#GoogleSans-Regular-69" x="143.399979"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="165.999969"/>
+     <use xlink:href="#GoogleSans-Regular-53" x="189.199966"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="245.399963"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="281.999954"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="319.499939"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="375.799927"/>
+     <use xlink:href="#GoogleSans-Regular-6d" x="428.899918"/>
+     <use xlink:href="#GoogleSans-Regular-46" x="516.499908"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="569.599899"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="607.099884"/>
+     <use xlink:href="#GoogleSans-Regular-6d" x="660.199875"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="747.799866"/>
+    </g>
+   </g>
+   <g id="text_20">
+    <g id="patch_20">
+     <path d="M 331.562531 254.831512 
+L 374.757469 254.831512 
+Q 375.927469 254.831512 375.927469 253.661512 
+L 375.927469 246.392887 
+Q 375.927469 245.222887 374.757469 245.222887 
+L 331.562531 245.222887 
+Q 330.392531 245.222887 330.392531 246.392887 
+L 330.392531 253.661512 
+Q 330.392531 254.831512 331.562531 254.831512 
+z
+" style="fill: #f8fafc; opacity: 0.85"/>
+    </g>
+    <!-- Shard Route -->
+    <g style="fill: #16a34a" transform="translate(331.562531 251.9772) scale(0.078 -0.078)">
+     <use xlink:href="#GoogleSans-Regular-53"/>
+     <use xlink:href="#GoogleSans-Regular-68" x="56.199997"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="112.599991"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="165.699982"/>
+     <use xlink:href="#GoogleSans-Regular-64" x="203.199966"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="263.399963"/>
+     <use xlink:href="#GoogleSans-Regular-52" x="286.59996"/>
+     <use xlink:href="#GoogleSans-Regular-6f" x="345.199951"/>
+     <use xlink:href="#GoogleSans-Regular-75" x="404.799942"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="460.899933"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="497.499924"/>
+    </g>
+   </g>
+   <g id="text_21">
+    <g id="patch_21">
+     <path d="M 333.380906 293.639512 
+L 372.939094 293.639512 
+Q 374.109094 293.639512 374.109094 292.469512 
+L 374.109094 285.200887 
+Q 374.109094 284.030887 372.939094 284.030887 
+L 333.380906 284.030887 
+Q 332.210906 284.030887 332.210906 285.200887 
+L 332.210906 292.469512 
+Q 332.210906 293.639512 333.380906 293.639512 
+z
+" style="fill: #f8fafc; opacity: 0.85"/>
+    </g>
+    <!-- Fallback RR -->
+    <g style="fill: #64748b" transform="translate(333.380906 290.7852) scale(0.078 -0.078)">
+     <use xlink:href="#GoogleSans-Regular-46"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="53.099991"/>
+     <use xlink:href="#GoogleSans-Regular-6c" x="106.199982"/>
+     <use xlink:href="#GoogleSans-Regular-6c" x="127.299973"/>
+     <use xlink:href="#GoogleSans-Regular-62" x="148.399963"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="208.59996"/>
+     <use xlink:href="#GoogleSans-Regular-63" x="261.699951"/>
+     <use xlink:href="#GoogleSans-Regular-6b" x="316.299942"/>
+     <use xlink:href="#GoogleSans-Regular-20" x="366.799927"/>
+     <use xlink:href="#GoogleSans-Regular-52" x="389.999924"/>
+     <use xlink:href="#GoogleSans-Regular-52" x="448.599915"/>
+    </g>
+   </g>
+   <g id="text_22">
+    <g id="patch_22">
+     <path d="M 438.470719 166.127512 
+L 474.309281 166.127512 
+Q 475.479281 166.127512 475.479281 164.957512 
+L 475.479281 157.688887 
+Q 475.479281 156.518887 474.309281 156.518887 
+L 438.470719 156.518887 
+Q 437.300719 156.518887 437.300719 157.688887 
+L 437.300719 164.957512 
+Q 437.300719 166.127512 438.470719 166.127512 
+z
+" style="fill: #f8fafc; opacity: 0.85"/>
+    </g>
+    <!-- Heartbeat -->
+    <g style="fill: #7c3aed" transform="translate(438.470719 163.2732) scale(0.078 -0.078)">
+     <use xlink:href="#GoogleSans-Regular-48"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="69.799988"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="126.099976"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="179.199966"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="216.699951"/>
+     <use xlink:href="#GoogleSans-Regular-62" x="253.299942"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="313.499939"/>
+     <use xlink:href="#GoogleSans-Regular-61" x="369.799927"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="422.899918"/>
+    </g>
+   </g>
+   <g id="text_23">
+    <g id="patch_23">
+     <path d="M 526.772719 210.479512 
+L 553.407281 210.479512 
+Q 554.577281 210.479512 554.577281 209.309512 
+L 554.577281 202.040887 
+Q 554.577281 200.870887 553.407281 200.870887 
+L 526.772719 200.870887 
+Q 525.602719 200.870887 525.602719 202.040887 
+L 525.602719 209.309512 
+Q 525.602719 210.479512 526.772719 210.479512 
+z
+" style="fill: #f8fafc; opacity: 0.85"/>
+    </g>
+    <!-- Metrics -->
+    <g style="fill: #475569" transform="translate(526.772719 207.6252) scale(0.078 -0.078)">
+     <use xlink:href="#GoogleSans-Regular-4d"/>
+     <use xlink:href="#GoogleSans-Regular-65" x="86.599991"/>
+     <use xlink:href="#GoogleSans-Regular-74" x="142.899979"/>
+     <use xlink:href="#GoogleSans-Regular-72" x="179.499969"/>
+     <use xlink:href="#GoogleSans-Regular-69" x="216.999954"/>
+     <use xlink:href="#GoogleSans-Regular-63" x="239.599945"/>
+     <use xlink:href="#GoogleSans-Regular-73" x="294.199936"/>
+    </g>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p4932bbf5e6">
+   <rect x="7.2" y="7.2" width="669.6" height="388.08"/>
+  </clipPath>
+ </defs>
+</svg>

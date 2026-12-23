@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: inventory-server
+
+server:
+  port: 8081
+
+grpc:
+  server:
+    port: 9091
+    tcp-no-delay: true
+  registry:
+    host: localhost
+    port: 9090
+  inventory:
+    service-name: inventory
+    shard-id: 0
+    total-shards: 3
+    host: localhost
+    idempotency-retention-ms: 300000
+  registration:
+    heartbeat-interval-ms: 2000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,chaosmonkey
+  endpoint:
+    chaosmonkey:
+      enabled: true
+
+chaos:
+  monkey:
+    enabled: false
+    watcher:
+      component: true
+      service: true

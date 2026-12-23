@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+package com.workshop.grpc.registry;
+
+option java_multiple_files = true;
+option java_package = "com.workshop.grpc.registry.proto";
+option java_outer_classname = "RegistryProto";
+
+// Lightweight gRPC service discovery registry for live classroom demonstrations.
+service RegistryService {
+  // Server pods stream periodic heartbeats; stream termination immediately evicts the pod.
+  rpc RegisterAndHeartbeat(stream RegistrationRequest) returns (RegistrationAck);
+
+  // Clients subscribe to real-time topology changes to drive custom NameResolver updates.
+  rpc WatchEndpoints(WatchRequest) returns (stream EndpointSnapshot);
+}
+
+message RegistrationRequest {
+  string instance_id = 1;
+  string service_name = 2;
+  string host = 3;
+  int32 port = 4;
+  int32 shard_id = 5;
+  int32 total_shards = 6;
+}
+
+message RegistrationAck {
+  bool accepted = 1;
+  string message = 2;
+}
+
+message WatchRequest {
+  string service_name = 1;
+}
+
+message ServiceEndpoint {
+  string instance_id = 1;
+  string host = 2;
+  int32 port = 3;
+  int32 shard_id = 4;
+  int32 total_shards = 5;
+}
+
+message EndpointSnapshot {
+  string service_name = 1;
+  int64 revision = 2;
+  repeated ServiceEndpoint endpoints = 3;
+}

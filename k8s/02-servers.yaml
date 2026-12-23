@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: inventory-server
+  labels:
+    app: inventory-server
+spec:
+  serviceName: inventory-server
+  replicas: 3
+  selector:
+    matchLabels:
+      app: inventory-server
+  template:
+    metadata:
+      labels:
+        app: inventory-server
+    spec:
+      containers:
+        - name: inventory-server
+          image: localhost/grpc-inventory-server:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 9091
+              name: grpc
+            - containerPort: 8081
+              name: http
+          env:
+            - name: GRPC_INVENTORY_HOST
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: GRPC_INVENTORY_SHARD_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.labels['apps.kubernetes.io/pod-index']
+            - name: GRPC_REGISTRY_HOST
+              value: "grpc-registry"
+            - name: GRPC_REGISTRY_PORT
+              value: "9090"
+            - name: GRPC_INVENTORY_TOTAL_SHARDS
+              value: "3"
+            - name: CHAOS_MONKEY_ENABLED
+              value: "true"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventory-server
+spec:
+  clusterIP: None
+  selector:
+    app: inventory-server
+  ports:
+    - name: grpc
+      port: 9091
+      targetPort: 9091
+    - name: http
+      port: 8081
+      targetPort: 8081

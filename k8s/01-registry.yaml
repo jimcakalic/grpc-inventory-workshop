@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grpc-registry
+  labels:
+    app: grpc-registry
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: grpc-registry
+  template:
+    metadata:
+      labels:
+        app: grpc-registry
+    spec:
+      containers:
+        - name: registry
+          image: localhost/grpc-inventory-registry:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 9090
+              name: grpc
+            - containerPort: 8080
+              name: http
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grpc-registry
+spec:
+  selector:
+    app: grpc-registry
+  ports:
+    - name: grpc
+      port: 9090
+      targetPort: 9090
+    - name: http
+      port: 8080
+      targetPort: 8080
