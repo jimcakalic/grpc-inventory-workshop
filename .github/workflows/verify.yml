@@ -1,0 +1,60 @@
+name: verify
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Build, Test, PMD & JaCoCo (Java 21 / Maven 3.9)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Set up Maven 3.9.9
+        uses: stCarolas/setup-maven@v5
+        with:
+          maven-version: 3.9.9
+
+      - name: Verify toolchain versions
+        run: |
+          java -version
+          mvn -version
+
+      - name: Run reactor verify (tests, PMD, JaCoCo)
+        run: mvn -B -fae clean verify
+
+      - name: Audit dependencies (non-blocking)
+        if: always()
+        continue-on-error: true
+        run: mvn -B dependency:analyze
+
+      - name: Upload quality reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-reports
+          path: |
+            **/target/pmd.xml
+            **/target/site/jacoco/
+            **/target/surefire-reports/
+          if-no-files-found: ignore
