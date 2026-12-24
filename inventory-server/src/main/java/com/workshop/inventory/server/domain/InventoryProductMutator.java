@@ -4,9 +4,12 @@ import java.time.Clock;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Comparator;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.atomic.AtomicReference;
 import org.slf4j.Logger;
@@ -154,6 +157,37 @@ public final class InventoryProductMutator {
                 .filter(snapshot -> snapshot.sku().startsWith(skuPrefix))
                 .sorted(Comparator.comparing(InventorySnapshot::sku))
                 .toList();
+    }
+
+    /**
+     * Exports products and their associated retry records as one immutable recovery memento.
+     *
+     * @return deterministically ordered shard state
+     */
+    public InventoryStoreState exportState() {
+        final List<InventorySnapshot> products = new ArrayList<>(ledger.values());
+        products.sort(Comparator.comparing(InventorySnapshot::sku));
+        return new InventoryStoreState(products, tracker.exportRecords());
+    }
+
+    /**
+     * Restores validated products and retry history before the store is exposed to RPC requests.
+     *
+     * @param state complete state loaded from the local snapshot journal
+     */
+    public void restoreState(final InventoryStoreState state) {
+        Objects.requireNonNull(state, "state must not be null");
+        if (!ledger.isEmpty()) {
+            throw new IllegalStateException("Inventory state can only be restored into an empty store");
+        }
+        final Set<String> skus = new HashSet<>();
+        state.products().forEach(product -> {
+            if (!skus.add(product.sku())) {
+                throw new IllegalArgumentException("Duplicate product SKU in persisted state: " + product.sku());
+            }
+        });
+        tracker.restoreRecords(state.retryRecords());
+        state.products().forEach(product -> ledger.put(product.sku(), product));
     }
 
     private InventorySnapshot replenished(

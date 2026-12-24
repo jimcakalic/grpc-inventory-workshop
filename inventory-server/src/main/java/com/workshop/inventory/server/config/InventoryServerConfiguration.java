@@ -2,7 +2,10 @@ package com.workshop.inventory.server.config;
 
 import com.workshop.inventory.server.domain.IdempotencyTracker;
 import com.workshop.inventory.server.domain.InMemoryInventoryStore;
+import com.workshop.inventory.server.domain.InventoryMutationAdmission;
+import com.workshop.inventory.server.domain.InventorySnapshotJournal;
 import com.workshop.inventory.server.domain.InventoryStore;
+import com.workshop.inventory.server.domain.PersistentInventoryStore;
 import com.workshop.inventory.server.grpc.InventoryMutationOutcomeMapper;
 import com.workshop.inventory.server.grpc.InventoryProductMapper;
 import com.workshop.inventory.server.observability.InventoryRpcMetrics;
@@ -13,6 +16,7 @@ import io.grpc.netty.shaded.io.grpc.netty.NettyChannelBuilder;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
+import java.nio.file.Path;
 import java.util.concurrent.ThreadLocalRandom;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -60,11 +64,31 @@ public class InventoryServerConfiguration {
      *
      * @param tracker mutation retry tracker
      * @param clock shared timestamp source
+     * @param durable whether to persist local shard snapshots
+     * @param journalPath local snapshot path when persistence is enabled
      * @return thread-safe inventory store
      */
     @Bean
-    public InventoryStore inventoryStore(final IdempotencyTracker tracker, final Clock clock) {
-        return new InMemoryInventoryStore(tracker, clock);
+    public InventoryStore inventoryStore(
+            final IdempotencyTracker tracker,
+            final Clock clock,
+            @Value("${grpc.inventory.persistence.enabled:false}") final boolean durable,
+            @Value("${grpc.inventory.persistence.path:./data/inventory-${grpc.inventory.shard-id:0}.properties}")
+                    final String journalPath) {
+        final InMemoryInventoryStore inMemory = new InMemoryInventoryStore(tracker, clock);
+        return durable
+                ? new PersistentInventoryStore(inMemory, new InventorySnapshotJournal(Path.of(journalPath)))
+                : inMemory;
+    }
+
+    /**
+     * Creates the shared gate used to reject mutations after shutdown draining starts.
+     *
+     * @return thread-safe shard mutation admission state
+     */
+    @Bean
+    public InventoryMutationAdmission inventoryMutationAdmission() {
+        return new InventoryMutationAdmission();
     }
 
     /**

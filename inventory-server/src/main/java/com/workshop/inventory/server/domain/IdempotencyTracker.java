@@ -5,6 +5,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.List;
+import java.util.Comparator;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.locks.ReentrantLock;
@@ -106,6 +108,38 @@ public final class IdempotencyTracker {
         }
     }
 
+    /**
+     * Captures unexpired retry results with their original timestamps for durable shard recovery.
+     *
+     * @return immutable, deterministically ordered retry records
+     */
+    public List<RecordedMutation> exportRecords() {
+        final Instant now = clock.instant();
+        return entries.entrySet().stream()
+                .filter(entry -> !entry.getValue().isExpiredAt(now, retentionWindow))
+                .map(entry -> new RecordedMutation(
+                        entry.getKey(), entry.getValue().snapshot(), entry.getValue().recordedAt()))
+                .sorted(Comparator.comparing(RecordedMutation::idempotencyKey))
+                .toList();
+    }
+
+    /**
+     * Restores retry history during store construction without extending any recorded retention window.
+     *
+     * @param records immutable retry records loaded from durable storage
+     */
+    public void restoreRecords(final List<RecordedMutation> records) {
+        Objects.requireNonNull(records, "records must not be null");
+        if (!entries.isEmpty()) {
+            throw new IllegalStateException("Retry records can only be restored into an empty tracker");
+        }
+        final Instant now = clock.instant();
+        records.stream()
+                .filter(record -> !record.isExpiredAt(now, retentionWindow))
+                .forEach(record -> entries.put(
+                        record.idempotencyKey(), new RecordedEntry(record.snapshot(), record.recordedAt())));
+    }
+
     private static void validateKey(final String key) {
         if (key == null || key.isBlank()) {
             throw new IllegalArgumentException("idempotencyKey must not be blank");
@@ -113,6 +147,26 @@ public final class IdempotencyTracker {
     }
 
     private record RecordedEntry(InventorySnapshot snapshot, Instant recordedAt) {
+        private boolean isExpiredAt(final Instant now, final Duration window) {
+            return recordedAt.plus(window).isBefore(now);
+        }
+    }
+
+    /**
+     * Immutable retry result and original record time used by the persistence boundary.
+     *
+     * @param idempotencyKey internal command key used to recognize an exact retry
+     * @param snapshot snapshot returned by the original committed mutation
+     * @param recordedAt original commit time, retained to preserve expiration after restart
+     */
+    public record RecordedMutation(String idempotencyKey, InventorySnapshot snapshot, Instant recordedAt) {
+        /** Validates all retry memento invariants. */
+        public RecordedMutation {
+            validateKey(idempotencyKey);
+            Objects.requireNonNull(snapshot, "snapshot must not be null");
+            Objects.requireNonNull(recordedAt, "recordedAt must not be null");
+        }
+
         private boolean isExpiredAt(final Instant now, final Duration window) {
             return recordedAt.plus(window).isBefore(now);
         }
