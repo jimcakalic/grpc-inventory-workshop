@@ -1,5 +1,7 @@
 package com.workshop.inventory.server.registration;
 
+import com.workshop.grpc.common.retry.JitteredExponentialBackoff;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -16,6 +18,7 @@ import io.grpc.inprocess.InProcessChannelBuilder;
 import io.grpc.inprocess.InProcessServerBuilder;
 import io.grpc.stub.StreamObserver;
 import java.util.List;
+import java.time.Duration;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -76,7 +79,8 @@ class RegistryRegistrationLifecycleTest {
         lifecycle = new RegistryRegistrationLifecycle(
                 channel,
                 new ShardIdentity("inventory-2", "inventory", 2, 3, "inventory-2.local", 9191),
-                60_000L);
+                60_000L,
+                backoff(20));
 
         lifecycle.start();
         assertTrue(registered.await(2, TimeUnit.SECONDS));
@@ -139,7 +143,8 @@ class RegistryRegistrationLifecycleTest {
         lifecycle = new RegistryRegistrationLifecycle(
                 channel,
                 new ShardIdentity("inventory-0", "inventory", 0, 3, "localhost", 9091),
-                20L);
+                20L,
+                backoff(20));
 
         lifecycle.start();
 
@@ -153,13 +158,16 @@ class RegistryRegistrationLifecycleTest {
     void validatesLifecycleDependenciesAndHeartbeatInterval() {
         final ShardIdentity identity = new ShardIdentity("inventory-0", "inventory", 0, 3, "localhost", 9091);
         final ManagedChannel validChannel = mock(ManagedChannel.class);
-        assertThrows(NullPointerException.class, () -> new RegistryRegistrationLifecycle(null, identity, 1000));
+        final JitteredExponentialBackoff policy = backoff(20);
+        assertThrows(NullPointerException.class, () -> new RegistryRegistrationLifecycle(null, identity, 1000, policy));
         assertThrows(NullPointerException.class,
-                () -> new RegistryRegistrationLifecycle(mock(ManagedChannel.class), null, 1000));
+                () -> new RegistryRegistrationLifecycle(mock(ManagedChannel.class), null, 1000, policy));
         assertThrows(IllegalArgumentException.class,
-                () -> new RegistryRegistrationLifecycle(validChannel, identity, 0));
+                () -> new RegistryRegistrationLifecycle(validChannel, identity, 0, policy));
         assertThrows(IllegalArgumentException.class,
-                () -> new RegistryRegistrationLifecycle(validChannel, identity, -1));
+                () -> new RegistryRegistrationLifecycle(validChannel, identity, -1, policy));
+        assertThrows(NullPointerException.class,
+                () -> new RegistryRegistrationLifecycle(validChannel, identity, 1000, null));
     }
 
     @Test
@@ -190,7 +198,8 @@ class RegistryRegistrationLifecycleTest {
         lifecycle = new RegistryRegistrationLifecycle(
                 channel,
                 new ShardIdentity("inventory-0", "inventory", 0, 3, "localhost", 9091),
-                60_000L);
+                60_000L,
+                backoff(60_000));
 
         lifecycle.start();
         assertTrue(interrupted.await(2, TimeUnit.SECONDS));
@@ -209,5 +218,10 @@ class RegistryRegistrationLifecycleTest {
         channel = InProcessChannelBuilder.forName(serverName)
                 .directExecutor()
                 .build();
+    }
+
+    private JitteredExponentialBackoff backoff(final long delayMillis) {
+        return new JitteredExponentialBackoff(
+                Duration.ofMillis(delayMillis), Duration.ofMinutes(2), 0.0, 8, () -> 0.5);
     }
 }

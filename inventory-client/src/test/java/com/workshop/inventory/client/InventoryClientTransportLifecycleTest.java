@@ -22,6 +22,7 @@ import com.workshop.grpc.registry.proto.EndpointSnapshot;
 import com.workshop.grpc.registry.proto.RegistryServiceGrpc;
 import com.workshop.grpc.registry.proto.ServiceEndpoint;
 import com.workshop.grpc.common.routing.RoutingHeaders;
+import io.micrometer.core.instrument.Counter;
 import io.grpc.ManagedChannel;
 import io.grpc.CallOptions;
 import io.grpc.MethodDescriptor;
@@ -37,6 +38,8 @@ import io.grpc.inprocess.InProcessServerBuilder;
 import io.grpc.stub.StreamObserver;
 import java.io.IOException;
 import java.net.ServerSocket;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
@@ -128,7 +131,7 @@ class InventoryClientTransportLifecycleTest {
         registryChannel = InProcessChannelBuilder.forName(registryName).directExecutor().build();
         scheduler = Executors.newSingleThreadScheduledExecutor(
                 Thread.ofVirtual().name("inventory-client-test-scheduler-", 0).factory());
-        transport = new InventoryClientTransportLifecycle(
+        transport = createTransport(
                 registryChannel,
                 scheduler,
                 new InventoryClientSettings("inventory", "inventory-", 1, 20L),
@@ -162,7 +165,8 @@ class InventoryClientTransportLifecycleTest {
                         .setIdempotencyKey("client-reserve-key")
                         .setExpectedVersion(1L))
                 .build();
-        final CorrelatedFrame response = transport.send(new CorrelatedFrame(requestFrame)).get(5, TimeUnit.SECONDS);
+        final CorrelatedFrame response = transport.send(
+                new CorrelatedFrame(requestFrame), Duration.ofSeconds(2)).get(5, TimeUnit.SECONDS);
         assertEquals("client-reserve", response.correlationId());
         assertEquals(7, response.frame().getReserveResponse().getProduct().getAvailable());
         assertEquals("inventory-0", routedInstance.get());
@@ -208,22 +212,31 @@ class InventoryClientTransportLifecycleTest {
     void rejectsInvalidConfigurationAndFailsCallsBeforeStartup() throws Exception {
         final ManagedChannel registry = mock(ManagedChannel.class);
         final ScheduledExecutorService scheduler = mock(ScheduledExecutorService.class);
+        final InventoryClientSettings settings = new InventoryClientSettings("inventory", "inventory-", 1, 10);
+        final InventoryChannelFactory channelFactory = new NettyInventoryChannelFactory();
+        final Clock clock = Clock.systemUTC();
+        final Counter timeoutCounter = mock(Counter.class);
+        final ReconnectBackoffFactory backoffFactory = createBackoffFactory(settings);
         assertThrows(NullPointerException.class,
                 () -> new InventoryClientTransportLifecycle(
-                        null, scheduler, new InventoryClientSettings("inventory", "inventory-", 1, 10),
-                        new NettyInventoryChannelFactory()));
+                        null, scheduler, settings, channelFactory, clock, timeoutCounter, backoffFactory));
         assertThrows(NullPointerException.class,
                 () -> new InventoryClientTransportLifecycle(
-                        registry, null, new InventoryClientSettings("inventory", "inventory-", 1, 10),
-                        new NettyInventoryChannelFactory()));
+                        registry, null, settings, channelFactory, clock, timeoutCounter, backoffFactory));
         assertThrows(NullPointerException.class,
                 () -> new InventoryClientTransportLifecycle(
-                        registry, scheduler, new InventoryClientSettings("inventory", "inventory-", 1, 10), null));
+                        registry, scheduler, settings, null, clock, timeoutCounter, backoffFactory));
+        assertThrows(NullPointerException.class,
+                () -> new InventoryClientTransportLifecycle(
+                        registry, scheduler, settings, channelFactory, null, timeoutCounter, backoffFactory));
+        assertThrows(NullPointerException.class,
+                () -> new InventoryClientTransportLifecycle(
+                        registry, scheduler, settings, channelFactory, clock, null, backoffFactory));
+        assertThrows(NullPointerException.class,
+                () -> new InventoryClientTransportLifecycle(
+                        registry, scheduler, settings, channelFactory, clock, timeoutCounter, null));
 
-        final InventoryClientTransportLifecycle inactive =
-                new InventoryClientTransportLifecycle(
-                        registry, scheduler, new InventoryClientSettings("inventory", "inventory-", 1, 10),
-                        new NettyInventoryChannelFactory());
+        final InventoryClientTransportLifecycle inactive = createTransport(registry, scheduler, settings, channelFactory);
         final CompletableFuture<CorrelatedFrame> failed = inactive.send(new CorrelatedFrame(StreamFrame.newBuilder()
                 .setCorrelationId("before-start")
                 .setAllocateRequest(AllocateRequest.newBuilder()
@@ -233,6 +246,13 @@ class InventoryClientTransportLifecycleTest {
                 .build()));
         final ExecutionException error = assertThrows(ExecutionException.class, failed::get);
         assertTrue(error.getCause() instanceof IllegalStateException);
+        assertTrue(inactive.send(new CorrelatedFrame(StreamFrame.newBuilder()
+                .setCorrelationId("explicit-deadline-before-start")
+                .setAllocateRequest(AllocateRequest.newBuilder()
+                        .setSku("SKU")
+                        .setQuantity(1)
+                        .setIdempotencyKey("deadline"))
+                .build()), Duration.ofSeconds(1)).isCompletedExceptionally());
         final AtomicReference<Throwable> listingError = new AtomicReference<>();
         inactive.listProducts(ListProductsRequest.newBuilder().build(), new StreamObserver<>() {
             @Override
@@ -257,7 +277,7 @@ class InventoryClientTransportLifecycleTest {
         final ManagedChannel registry = mock(ManagedChannel.class);
         final ScheduledExecutorService scheduler = mock(ScheduledExecutorService.class);
         final InventoryClientSettings settings = new InventoryClientSettings("inventory", "inventory-", 1, 10L);
-        final InventoryClientTransportLifecycle channelFailure = new InventoryClientTransportLifecycle(
+        final InventoryClientTransportLifecycle channelFailure = createTransport(
                 registry,
                 scheduler,
                 settings,
@@ -273,7 +293,7 @@ class InventoryClientTransportLifecycleTest {
         when(brokenChannel.<StreamFrame, StreamFrame>newCall(
                 any(MethodDescriptor.class), any(CallOptions.class)))
                 .thenThrow(new IllegalStateException("session start failed"));
-        final InventoryClientTransportLifecycle sessionFailure = new InventoryClientTransportLifecycle(
+        final InventoryClientTransportLifecycle sessionFailure = createTransport(
                 registry, scheduler, settings, target -> brokenChannel);
         assertThrows(IllegalStateException.class, sessionFailure::start);
         assertFalse(sessionFailure.isRunning());
@@ -285,7 +305,7 @@ class InventoryClientTransportLifecycleTest {
         final ManagedChannel registry = mock(ManagedChannel.class);
         final ScheduledExecutorService scheduler = mock(ScheduledExecutorService.class);
         final InventoryClientSettings settings = new InventoryClientSettings("inventory", "inventory-", 1, 10L);
-        final InventoryClientTransportLifecycle beforeChannelCreation = new InventoryClientTransportLifecycle(
+        final InventoryClientTransportLifecycle beforeChannelCreation = createTransport(
                 registry,
                 scheduler,
                 settings,
@@ -301,7 +321,7 @@ class InventoryClientTransportLifecycleTest {
         when(failedSessionChannel.<StreamFrame, StreamFrame>newCall(
                 any(MethodDescriptor.class), any(CallOptions.class)))
                 .thenThrow(new IllegalStateException("session creation failed"));
-        final InventoryClientTransportLifecycle afterSessionCreation = new InventoryClientTransportLifecycle(
+        final InventoryClientTransportLifecycle afterSessionCreation = createTransport(
                 registry,
                 scheduler,
                 settings,
@@ -315,6 +335,29 @@ class InventoryClientTransportLifecycleTest {
         try (ServerSocket socket = new ServerSocket(0)) {
             return socket.getLocalPort();
         }
+    }
+
+    private InventoryClientTransportLifecycle createTransport(
+            final ManagedChannel registry,
+            final ScheduledExecutorService reconnectScheduler,
+            final InventoryClientSettings settings,
+            final InventoryChannelFactory channelFactory) {
+        return new InventoryClientTransportLifecycle(
+                registry,
+                reconnectScheduler,
+                settings,
+                channelFactory,
+                Clock.systemUTC(),
+                mock(Counter.class),
+                createBackoffFactory(settings));
+    }
+
+    private ReconnectBackoffFactory createBackoffFactory(final InventoryClientSettings settings) {
+        return new ReconnectBackoffFactory(
+                Duration.ofMillis(settings.reconnectDelay()),
+                Duration.ofMillis(settings.capMillis()),
+                settings.jitterFraction(),
+                settings.retryBudget());
     }
 
     private static final class InventoryGrpcServiceImpl extends InventoryServiceGrpc.InventoryServiceImplBase {

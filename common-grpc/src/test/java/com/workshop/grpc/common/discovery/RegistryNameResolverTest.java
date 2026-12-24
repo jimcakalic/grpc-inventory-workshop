@@ -14,6 +14,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.doAnswer;
 
+import com.workshop.grpc.common.retry.JitteredExponentialBackoff;
+
 import com.workshop.grpc.registry.proto.EndpointSnapshot;
 import com.workshop.grpc.registry.proto.RegistryServiceGrpc;
 import com.workshop.grpc.registry.proto.ServiceEndpoint;
@@ -30,6 +32,7 @@ import io.grpc.inprocess.InProcessChannelBuilder;
 import io.grpc.inprocess.InProcessServerBuilder;
 import io.grpc.stub.StreamObserver;
 import java.net.URI;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -93,6 +96,7 @@ class RegistryNameResolverTest {
                 () -> new RegistryNameResolver(null, channel, scheduler));
         assertThrows(NullPointerException.class, () -> new RegistryNameResolver("inventory", null, scheduler));
         assertThrows(NullPointerException.class, () -> new RegistryNameResolver("inventory", channel, null));
+        assertThrows(NullPointerException.class, () -> new RegistryNameResolver("inventory", channel, scheduler, null));
         assertThrows(NullPointerException.class, () -> RegistryNameResolver.serviceName(null));
         assertThrows(
                 IllegalArgumentException.class,
@@ -107,6 +111,8 @@ class RegistryNameResolverTest {
         assertThrows(NullPointerException.class, () -> resolver.start(null));
         assertThrows(NullPointerException.class, () -> new RegistryNameResolverProvider(null, scheduler));
         assertThrows(NullPointerException.class, () -> new RegistryNameResolverProvider(channel, null));
+        assertThrows(NullPointerException.class,
+                () -> new RegistryNameResolverProvider(channel, scheduler, null));
     }
 
     @Test
@@ -135,7 +141,7 @@ class RegistryNameResolverTest {
 
         final ScheduledExecutorService scheduler = mock(ScheduledExecutorService.class);
         final RegistryNameResolver resolver =
-                new RegistryNameResolver("warehouse-cluster", inProcessChannel, scheduler);
+                new RegistryNameResolver("warehouse-cluster", inProcessChannel, scheduler, deterministicBackoff());
         resolver.refresh();
         assertEquals(0, observers.size());
 
@@ -178,7 +184,7 @@ class RegistryNameResolverTest {
         assertEquals(2, results.size());
         assertEquals(Status.Code.UNAVAILABLE, results.get(1).getAddressesOrError().getStatus().getCode());
         final ArgumentCaptor<Runnable> reconnectCaptor = ArgumentCaptor.forClass(Runnable.class);
-        verify(scheduler).schedule(reconnectCaptor.capture(), eq(1000L), eq(TimeUnit.MILLISECONDS));
+        verify(scheduler).schedule(reconnectCaptor.capture(), eq(Duration.ofSeconds(1).toNanos()), eq(TimeUnit.NANOSECONDS));
         reconnectCaptor.getValue().run();
         assertEquals(3, observers.size());
 
@@ -215,7 +221,7 @@ class RegistryNameResolverTest {
 
         final ScheduledExecutorService scheduler = mock(ScheduledExecutorService.class);
         final RegistryNameResolver resolver =
-                new RegistryNameResolver("warehouse-cluster", inProcessChannel, scheduler);
+                new RegistryNameResolver("warehouse-cluster", inProcessChannel, scheduler, deterministicBackoff());
 
         resolver.start(new NameResolver.Listener2() {
             @Override
@@ -231,7 +237,7 @@ class RegistryNameResolverTest {
 
         assertTrue(subscribedLatch.await(2, TimeUnit.SECONDS));
         observers.get(0).onCompleted();
-        verify(scheduler).schedule(any(Runnable.class), eq(1000L), eq(TimeUnit.MILLISECONDS));
+        verify(scheduler).schedule(any(Runnable.class), eq(Duration.ofSeconds(1).toNanos()), eq(TimeUnit.NANOSECONDS));
         resolver.shutdown();
     }
 
@@ -307,5 +313,10 @@ class RegistryNameResolverTest {
 
         assertTrue(results.isEmpty());
         verify(scheduler, never()).schedule(any(Runnable.class), anyLong(), any(TimeUnit.class));
+    }
+
+    private JitteredExponentialBackoff deterministicBackoff() {
+        return new JitteredExponentialBackoff(
+                Duration.ofSeconds(1), Duration.ofSeconds(30), 0.0, 8, () -> 0.5);
     }
 }

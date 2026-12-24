@@ -1,5 +1,7 @@
 package com.workshop.grpc.common.discovery;
 
+import com.workshop.grpc.common.retry.JitteredExponentialBackoff;
+
 import com.workshop.grpc.registry.proto.EndpointSnapshot;
 import com.workshop.grpc.registry.proto.RegistryServiceGrpc;
 import com.workshop.grpc.registry.proto.WatchRequest;
@@ -11,9 +13,12 @@ import io.grpc.stub.ClientCallStreamObserver;
 import io.grpc.stub.ClientResponseObserver;
 import java.net.URI;
 import java.net.InetSocketAddress;
+import java.time.Duration;
 import java.util.Objects;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
@@ -31,17 +36,19 @@ import org.slf4j.LoggerFactory;
 public final class RegistryNameResolver extends NameResolver {
 
     private static final Logger LOG = LoggerFactory.getLogger(RegistryNameResolver.class);
-    private static final long RECONNECT_DELAY = 1000L;
 
     private final String registryService;
     private final ManagedChannel registryChannel;
     private final ScheduledExecutorService scheduler;
     private final EndpointAddressTranslator translator;
+    private final JitteredExponentialBackoff backoff;
     private final AtomicBoolean started;
     private final AtomicBoolean terminated;
     private final AtomicLong watchGeneration;
     private final AtomicReference<Listener2> listener;
     private final AtomicReference<ClientCallStreamObserver<WatchRequest>> activeCall;
+    private final AtomicBoolean reconnectPending;
+    private final AtomicReference<ScheduledFuture<?>> reconnectTask;
 
     /**
      * Creates a resolver for one registry service name.
@@ -54,6 +61,27 @@ public final class RegistryNameResolver extends NameResolver {
             final String serviceName,
             final ManagedChannel registryChannel,
             final ScheduledExecutorService scheduler) {
+        this(serviceName, registryChannel, scheduler, new JitteredExponentialBackoff(
+                Duration.ofSeconds(1),
+                Duration.ofSeconds(30),
+                0.2,
+                8,
+                () -> ThreadLocalRandom.current().nextDouble()));
+    }
+
+    /**
+     * Creates a resolver with isolated jittered retry state.
+     *
+     * @param serviceName non-blank registry service name
+     * @param registryChannel shared channel to the registry service
+     * @param scheduler shared scheduler used for stream reconnects
+     * @param backoff reconnect retry policy owned by this resolver
+     */
+    public RegistryNameResolver(
+            final String serviceName,
+            final ManagedChannel registryChannel,
+            final ScheduledExecutorService scheduler,
+            final JitteredExponentialBackoff backoff) {
         super();
         if (serviceName == null || serviceName.isBlank()) {
             throw new IllegalArgumentException("serviceName must not be blank");
@@ -61,12 +89,15 @@ public final class RegistryNameResolver extends NameResolver {
         this.registryService = serviceName;
         this.registryChannel = Objects.requireNonNull(registryChannel, "registryChannel must not be null");
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler must not be null");
+        this.backoff = Objects.requireNonNull(backoff, "backoff must not be null");
         this.translator = new EndpointAddressTranslator(InetSocketAddress::new);
         this.started = new AtomicBoolean();
         this.terminated = new AtomicBoolean();
         this.watchGeneration = new AtomicLong();
         this.listener = new AtomicReference<>();
         this.activeCall = new AtomicReference<>();
+        this.reconnectPending = new AtomicBoolean();
+        this.reconnectTask = new AtomicReference<>();
     }
 
     /**
@@ -101,6 +132,7 @@ public final class RegistryNameResolver extends NameResolver {
     public void shutdown() {
         if (terminated.compareAndSet(false, true)) {
             watchGeneration.incrementAndGet();
+            cancelReconnect();
             final ClientCallStreamObserver<WatchRequest> call = activeCall.getAndSet(null);
             if (call != null) {
                 call.cancel("Name resolver shut down", null);
@@ -122,6 +154,7 @@ public final class RegistryNameResolver extends NameResolver {
         if (terminated.get()) {
             return;
         }
+        cancelReconnect();
         final long currentGeneration = watchGeneration.incrementAndGet();
         final ClientCallStreamObserver<WatchRequest> previousCall = activeCall.getAndSet(null);
         final ClientResponseObserver<WatchRequest, EndpointSnapshot> observer = new ClientResponseObserver<>() {
@@ -137,6 +170,7 @@ public final class RegistryNameResolver extends NameResolver {
             @Override
             public void onNext(final EndpointSnapshot snapshot) {
                 if (isCurrent(currentGeneration)) {
+                    backoff.reset();
                     listener.get().onResult(NameResolver.ResolutionResult.newBuilder()
                             .setAddresses(translator.translate(snapshot))
                             .build());
@@ -168,7 +202,7 @@ public final class RegistryNameResolver extends NameResolver {
 
     @SuppressWarnings("PMD.GuardLogStatement")
     private void reportErrorAndReconnect(final Status error, final long generation) {
-        if (!isCurrent(generation)) {
+        if (!isCurrent(generation) || !reconnectPending.compareAndSet(false, true)) {
             return;
         }
         LOG.warn("Registry watch interrupted for service '{}': {}", registryService, error.getDescription());
@@ -177,9 +211,25 @@ public final class RegistryNameResolver extends NameResolver {
                     .setAddressesOrError(StatusOr.fromStatus(error))
                     .build());
         try {
-            scheduler.schedule(this::openWatch, RECONNECT_DELAY, TimeUnit.MILLISECONDS);
+            final ScheduledFuture<?> reconnect = scheduler.schedule(() -> {
+                reconnectTask.set(null);
+                reconnectPending.set(false);
+                if (isCurrent(generation)) {
+                    openWatch();
+                }
+            }, backoff.nextDelay().toNanos(), TimeUnit.NANOSECONDS);
+            reconnectTask.set(reconnect);
         } catch (RejectedExecutionException exception) {
+            reconnectPending.set(false);
             terminated.set(true);
+        }
+    }
+
+    private void cancelReconnect() {
+        reconnectPending.set(false);
+        final ScheduledFuture<?> task = reconnectTask.getAndSet(null);
+        if (task != null) {
+            task.cancel(false);
         }
     }
 

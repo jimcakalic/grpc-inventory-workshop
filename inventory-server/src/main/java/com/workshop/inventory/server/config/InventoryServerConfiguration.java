@@ -7,11 +7,13 @@ import com.workshop.inventory.server.grpc.InventoryMutationOutcomeMapper;
 import com.workshop.inventory.server.grpc.InventoryProductMapper;
 import com.workshop.inventory.server.observability.InventoryRpcMetrics;
 import com.workshop.inventory.server.registration.ShardIdentity;
+import com.workshop.grpc.common.retry.JitteredExponentialBackoff;
 import io.grpc.ManagedChannel;
 import io.grpc.netty.shaded.io.grpc.netty.NettyChannelBuilder;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.concurrent.ThreadLocalRandom;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -117,6 +119,29 @@ public class InventoryServerConfiguration {
     @Bean
     public InventoryRpcMetrics inventoryRpcMetrics(final MeterRegistry registry, final ShardIdentity identity) {
         return new InventoryRpcMetrics(registry, identity.instanceId());
+    }
+
+    /**
+     * Creates bounded retry pacing for registry registration reconnections.
+     *
+     * @param initialDelayMillis first retry delay
+     * @param maximumDelayMillis retry delay cap
+     * @param jitterFraction symmetric randomization range
+     * @param retryBudget number of exponential retry steps
+     * @return registry reconnect policy
+     */
+    @Bean
+    public JitteredExponentialBackoff registryReconnectBackoff(
+            @Value("${grpc.registration.reconnect-initial-delay-ms:1000}") final long initialMillis,
+            @Value("${grpc.registration.reconnect-max-delay-ms:30000}") final long maximumMillis,
+            @Value("${grpc.registration.reconnect-jitter-fraction:0.2}") final double jitterFraction,
+            @Value("${grpc.registration.reconnect-retry-budget:8}") final int retryBudget) {
+        return new JitteredExponentialBackoff(
+                Duration.ofMillis(initialMillis),
+                Duration.ofMillis(maximumMillis),
+                jitterFraction,
+                retryBudget,
+                () -> ThreadLocalRandom.current().nextDouble());
     }
 
     /**

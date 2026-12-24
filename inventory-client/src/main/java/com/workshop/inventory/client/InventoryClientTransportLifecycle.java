@@ -4,10 +4,13 @@ import com.workshop.grpc.inventory.proto.InventoryServiceGrpc;
 import com.workshop.grpc.inventory.proto.ListProductsRequest;
 import com.workshop.grpc.inventory.proto.ProductRecord;
 import com.workshop.inventory.client.multiplex.CorrelatedFrame;
+import io.micrometer.core.instrument.Counter;
 import io.grpc.ManagedChannel;
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
 import java.util.Objects;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -26,6 +29,9 @@ public final class InventoryClientTransportLifecycle implements SmartLifecycle {
     private final ManagedChannel registryChannel;
     private final ScheduledExecutorService scheduler;
     private final InventoryClientSettings settings;
+    private final Clock clock;
+    private final Counter timeoutCounter;
+    private final ReconnectBackoffFactory backoffFactory;
     private final InventoryGrpcProviderRegistration providers;
     private final InventoryChannelFactory channelFactory;
     private final AtomicBoolean running;
@@ -41,17 +47,26 @@ public final class InventoryClientTransportLifecycle implements SmartLifecycle {
      * @param scheduler virtual-thread scheduler for discovery and reconnects
      * @param settings validated discovery and shard-routing properties
      * @param channelFactory inventory channel factory
+     * @param clock frame deadline time source
+     * @param timeoutCounter Micrometer frame timeout counter
+     * @param backoffFactory creates per-loop jittered reconnect policies
      */
     public InventoryClientTransportLifecycle(
             final ManagedChannel registryChannel,
             final ScheduledExecutorService scheduler,
             final InventoryClientSettings settings,
-            final InventoryChannelFactory channelFactory) {
+            final InventoryChannelFactory channelFactory,
+            final Clock clock,
+            final Counter timeoutCounter,
+            final ReconnectBackoffFactory backoffFactory) {
         this.registryChannel = Objects.requireNonNull(registryChannel, "registryChannel must not be null");
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler must not be null");
         this.settings = Objects.requireNonNull(settings, "settings must not be null");
         this.channelFactory = Objects.requireNonNull(channelFactory, "channelFactory must not be null");
-        this.providers = new InventoryGrpcProviderRegistration(registryChannel, scheduler);
+        this.clock = Objects.requireNonNull(clock, "clock must not be null");
+        this.timeoutCounter = Objects.requireNonNull(timeoutCounter, "timeoutCounter must not be null");
+        this.backoffFactory = Objects.requireNonNull(backoffFactory, "backoffFactory must not be null");
+        this.providers = new InventoryGrpcProviderRegistration(registryChannel, scheduler, backoffFactory);
         this.running = new AtomicBoolean();
         this.starting = new AtomicBoolean();
         this.inventoryChannel = new AtomicReference<>();
@@ -70,8 +85,11 @@ public final class InventoryClientTransportLifecycle implements SmartLifecycle {
                 inventoryChannel.set(channel);
                 inventoryStub.set(InventoryServiceGrpc.newStub(channel));
                 sessions = new InventoryClientSessions(
-                        new InventoryClientShardSessionFactory(channel, scheduler, settings),
-                        settings);
+                        new InventoryClientShardSessionFactory(channel, scheduler, settings, backoffFactory),
+                        settings,
+                        scheduler,
+                        clock,
+                        timeoutCounter);
                 sessions.start();
                 running.set(true);
             } catch (IllegalStateException | IllegalArgumentException exception) {
@@ -97,6 +115,23 @@ public final class InventoryClientTransportLifecycle implements SmartLifecycle {
         final CompletableFuture<CorrelatedFrame> result;
         if (running.get()) {
             result = sessions.send(frame);
+        } else {
+            result = CompletableFuture.failedFuture(new IllegalStateException("Inventory client transport is not running"));
+        }
+        return result;
+    }
+
+    /**
+     * Sends one protobuf request frame with a caller-selected deadline.
+     *
+     * @param frame request memento
+     * @param timeout deadline for the matching response
+     * @return future for the matching response frame
+     */
+    public CompletableFuture<CorrelatedFrame> send(final CorrelatedFrame frame, final Duration timeout) {
+        final CompletableFuture<CorrelatedFrame> result;
+        if (running.get()) {
+            result = sessions.send(frame, timeout);
         } else {
             result = CompletableFuture.failedFuture(new IllegalStateException("Inventory client transport is not running"));
         }

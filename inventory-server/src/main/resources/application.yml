@@ -22,6 +22,10 @@ grpc:
     idempotency-retention-ms: 300000
   registration:
     heartbeat-interval-ms: 2000
+    reconnect-initial-delay-ms: 1000
+    reconnect-max-delay-ms: 30000
+    reconnect-jitter-fraction: 0.2
+    reconnect-retry-budget: 8
 
 management:
   endpoints:

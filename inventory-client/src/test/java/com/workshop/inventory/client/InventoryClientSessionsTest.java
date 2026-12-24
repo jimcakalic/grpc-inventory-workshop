@@ -14,6 +14,7 @@ import com.workshop.grpc.inventory.proto.ReserveRequest;
 import com.workshop.grpc.inventory.proto.ReserveResponse;
 import com.workshop.grpc.inventory.proto.StreamFrame;
 import com.workshop.inventory.client.multiplex.CorrelatedFrame;
+import io.micrometer.core.instrument.Counter;
 import io.grpc.ManagedChannel;
 import io.grpc.Server;
 import io.grpc.Status;
@@ -25,6 +26,8 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
@@ -102,8 +105,8 @@ class InventoryClientSessionsTest {
                 Thread.ofVirtual().name("inventory-client-sessions-test-", 0).factory());
         final InventoryClientSettings settings = new InventoryClientSettings("inventory", "inventory-", 2, 10L);
         final InventoryClientShardSessionFactory sessionFactory =
-                new InventoryClientShardSessionFactory(channel, scheduler, settings);
-        sessions = new InventoryClientSessions(sessionFactory, settings);
+                new InventoryClientShardSessionFactory(channel, scheduler, settings, backoffFactory(settings));
+        sessions = new InventoryClientSessions(sessionFactory, settings, scheduler, Clock.systemUTC(), mock(Counter.class));
 
         assertThrows(ExecutionException.class, () -> sessions.send(reserve("before-start", "SKU-A")).get());
         sessions.stop();
@@ -146,20 +149,39 @@ class InventoryClientSessionsTest {
         final ManagedChannel mockChannel = mock(ManagedChannel.class);
         final ScheduledExecutorService mockScheduler = mock(ScheduledExecutorService.class);
         final InventoryClientSettings settings = new InventoryClientSettings("inventory", "inventory-", 1, 10L);
+        final ReconnectBackoffFactory backoffFactory = backoffFactory(settings);
         assertThrows(NullPointerException.class,
-                () -> new InventoryClientShardSessionFactory(null, mockScheduler, settings));
+                () -> new InventoryClientShardSessionFactory(null, mockScheduler, settings, backoffFactory));
         assertThrows(NullPointerException.class,
-                () -> new InventoryClientShardSessionFactory(mockChannel, null, settings));
+                () -> new InventoryClientShardSessionFactory(mockChannel, null, settings, backoffFactory));
         assertThrows(NullPointerException.class,
-                () -> new InventoryClientShardSessionFactory(mockChannel, mockScheduler, null));
+                () -> new InventoryClientShardSessionFactory(mockChannel, mockScheduler, null, backoffFactory));
+        assertThrows(NullPointerException.class,
+                () -> new InventoryClientShardSessionFactory(mockChannel, mockScheduler, settings, null));
         final InventoryClientShardSessionFactory factory =
-                new InventoryClientShardSessionFactory(mockChannel, mockScheduler, settings);
+                new InventoryClientShardSessionFactory(mockChannel, mockScheduler, settings, backoffFactory);
         assertThrows(IllegalArgumentException.class, () -> factory.create(-1, frame -> {}, error -> {}));
         assertThrows(IllegalArgumentException.class, () -> factory.create(1, frame -> {}, error -> {}));
         assertThrows(NullPointerException.class, () -> factory.create(0, null, error -> {}));
         assertThrows(NullPointerException.class, () -> factory.create(0, frame -> {}, null));
-        assertThrows(NullPointerException.class, () -> new InventoryClientSessions(null, settings));
-        assertThrows(NullPointerException.class, () -> new InventoryClientSessions(factory, null));
+        assertThrows(NullPointerException.class,
+                () -> new InventoryClientSessions(null, settings, mockScheduler, Clock.systemUTC(), mock(Counter.class)));
+        assertThrows(NullPointerException.class,
+                () -> new InventoryClientSessions(factory, null, mockScheduler, Clock.systemUTC(), mock(Counter.class)));
+        assertThrows(NullPointerException.class,
+                () -> new InventoryClientSessions(factory, settings, null, Clock.systemUTC(), mock(Counter.class)));
+        assertThrows(NullPointerException.class,
+                () -> new InventoryClientSessions(factory, settings, mockScheduler, null, mock(Counter.class)));
+        assertThrows(NullPointerException.class,
+                () -> new InventoryClientSessions(factory, settings, mockScheduler, Clock.systemUTC(), null));
+    }
+
+    private ReconnectBackoffFactory backoffFactory(final InventoryClientSettings settings) {
+        return new ReconnectBackoffFactory(
+                Duration.ofMillis(settings.reconnectDelay()),
+                Duration.ofMillis(settings.capMillis()),
+                settings.jitterFraction(),
+                settings.retryBudget());
     }
 
     private static StreamFrame response(final StreamFrame request) {

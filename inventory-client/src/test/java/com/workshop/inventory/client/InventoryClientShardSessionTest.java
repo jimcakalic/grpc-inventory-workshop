@@ -1,5 +1,7 @@
 package com.workshop.inventory.client;
 
+import com.workshop.grpc.common.retry.JitteredExponentialBackoff;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -34,7 +36,9 @@ import io.grpc.stub.StreamObserver;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
@@ -129,7 +133,7 @@ class InventoryClientShardSessionTest {
                 channel,
                 scheduler,
                 "inventory-1",
-                10L,
+                backoff(10),
                 frame -> {
                     received.set(frame);
                     responseReceived.countDown();
@@ -179,25 +183,24 @@ class InventoryClientShardSessionTest {
     void validatesConstructionAndRejectsSendingBeforeStreamStart() {
         final ScheduledExecutorService mockScheduler = mock(ScheduledExecutorService.class);
         final ManagedChannel mockChannel = mock(ManagedChannel.class);
+        final JitteredExponentialBackoff policy = backoff(10);
         assertThrows(NullPointerException.class,
-                () -> new InventoryClientShardSession(null, mockScheduler, "inventory-0", 10, frame -> {}, error -> {}));
+                () -> new InventoryClientShardSession(null, mockScheduler, "inventory-0", policy, frame -> {}, error -> {}));
         assertThrows(NullPointerException.class,
-                () -> new InventoryClientShardSession(mockChannel, null, "inventory-0", 10, frame -> {}, error -> {}));
+                () -> new InventoryClientShardSession(mockChannel, null, "inventory-0", policy, frame -> {}, error -> {}));
         assertThrows(IllegalArgumentException.class,
-                () -> new InventoryClientShardSession(mockChannel, mockScheduler, " ", 10, frame -> {}, error -> {}));
+                () -> new InventoryClientShardSession(mockChannel, mockScheduler, " ", policy, frame -> {}, error -> {}));
         assertThrows(IllegalArgumentException.class,
-                () -> new InventoryClientShardSession(mockChannel, mockScheduler, null, 10, frame -> {}, error -> {}));
-        assertThrows(IllegalArgumentException.class,
-                () -> new InventoryClientShardSession(mockChannel, mockScheduler, null, 10, frame -> {}, error -> {}));
-        assertThrows(IllegalArgumentException.class,
-                () -> new InventoryClientShardSession(mockChannel, mockScheduler, "inventory-0", 0, frame -> {}, error -> {}));
+                () -> new InventoryClientShardSession(mockChannel, mockScheduler, null, policy, frame -> {}, error -> {}));
         assertThrows(NullPointerException.class,
-                () -> new InventoryClientShardSession(mockChannel, mockScheduler, "inventory-0", 10, null, error -> {}));
+                () -> new InventoryClientShardSession(mockChannel, mockScheduler, "inventory-0", null, frame -> {}, error -> {}));
         assertThrows(NullPointerException.class,
-                () -> new InventoryClientShardSession(mockChannel, mockScheduler, "inventory-0", 10, frame -> {}, null));
+                () -> new InventoryClientShardSession(mockChannel, mockScheduler, "inventory-0", policy, null, error -> {}));
+        assertThrows(NullPointerException.class,
+                () -> new InventoryClientShardSession(mockChannel, mockScheduler, "inventory-0", policy, frame -> {}, null));
 
         final InventoryClientShardSession inactive = new InventoryClientShardSession(
-                mockChannel, mockScheduler, "inventory-0", 10, frame -> {}, error -> {});
+                mockChannel, mockScheduler, "inventory-0", policy, frame -> {}, error -> {});
         assertThrows(IllegalStateException.class, () -> inactive.send(new CorrelatedFrame(StreamFrame.newBuilder()
                 .setCorrelationId("before-start")
                 .setReserveRequest(ReserveRequest.newBuilder().setSku("SKU").setQuantity(1).setIdempotencyKey("key"))
@@ -228,7 +231,7 @@ class InventoryClientShardSessionTest {
                 channel,
                 scheduler,
                 "inventory-0",
-                10L,
+                backoff(10),
                 frame -> inboundResponses.incrementAndGet(),
                 failure -> streamFailures.incrementAndGet());
         sessionReference.set(session);
@@ -258,7 +261,7 @@ class InventoryClientShardSessionTest {
                     return call;
                 });
         final InventoryClientShardSession session = new InventoryClientShardSession(
-                channel, scheduler, "inventory-0", 10L, frame -> {}, error -> {});
+                channel, scheduler, "inventory-0", backoff(10), frame -> {}, error -> {});
         sessionReference.set(session);
 
         session.start();
@@ -306,24 +309,75 @@ class InventoryClientShardSessionTest {
                 .start();
         channel = InProcessChannelBuilder.forName(serverName).directExecutor().build();
         final ScheduledExecutorService recordingScheduler = mock(ScheduledExecutorService.class);
+        final ScheduledFuture<?> reconnectTask = mock(ScheduledFuture.class);
         doAnswer(invocation -> {
             reconnect.set(invocation.getArgument(0));
-            return null;
+            return reconnectTask;
         }).when(recordingScheduler).schedule(any(Runnable.class), anyLong(), any(TimeUnit.class));
         session = new InventoryClientShardSession(
                 channel,
                 recordingScheduler,
                 "inventory-0",
-                1000L,
+                backoff(10),
                 frame -> {},
                 failure -> interrupted.countDown());
 
         session.start();
         assertTrue(interrupted.await(2, TimeUnit.SECONDS));
         assertTrue(reconnect.get() != null);
+        assertThrows(IllegalStateException.class, () -> session.send(new CorrelatedFrame(StreamFrame.newBuilder()
+                .setCorrelationId("while-reconnecting")
+                .setReserveRequest(ReserveRequest.newBuilder().setSku("SKU").setQuantity(1).setIdempotencyKey("retry"))
+                .build())));
         session.stop();
+        verify(reconnectTask).cancel(false);
         reconnect.get().run();
 
         assertEquals(1, openedStreams.get());
+    }
+
+    @Test
+    void suppressesDuplicateAndSupersededReconnectCallbacks() {
+        final ManagedChannel channel = mock(ManagedChannel.class);
+        final ScheduledExecutorService scheduler = mock(ScheduledExecutorService.class);
+        @SuppressWarnings("unchecked")
+        final ClientCall<StreamFrame, StreamFrame> firstCall = mock(ClientCall.class);
+        @SuppressWarnings("unchecked")
+        final ClientCall<StreamFrame, StreamFrame> secondCall = mock(ClientCall.class);
+        final AtomicInteger callCount = new AtomicInteger();
+        final AtomicReference<Listener<StreamFrame>> firstListener = new AtomicReference<>();
+        final AtomicReference<Listener<StreamFrame>> secondListener = new AtomicReference<>();
+        final AtomicReference<Runnable> reconnect = new AtomicReference<>();
+        final ScheduledFuture<?> reconnectTask = mock(ScheduledFuture.class);
+        doAnswer(invocation -> {
+            firstListener.set(invocation.getArgument(0));
+            return null;
+        }).when(firstCall).start(any(), any());
+        doAnswer(invocation -> {
+            secondListener.set(invocation.getArgument(0));
+            return null;
+        }).when(secondCall).start(any(), any());
+        when(channel.<StreamFrame, StreamFrame>newCall(any(MethodDescriptor.class), any(CallOptions.class)))
+                .thenAnswer(invocation -> callCount.getAndIncrement() == 0 ? firstCall : secondCall);
+        doAnswer(invocation -> {
+            reconnect.set(invocation.getArgument(0));
+            return reconnectTask;
+        }).when(scheduler).schedule(any(Runnable.class), anyLong(), any(TimeUnit.class));
+        session = new InventoryClientShardSession(channel, scheduler, "inventory-0", backoff(10), frame -> {}, error -> {});
+
+        session.start();
+        firstListener.get().onClose(Status.OK, new Metadata());
+        firstListener.get().onClose(Status.UNAVAILABLE, new Metadata());
+        reconnect.get().run();
+        firstListener.get().onClose(Status.UNAVAILABLE, new Metadata());
+
+        assertTrue(secondListener.get() != null);
+        verify(scheduler).schedule(any(Runnable.class), anyLong(), eq(TimeUnit.NANOSECONDS));
+        session.stop();
+    }
+
+    private JitteredExponentialBackoff backoff(final long initialDelayMillis) {
+        return new JitteredExponentialBackoff(
+                Duration.ofMillis(initialDelayMillis), Duration.ofSeconds(30), 0.0, 8, () -> 0.5);
     }
 }

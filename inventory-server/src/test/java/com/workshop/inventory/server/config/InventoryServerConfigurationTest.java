@@ -11,9 +11,11 @@ import com.workshop.inventory.server.grpc.InventoryMutationOutcomeMapper;
 import com.workshop.inventory.server.grpc.InventoryProductMapper;
 import com.workshop.inventory.server.observability.InventoryRpcMetrics;
 import com.workshop.inventory.server.registration.ShardIdentity;
+import com.workshop.grpc.common.retry.JitteredExponentialBackoff;
 import io.grpc.ManagedChannel;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
+import java.time.Duration;
 import org.junit.jupiter.api.Test;
 
 class InventoryServerConfigurationTest {
@@ -30,12 +32,16 @@ class InventoryServerConfigurationTest {
                 configuration.inventoryMutationOutcomeMapper(productMapper);
         final InventoryRpcMetrics metrics = configuration.inventoryRpcMetrics(
                 new SimpleMeterRegistry(), identity);
+        final JitteredExponentialBackoff backoff = configuration.registryReconnectBackoff(1000, 30_000, 0.2, 8);
         final ManagedChannel registryChannel = configuration.registryChannel("localhost", 9090);
 
         assertEquals("inventory-1", identity.instanceId());
         assertTrue(store.list("").isEmpty());
         assertNotNull(outcomeMapper);
         assertNotNull(metrics);
+        final Duration retryDelay = backoff.nextDelay();
+        assertTrue(retryDelay.compareTo(Duration.ofMillis(800)) >= 0);
+        assertTrue(retryDelay.compareTo(Duration.ofMillis(1200)) <= 0);
         registryChannel.shutdownNow();
     }
 
