@@ -112,15 +112,6 @@ public final class InventoryClientShardSession {
         }
     }
 
-    /**
-     * Reports whether this shard session is active.
-     *
-     * @return true while the session owns a gRPC call or reconnect task
-     */
-    public boolean isRunning() {
-        return running.get();
-    }
-
     private void openStream() {
         if (running.get()) {
             final long currentGeneration = generation.incrementAndGet();

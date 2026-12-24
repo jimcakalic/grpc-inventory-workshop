@@ -178,7 +178,6 @@
                     <version>${pmd.plugin.version}</version>
                     <configuration>
                         <linkXRef>false</linkXRef>
-                        <inputEncoding>UTF-8</inputEncoding>
                         <targetJdk>21</targetJdk>
                         <failOnViolation>true</failOnViolation>
                         <printFailingErrors>true</printFailingErrors>
@@ -212,7 +211,6 @@
                     <configuration>
                         <excludes>
                             <exclude>com/workshop/grpc/**/proto/**</exclude>
-                            <exclude>**/*Application.class</exclude>
                         </excludes>
                     </configuration>
                     <executions>

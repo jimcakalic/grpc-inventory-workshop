@@ -105,12 +105,10 @@ class InventoryClientSessionsTest {
                 new InventoryClientShardSessionFactory(channel, scheduler, settings);
         sessions = new InventoryClientSessions(sessionFactory, settings);
 
-        assertFalse(sessions.isRunning());
         assertThrows(ExecutionException.class, () -> sessions.send(reserve("before-start", "SKU-A")).get());
         sessions.stop();
         sessions.start();
         sessions.start();
-        assertTrue(sessions.isRunning());
         assertEquals(4, sessions.send(reserve("reserve", "SKU-A")).get(2, TimeUnit.SECONDS)
                 .frame().getReserveResponse().getProduct().getAvailable());
         assertEquals(2, sessions.send(allocate("allocate", "SKU-B")).get(2, TimeUnit.SECONDS)
@@ -140,7 +138,6 @@ class InventoryClientSessionsTest {
                 .frame().getReserveResponse().getProduct().getAvailable());
 
         sessions.stop();
-        assertFalse(sessions.isRunning());
         assertThrows(ExecutionException.class, () -> sessions.send(reserve("after-stop", "SKU-A")).get());
     }
 

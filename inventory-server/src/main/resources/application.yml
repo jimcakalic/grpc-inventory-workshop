@@ -1,6 +1,8 @@
 spring:
   application:
     name: inventory-server
+  profiles:
+    active: chaos-monkey
 
 server:
   port: 8081
@@ -28,7 +30,7 @@ management:
         include: health,info,prometheus,chaosmonkey
   endpoint:
     chaosmonkey:
-      enabled: true
+      access: unrestricted
 
 chaos:
   monkey:

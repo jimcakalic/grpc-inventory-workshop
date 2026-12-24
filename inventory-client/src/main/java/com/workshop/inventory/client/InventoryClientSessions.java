@@ -92,15 +92,6 @@ public final class InventoryClientSessions {
         }
     }
 
-    /**
-     * Reports whether this group owns active shard streams.
-     *
-     * @return true while the group is running
-     */
-    public boolean isRunning() {
-        return running.get();
-    }
-
     private void writeFrame(final CorrelatedFrame frame) {
         final int shardId = shardFor(frame);
         Optional.ofNullable(sessions.get(shardId))

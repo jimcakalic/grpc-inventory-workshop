@@ -23,11 +23,12 @@ import org.springframework.stereotype.Service;
 /**
  * Adapts all unary, server-streaming, client-streaming, and bidirectional inventory RPCs to domain actions.
  *
- * <p>Generated stream callbacks are serialized by gRPC per call; each stream keeps its own accounting
- * and reports terminal status exactly once.</p>
+ * <p>This stateless adapter is safe for concurrent RPCs. Generated stream callbacks are serialized by gRPC per call;
+ * each stream keeps its own accounting and reports terminal status exactly once. The class remains proxyable so
+ * Spring AOP can apply the configured Chaos Monkey service watcher before gRPC binds it.</p>
  */
 @Service
-public final class InventoryGrpcService extends InventoryServiceGrpc.InventoryServiceImplBase {
+public class InventoryGrpcService extends InventoryServiceGrpc.InventoryServiceImplBase {
 
     private final InventoryMutationDispatcher dispatcher;
     private final InventoryRpcMetrics metrics;
@@ -40,7 +41,7 @@ public final class InventoryGrpcService extends InventoryServiceGrpc.InventorySe
      *
      * @param dispatcher domain command and protobuf response dispatcher
      * @param metrics per-pod RPC metrics
-     * @param replenishmentStream client-streaming adapter
+     * @param replenisher client-streaming adapter
      * @param orderStream native bidi adapter
      * @param multiplexedStream correlated bidi adapter
      */

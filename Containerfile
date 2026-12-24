@@ -23,5 +23,5 @@ WORKDIR /app
 ARG MODULE_NAME=inventory-server
 COPY --from=builder /workspace/${MODULE_NAME}/target/*.jar /app/service.jar
 
-EXPOSE 8080 9090 9091
+EXPOSE 8080 8081 8082 8083 8084 8085 8086 9090 9091 19091 19092 19093
 ENTRYPOINT ["java", "-jar", "/app/service.jar"]

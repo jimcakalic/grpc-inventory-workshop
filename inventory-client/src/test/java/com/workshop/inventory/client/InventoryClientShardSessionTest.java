@@ -1,7 +1,6 @@
 package com.workshop.inventory.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -146,7 +145,6 @@ class InventoryClientShardSessionTest {
         session.start();
         assertTrue(interrupted.await(2, TimeUnit.SECONDS));
         assertTrue(reconnected.await(2, TimeUnit.SECONDS));
-        assertTrue(session.isRunning());
         session.start();
         session.send(new CorrelatedFrame(StreamFrame.newBuilder()
                 .setCorrelationId("shard-one")
@@ -168,7 +166,13 @@ class InventoryClientShardSessionTest {
         assertEquals(2, openedStreams.get());
         assertEquals("inventory-1", routedInstance.get());
         session.stop();
-        assertFalse(session.isRunning());
+        assertThrows(IllegalStateException.class, () -> session.send(new CorrelatedFrame(StreamFrame.newBuilder()
+                .setCorrelationId("after-stop")
+                .setReserveRequest(ReserveRequest.newBuilder()
+                        .setSku("SKU-ONE")
+                        .setQuantity(1)
+                        .setIdempotencyKey("after-stop"))
+                .build())));
     }
 
     @Test
@@ -260,7 +264,13 @@ class InventoryClientShardSessionTest {
         session.start();
 
         verify(call).cancel("Shard stream superseded", null);
-        assertFalse(session.isRunning());
+        assertThrows(IllegalStateException.class, () -> session.send(new CorrelatedFrame(StreamFrame.newBuilder()
+                .setCorrelationId("stale-stream")
+                .setReserveRequest(ReserveRequest.newBuilder()
+                        .setSku("SKU")
+                        .setQuantity(1)
+                        .setIdempotencyKey("stale-stream"))
+                .build())));
     }
 
     @Test

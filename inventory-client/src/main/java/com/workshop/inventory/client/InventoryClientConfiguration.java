@@ -12,8 +12,14 @@ import org.springframework.context.annotation.Configuration;
  * Creates explicitly owned registry transport and virtual-thread scheduling resources for the client.
  */
 @Configuration(proxyBeanMethods = false)
-@SuppressWarnings("PMD.AtLeastOneConstructor")
 public class InventoryClientConfiguration {
+
+    /**
+     * Creates the stateless bean factory whose resources are managed by the Spring context.
+     */
+    @SuppressWarnings("PMD.UnnecessaryConstructor")
+    public InventoryClientConfiguration() {
+    }
 
     /**
      * Builds the shared plaintext channel to the registry service.

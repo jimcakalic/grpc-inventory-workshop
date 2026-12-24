@@ -11,6 +11,13 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class RegistryApplication {
 
     /**
+     * Creates the stateless registry configuration bean; Spring owns the registry and server lifecycle.
+     */
+    @SuppressWarnings("PMD.UnnecessaryConstructor")
+    public RegistryApplication() {
+    }
+
+    /**
      * Launches the discovery registry Spring Boot application.
      *
      * @param args command-line arguments

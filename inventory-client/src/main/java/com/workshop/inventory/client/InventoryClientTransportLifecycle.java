@@ -40,6 +40,7 @@ public final class InventoryClientTransportLifecycle implements SmartLifecycle {
      * @param registryChannel shared registry channel
      * @param scheduler virtual-thread scheduler for discovery and reconnects
      * @param settings validated discovery and shard-routing properties
+     * @param channelFactory inventory channel factory
      */
     public InventoryClientTransportLifecycle(
             final ManagedChannel registryChannel,

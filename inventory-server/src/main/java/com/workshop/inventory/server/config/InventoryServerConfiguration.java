@@ -20,8 +20,14 @@ import org.springframework.context.annotation.Configuration;
  * Wires inventory state, shard identity, observability, and the registry client channel explicitly.
  */
 @Configuration(proxyBeanMethods = false)
-@SuppressWarnings("PMD.AtLeastOneConstructor")
 public class InventoryServerConfiguration {
+
+    /**
+     * Creates the stateless bean factory; the Spring context owns every configured resource lifecycle.
+     */
+    @SuppressWarnings("PMD.UnnecessaryConstructor")
+    public InventoryServerConfiguration() {
+    }
 
     /**
      * Creates the UTC clock shared by the inventory store and retry tracker.

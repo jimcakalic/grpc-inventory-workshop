@@ -14,6 +14,13 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class InventoryServerApplication {
 
     /**
+     * Creates the stateless server configuration bean; Spring owns the shard and registry lifecycles.
+     */
+    @SuppressWarnings("PMD.UnnecessaryConstructor")
+    public InventoryServerApplication() {
+    }
+
+    /**
      * Launches the inventory server application.
      *
      * @param args command-line arguments

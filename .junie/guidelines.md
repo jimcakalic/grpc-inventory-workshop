@@ -15,7 +15,7 @@
 - **Immutability & SOLID:** Favor `final` classes and `final` fields, constructor injection exclusively (no `@Autowired` on fields), small cohesive classes (Single Responsibility), and composition over inheritance.
 - **No Technical Prefixes:** Never prefix interfaces with `I` or classes with `C` (e.g., `InventoryStore` and `InMemoryInventoryStore`).
 - **Zero Utility / Helper Classes:** Static utility classes (`*Utils`, `*Helper`, `*Common`) are strictly forbidden. Extract cohesive domain collaborator objects instead.
-- **Terminology Discipline:** Never use the word `"crash"` in code, comments, logs, or documentation. Use precise failure terminology (`"application termination"`, `"process failure"`, `"stream interruption"`).
+- **Terminology Discipline:** Use precise failure wording in code, comments, logs, tests, and documentation; prefer `"application termination"`, `"process failure"`, or `"stream interruption"` for the prohibited abrupt-failure concept.
 
 ## 3. Static Analysis & Testing Quality Gates
 - **PMD Enforcement:** `mvn verify` runs `maven-pmd-plugin` with `failOnViolation=true`. Refactor high cyclomatic/cognitive complexity methods into small collaborator objects.

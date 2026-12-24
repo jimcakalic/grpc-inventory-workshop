@@ -40,7 +40,7 @@ spec:
             - name: GRPC_INVENTORY_TOTAL_SHARDS
               value: "3"
             - name: CHAOS_MONKEY_ENABLED
-              value: "true"
+              value: "false"
 ---
 apiVersion: v1
 kind: Service

@@ -11,6 +11,13 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class InventoryClientApplication {
 
     /**
+     * Creates the stateless gateway configuration bean; Spring owns the client transport lifecycle.
+     */
+    @SuppressWarnings("PMD.UnnecessaryConstructor")
+    public InventoryClientApplication() {
+    }
+
+    /**
      * Starts the inventory client gateway.
      *
      * @param args command-line arguments

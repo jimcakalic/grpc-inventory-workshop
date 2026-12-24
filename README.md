@@ -22,6 +22,8 @@ Presentation-ready **SVG** and **PNG** diagrams are located in `docs/diagrams/`:
 
 ## Quick Start (IntelliJ / Local Maven)
 
+Stop any processes from an earlier workshop run before rebuilding; Windows can lock an executing JAR and prevent Maven's clean phase from replacing it.
+
 1. Open the repository root in IntelliJ IDEA or PowerShell and build/install the reactor (this also runs the test and quality gates):
    ```powershell
    mvn clean install
@@ -90,7 +92,48 @@ podman build --build-arg MODULE_NAME=inventory-client -t localhost/grpc-inventor
 kubectl apply -f k8s/
 ```
 
-The client dashboard is exposed by the `inventory-client-ui` NodePort (`30080`). The inventory StatefulSet enables Chaos Monkey watchers for Spring `@Service` and `@Component` beans; keep it disabled for normal runs and set `CHAOS_MONKEY_ENABLED=true` only for a controlled failure demonstration.
+The client dashboard is exposed by the `inventory-client-ui` NodePort (`30080`). The inventory StatefulSet keeps Chaos Monkey disabled by default while retaining its Spring `@Service` and `@Component` watchers; set `CHAOS_MONKEY_ENABLED=true` only for a controlled failure demonstration.
+
+## Chaos Monkey Demo Recipes
+
+These commands target **only shard 1** (`localhost:8082`), so the other local shards remain available as healthy comparison instances. Start the local stack from the Quick Start, then watch the dashboard at [http://localhost:8085/](http://localhost:8085/) and the shard status at [http://localhost:8082/actuator/chaosmonkey/status](http://localhost:8082/actuator/chaosmonkey/status). The actuator is intentionally unauthenticated for this local exercise; keep it on a trusted network and never expose it publicly. PowerShell here-strings pipe the JSON through stdin to preserve quoting.
+
+Enable Chaos Monkey on that shard and inject latency. A level of `1` attacks every eligible request; the configured delay is 1–2 seconds:
+
+```powershell
+curl.exe '-sS' '-X' 'POST' 'http://localhost:8082/actuator/chaosmonkey/enable'
+@'
+{"level":1,"latencyRangeStart":1000,"latencyRangeEnd":2000,"latencyActive":true,"exceptionsActive":false,"killApplicationActive":false}
+'@ | curl.exe '-sS' '-X' 'POST' '-H' 'Content-Type: application/json' '--data-binary' '@-' 'http://localhost:8082/actuator/chaosmonkey/assaults'
+```
+
+To switch to exception injection, replace the latency configuration with:
+
+```powershell
+@'
+{"level":1,"latencyActive":false,"exceptionsActive":true,"killApplicationActive":false}
+'@ | curl.exe '-sS' '-X' 'POST' '-H' 'Content-Type: application/json' '--data-binary' '@-' 'http://localhost:8082/actuator/chaosmonkey/assaults'
+```
+
+Observe delayed or failed inventory polling on the dashboard while the assault is active. Restore normal behavior by disabling the assaults and Chaos Monkey; the dashboard resumes its regular snapshot updates on subsequent polls:
+
+```powershell
+@'
+{"latencyActive":false,"exceptionsActive":false,"killApplicationActive":false}
+'@ | curl.exe '-sS' '-X' 'POST' '-H' 'Content-Type: application/json' '--data-binary' '@-' 'http://localhost:8082/actuator/chaosmonkey/assaults'
+curl.exe '-sS' '-X' 'POST' 'http://localhost:8082/actuator/chaosmonkey/disable'
+curl.exe '-sS' 'http://localhost:8082/actuator/chaosmonkey/status'
+```
+
+## Workshop Lab Exercises
+
+- [System architecture and module boundaries](docs/JUNIOR_ENGINEER_GUIDE.md#1-system-architecture--module-boundaries)
+- [Shard-local concurrency and atomic state](docs/JUNIOR_ENGINEER_GUIDE.md#5-shard-local-concurrency--atomic-state-inventory-server)
+- [Idempotency and retry safety](docs/JUNIOR_ENGINEER_GUIDE.md#6-idempotency-making-retries-safe-across-network-failures)
+- [Correlated stream multiplexing and the dashboard path](docs/JUNIOR_ENGINEER_GUIDE.md#7-correlated-unary-over-bidirectional-stream-multiplexing-inventory-client)
+- [Deterministic testing and quality gates](docs/JUNIOR_ENGINEER_GUIDE.md#8-testing-distributed-code-deterministically-no-reflection)
+- [Observability and Chaos Monkey](docs/JUNIOR_ENGINEER_GUIDE.md#9-observability-chaos-engineering--failure-terminology)
+- [All hands-on lab exercises](docs/JUNIOR_ENGINEER_GUIDE.md#10-hands-on-lab-exercises)
 
 ## Junior Engineer Learning Path
 
