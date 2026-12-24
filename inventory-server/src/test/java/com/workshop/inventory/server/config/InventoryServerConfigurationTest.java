@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.workshop.inventory.server.domain.IdempotencyTracker;
 import com.workshop.inventory.server.domain.InventoryStore;
+import com.workshop.inventory.server.domain.PersistentInventoryStore;
 import com.workshop.inventory.server.grpc.InventoryMutationOutcomeMapper;
 import com.workshop.inventory.server.grpc.InventoryProductMapper;
 import com.workshop.inventory.server.observability.InventoryRpcMetrics;
@@ -16,16 +17,21 @@ import io.grpc.ManagedChannel;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class InventoryServerConfigurationTest {
+
+    @TempDir
+    private Path temporaryDirectory;
 
     @Test
     void constructsDomainTransportAndObservabilityBeans() {
         final InventoryServerConfiguration configuration = new InventoryServerConfiguration();
         final Clock clock = configuration.inventoryClock();
         final IdempotencyTracker tracker = configuration.idempotencyTracker(clock, 10_000L);
-        final InventoryStore store = configuration.inventoryStore(tracker, clock);
+        final InventoryStore store = configuration.inventoryStore(tracker, clock, false, "unused.properties");
         final ShardIdentity identity = configuration.shardIdentity(1, 3, "inventory.local", 9092, "inventory");
         final InventoryProductMapper productMapper = configuration.inventoryProductMapper(identity);
         final InventoryMutationOutcomeMapper outcomeMapper =
@@ -37,12 +43,25 @@ class InventoryServerConfigurationTest {
 
         assertEquals("inventory-1", identity.instanceId());
         assertTrue(store.list("").isEmpty());
+        assertTrue(store instanceof com.workshop.inventory.server.domain.InMemoryInventoryStore);
         assertNotNull(outcomeMapper);
         assertNotNull(metrics);
         final Duration retryDelay = backoff.nextDelay();
         assertTrue(retryDelay.compareTo(Duration.ofMillis(800)) >= 0);
         assertTrue(retryDelay.compareTo(Duration.ofMillis(1200)) <= 0);
         registryChannel.shutdownNow();
+    }
+
+    @Test
+    void enablesThePersistentStoreOnlyWhenConfigured() {
+        final InventoryServerConfiguration configuration = new InventoryServerConfiguration();
+        final Clock clock = configuration.inventoryClock();
+        final IdempotencyTracker tracker = configuration.idempotencyTracker(clock, 10_000L);
+        final InventoryStore store = configuration.inventoryStore(
+                tracker, clock, true, temporaryDirectory.resolve("durable.properties").toString());
+
+        assertTrue(store instanceof PersistentInventoryStore);
+        assertTrue(store.list("").isEmpty());
     }
 
     @Test

@@ -11,6 +11,11 @@ import static org.mockito.Mockito.mock;
 import com.workshop.grpc.registry.proto.RegistrationAck;
 import com.workshop.grpc.registry.proto.RegistrationRequest;
 import com.workshop.grpc.registry.proto.RegistryServiceGrpc;
+import com.workshop.inventory.server.domain.IdempotencyTracker;
+import com.workshop.inventory.server.domain.InMemoryInventoryStore;
+import com.workshop.inventory.server.domain.InventoryMutationAdmission;
+import com.workshop.inventory.server.domain.InventoryShardDrainingException;
+import com.workshop.inventory.server.domain.InventoryStore;
 import io.grpc.ManagedChannel;
 import io.grpc.Server;
 import io.grpc.Status;
@@ -24,6 +29,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.time.Clock;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -76,7 +82,7 @@ class RegistryRegistrationLifecycleTest {
                 };
             }
         });
-        lifecycle = new RegistryRegistrationLifecycle(
+        lifecycle = createLifecycle(
                 channel,
                 new ShardIdentity("inventory-2", "inventory", 2, 3, "inventory-2.local", 9191),
                 60_000L,
@@ -140,7 +146,7 @@ class RegistryRegistrationLifecycleTest {
                 };
             }
         });
-        lifecycle = new RegistryRegistrationLifecycle(
+        lifecycle = createLifecycle(
                 channel,
                 new ShardIdentity("inventory-0", "inventory", 0, 3, "localhost", 9091),
                 20L,
@@ -155,19 +161,68 @@ class RegistryRegistrationLifecycleTest {
     }
 
     @Test
+    void closesMutationAdmissionAndCompletesRegistryStreamDuringDrain() throws Exception {
+        final CountDownLatch registered = new CountDownLatch(1);
+        final CountDownLatch deregistered = new CountDownLatch(1);
+        startRegistry(new RegistryServiceGrpc.RegistryServiceImplBase() {
+            @Override
+            public StreamObserver<RegistrationRequest> registerAndHeartbeat(
+                    final StreamObserver<RegistrationAck> responseObserver) {
+                return new StreamObserver<>() {
+                    @Override
+                    public void onNext(final RegistrationRequest request) {
+                        registered.countDown();
+                    }
+
+                    @Override
+                    public void onError(final Throwable throwable) {
+                    }
+
+                    @Override
+                    public void onCompleted() {
+                        deregistered.countDown();
+                        responseObserver.onNext(RegistrationAck.newBuilder().setAccepted(true).build());
+                        responseObserver.onCompleted();
+                    }
+                };
+            }
+        });
+        final Clock clock = Clock.systemUTC();
+        final InventoryStore store = new InMemoryInventoryStore(
+                new IdempotencyTracker(Duration.ofMinutes(5), clock), clock);
+        final InventoryMutationAdmission admission = new InventoryMutationAdmission();
+        lifecycle = new RegistryRegistrationLifecycle(
+                channel,
+                new ShardIdentity("inventory-drain", "inventory", 0, 3, "localhost", 9191),
+                60_000L,
+                backoff(20),
+                admission,
+                store,
+                500L);
+
+        lifecycle.start();
+        assertTrue(registered.await(2, TimeUnit.SECONDS));
+        lifecycle.stop();
+
+        assertTrue(deregistered.await(2, TimeUnit.SECONDS));
+        assertThrows(InventoryShardDrainingException.class, () -> admission.execute(() -> "rejected"));
+        assertFalse(lifecycle.isRunning());
+    }
+
+    @Test
     void validatesLifecycleDependenciesAndHeartbeatInterval() {
         final ShardIdentity identity = new ShardIdentity("inventory-0", "inventory", 0, 3, "localhost", 9091);
         final ManagedChannel validChannel = mock(ManagedChannel.class);
         final JitteredExponentialBackoff policy = backoff(20);
-        assertThrows(NullPointerException.class, () -> new RegistryRegistrationLifecycle(null, identity, 1000, policy));
+        assertThrows(NullPointerException.class, () -> createLifecycle(null, identity, 1000, policy));
         assertThrows(NullPointerException.class,
-                () -> new RegistryRegistrationLifecycle(mock(ManagedChannel.class), null, 1000, policy));
+                () -> createLifecycle(mock(ManagedChannel.class), null, 1000, policy));
         assertThrows(IllegalArgumentException.class,
-                () -> new RegistryRegistrationLifecycle(validChannel, identity, 0, policy));
+                () -> createLifecycle(validChannel, identity, 0, policy));
         assertThrows(IllegalArgumentException.class,
-                () -> new RegistryRegistrationLifecycle(validChannel, identity, -1, policy));
+                () -> createLifecycle(validChannel, identity, -1, policy));
         assertThrows(NullPointerException.class,
-                () -> new RegistryRegistrationLifecycle(validChannel, identity, 1000, null));
+                () -> createLifecycle(validChannel, identity, 1000, null));
     }
 
     @Test
@@ -195,7 +250,7 @@ class RegistryRegistrationLifecycleTest {
                 };
             }
         });
-        lifecycle = new RegistryRegistrationLifecycle(
+        lifecycle = createLifecycle(
                 channel,
                 new ShardIdentity("inventory-0", "inventory", 0, 3, "localhost", 9091),
                 60_000L,
@@ -218,6 +273,24 @@ class RegistryRegistrationLifecycleTest {
         channel = InProcessChannelBuilder.forName(serverName)
                 .directExecutor()
                 .build();
+    }
+
+    private RegistryRegistrationLifecycle createLifecycle(
+            final ManagedChannel registryChannel,
+            final ShardIdentity identity,
+            final long heartbeatMillis,
+            final JitteredExponentialBackoff policy) {
+        final Clock clock = Clock.systemUTC();
+        final InventoryStore store = new InMemoryInventoryStore(
+                new IdempotencyTracker(Duration.ofMinutes(5), clock), clock);
+        return new RegistryRegistrationLifecycle(
+                registryChannel,
+                identity,
+                heartbeatMillis,
+                policy,
+                new InventoryMutationAdmission(),
+                store,
+                5_000L);
     }
 
     private JitteredExponentialBackoff backoff(final long delayMillis) {

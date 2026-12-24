@@ -20,6 +20,9 @@ grpc:
     total-shards: 3
     host: localhost
     idempotency-retention-ms: 300000
+    persistence:
+      enabled: false
+      path: ./data/inventory-${grpc.inventory.shard-id:0}.properties
   registration:
     heartbeat-interval-ms: 2000
     reconnect-initial-delay-ms: 1000

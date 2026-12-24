@@ -2,6 +2,8 @@ package com.workshop.inventory.server.grpc;
 
 import com.workshop.grpc.inventory.proto.ProductRecord;
 import com.workshop.inventory.server.domain.InventoryMutationOutcome;
+import com.workshop.inventory.server.domain.InventoryMutationAdmission;
+import com.workshop.inventory.server.domain.InventoryShardDrainingException;
 import com.workshop.inventory.server.domain.InventoryStore;
 import com.workshop.inventory.server.observability.InventoryRpcMetrics;
 import io.grpc.Status;
@@ -10,6 +12,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -22,6 +25,7 @@ public final class InventoryMutationDispatcher {
     private final InventoryProductMapper productMapper;
     private final InventoryMutationOutcomeMapper outcomeMapper;
     private final InventoryRpcMetrics metrics;
+    private final InventoryMutationAdmission admission;
 
     /**
      * Creates the command dispatcher with explicit domain, mapping, and metrics collaborators.
@@ -36,10 +40,30 @@ public final class InventoryMutationDispatcher {
             final InventoryProductMapper productMapper,
             final InventoryMutationOutcomeMapper outcomeMapper,
             final InventoryRpcMetrics metrics) {
+        this(store, productMapper, outcomeMapper, metrics, new InventoryMutationAdmission());
+    }
+
+    /**
+     * Creates the command dispatcher with the shard-wide mutation admission gate.
+     *
+     * @param store inventory domain store
+     * @param productMapper protobuf product mapper
+     * @param outcomeMapper operation status mapper
+     * @param metrics per-pod RPC metrics
+     * @param admission shared shutdown admission state
+     */
+    @Autowired
+    public InventoryMutationDispatcher(
+            final InventoryStore store,
+            final InventoryProductMapper productMapper,
+            final InventoryMutationOutcomeMapper outcomeMapper,
+            final InventoryRpcMetrics metrics,
+            final InventoryMutationAdmission admission) {
         this.store = Objects.requireNonNull(store, "store must not be null");
         this.productMapper = Objects.requireNonNull(productMapper, "productMapper must not be null");
         this.outcomeMapper = Objects.requireNonNull(outcomeMapper, "outcomeMapper must not be null");
         this.metrics = Objects.requireNonNull(metrics, "metrics must not be null");
+        this.admission = Objects.requireNonNull(admission, "admission must not be null");
     }
 
     /**
@@ -80,6 +104,8 @@ public final class InventoryMutationDispatcher {
         Status failure = null;
         try {
             result = outcomeMapper.map(operation.get());
+        } catch (InventoryShardDrainingException exception) {
+            failure = Status.UNAVAILABLE.withDescription(exception.getMessage());
         } catch (IllegalArgumentException exception) {
             failure = Status.INVALID_ARGUMENT.withDescription(exception.getMessage());
         } catch (IllegalStateException | ArithmeticException exception) {
@@ -116,7 +142,7 @@ public final class InventoryMutationDispatcher {
      * @return applied or replayed domain outcome
      */
     public InventoryMutationOutcome replenish(final String idempotencyKey, final String sku, final int quantity) {
-        return store.replenish(idempotencyKey, sku, quantity);
+        return admission.execute(() -> store.replenish(idempotencyKey, sku, quantity));
     }
 
     /**
@@ -133,7 +159,7 @@ public final class InventoryMutationDispatcher {
             final String sku,
             final String name,
             final int initialQuantity) {
-        return store.createProduct(idempotencyKey, sku, name, initialQuantity);
+        return admission.execute(() -> store.createProduct(idempotencyKey, sku, name, initialQuantity));
     }
 
     /**
@@ -150,7 +176,7 @@ public final class InventoryMutationDispatcher {
             final int quantity,
             final String idempotencyKey,
             final long expectedVersion) {
-        return store.release(sku, quantity, idempotencyKey, expectedVersion);
+        return admission.execute(() -> store.release(sku, quantity, idempotencyKey, expectedVersion));
     }
 
     /**
@@ -167,7 +193,7 @@ public final class InventoryMutationDispatcher {
             final int quantity,
             final String idempotencyKey,
             final long expectedVersion) {
-        return store.reserve(sku, quantity, idempotencyKey, expectedVersion);
+        return admission.execute(() -> store.reserve(sku, quantity, idempotencyKey, expectedVersion));
     }
 
     /**
@@ -184,6 +210,6 @@ public final class InventoryMutationDispatcher {
             final int quantity,
             final String idempotencyKey,
             final long expectedVersion) {
-        return store.allocate(sku, quantity, idempotencyKey, expectedVersion);
+        return admission.execute(() -> store.allocate(sku, quantity, idempotencyKey, expectedVersion));
     }
 }

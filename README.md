@@ -82,6 +82,12 @@ Stop any processes from an earlier workshop run before rebuilding; Windows can l
 
 For IntelliJ, create one Spring Boot run configuration per process using the `RegistryApplication`, `InventoryServerApplication`, or `InventoryClientApplication` main class. For server and client configurations, copy only the `--...` options after the JAR filename into **Program arguments**; give each instance its own configuration and port values. Stop each process with `Ctrl+C` in its terminal, stopping clients first, then inventory servers, then the registry. For Kubernetes, the manifests use the pod IP and StatefulSet pod-index label so each shard registers as `inventory-0`, `inventory-1`, or `inventory-2` (Kubernetes 1.32 or newer).
 
+## Durable Shard Snapshot Demo
+
+The workshop uses `InMemoryInventoryStore` by default. To preserve one shard's stock, versions, and unexpired idempotency results across an orderly restart, add `--grpc.inventory.persistence.enabled=true` to that server's command. The default journal path is unique to the configured shard ID under the local `data` directory; it can be overridden with `--grpc.inventory.persistence.path=<unique-file>`. The snapshot is synchronously written to a temporary file and atomically replaced before a successful mutation response is returned; the configured file must be writable and owned by only one process.
+
+For example, restart shard 0 with the same persistence path and then retry the same mutation key to see the stored result replayed without a second stock deduction. Shutdown first stops new mutations, waits up to `grpc.server.shutdown-wait-ms` for admitted mutations, flushes the store, and completes the registry heartbeat stream so the endpoint is removed before gRPC transport termination. This is local single-owner recovery only: it is not replicated storage, shared failover, or protection against loss of the host's data directory.
+
 ## Podman Desktop & Kubernetes Deployment
 
 ```bash

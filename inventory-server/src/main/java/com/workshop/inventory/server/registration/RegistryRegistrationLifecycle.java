@@ -4,6 +4,8 @@ import com.workshop.grpc.registry.proto.RegistrationAck;
 import com.workshop.grpc.registry.proto.RegistrationRequest;
 import com.workshop.grpc.registry.proto.RegistryServiceGrpc;
 import com.workshop.grpc.common.retry.JitteredExponentialBackoff;
+import com.workshop.inventory.server.domain.InventoryMutationAdmission;
+import com.workshop.inventory.server.domain.InventoryStore;
 import io.grpc.ManagedChannel;
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
@@ -15,9 +17,11 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 
@@ -33,32 +37,43 @@ public final class RegistryRegistrationLifecycle implements SmartLifecycle {
     private final ManagedChannel registryChannel;
     private final ShardIdentity identity;
     private final JitteredExponentialBackoff backoff;
+    private final InventoryShardDrain shardDrain;
     private final long heartbeatMillis;
     private final AtomicBoolean running;
     private final AtomicReference<StreamObserver<RegistrationRequest>> activeStream;
     private final AtomicReference<StreamObserver<RegistrationRequest>> stableStream;
     private final ReentrantLock connectionLock;
     private final AtomicBoolean reconnectPending;
+    private final AtomicBoolean stopping;
     private ScheduledExecutorService scheduler;
     private ScheduledFuture<?> heartbeatTask;
     private final AtomicReference<ScheduledFuture<?>> reconnectTask;
 
+
     /**
-     * Creates the registration lifecycle from externally managed transport and shard properties.
+     * Creates the registration lifecycle with shared mutation draining and persistence flushing.
      *
      * @param registryChannel shared channel to the registry service
      * @param identity validated instance registration data
      * @param heartbeatMillis heartbeat period in milliseconds
      * @param backoff registry reconnection retry policy
+     * @param mutationAdmission shared admission gate for inventory commands
+     * @param store inventory persistence boundary to flush before deregistration
+     * @param drainWaitMillis maximum wait for admitted mutations
      */
+    @Autowired
     public RegistryRegistrationLifecycle(
             final ManagedChannel registryChannel,
             final ShardIdentity identity,
             @Value("${grpc.registration.heartbeat-interval-ms:2000}") final long heartbeatMillis,
-            final JitteredExponentialBackoff backoff) {
+            final JitteredExponentialBackoff backoff,
+            final InventoryMutationAdmission mutationAdmission,
+            final InventoryStore store,
+            @Value("${grpc.server.shutdown-wait-ms:5000}") final long drainWaitMillis) {
         this.registryChannel = Objects.requireNonNull(registryChannel, "registryChannel must not be null");
         this.identity = Objects.requireNonNull(identity, "identity must not be null");
         this.backoff = Objects.requireNonNull(backoff, "backoff must not be null");
+        this.shardDrain = new InventoryShardDrain(mutationAdmission, store, identity, drainWaitMillis);
         if (heartbeatMillis <= 0) {
             throw new IllegalArgumentException("heartbeatMillis must be positive");
         }
@@ -68,6 +83,7 @@ public final class RegistryRegistrationLifecycle implements SmartLifecycle {
         this.stableStream = new AtomicReference<>();
         this.connectionLock = new ReentrantLock();
         this.reconnectPending = new AtomicBoolean();
+        this.stopping = new AtomicBoolean();
         this.reconnectTask = new AtomicReference<>();
     }
 
@@ -93,18 +109,14 @@ public final class RegistryRegistrationLifecycle implements SmartLifecycle {
      */
     @Override
     public void stop() {
-        if (running.compareAndSet(true, false)) {
-            heartbeatTask.cancel(false);
+        if (running.get() && stopping.compareAndSet(false, true)) {
+            shardDrain.prepareForDeregistration();
+            running.set(false);
+            Optional.ofNullable(heartbeatTask).ifPresent(task -> task.cancel(false));
             reconnectPending.set(false);
-            final ScheduledFuture<?> pendingReconnect = reconnectTask.getAndSet(null);
-            if (pendingReconnect != null) {
-                pendingReconnect.cancel(false);
-            }
-            final StreamObserver<RegistrationRequest> stream = activeStream.getAndSet(null);
-            if (stream != null) {
-                stream.onCompleted();
-            }
-            scheduler.shutdownNow();
+            Optional.ofNullable(reconnectTask.getAndSet(null)).ifPresent(task -> task.cancel(false));
+            Optional.ofNullable(activeStream.getAndSet(null)).ifPresent(StreamObserver::onCompleted);
+            Optional.ofNullable(scheduler).ifPresent(ScheduledExecutorService::shutdownNow);
         }
     }
 

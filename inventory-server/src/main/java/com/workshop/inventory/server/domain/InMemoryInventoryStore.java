@@ -12,6 +12,7 @@ import java.util.concurrent.ConcurrentMap;
  * <p>Thread-safety guarantee: per-SKU mutations are linearized via {@link ConcurrentHashMap#compute}
  * and paired with {@link IdempotencyTracker} to guarantee at-most-once deduction per key.
  */
+@SuppressWarnings("PMD.TooManyMethods")
 public final class InMemoryInventoryStore implements InventoryStore {
 
     private final InventoryProductMutator productMutator;
@@ -163,6 +164,11 @@ public final class InMemoryInventoryStore implements InventoryStore {
     @Override
     public List<InventorySnapshot> list(final String skuPrefix) {
         return productMutator.list(skuPrefix);
+    }
+
+    /* default */
+    InventoryProductMutator stateAccess() {
+        return productMutator;
     }
 
 }

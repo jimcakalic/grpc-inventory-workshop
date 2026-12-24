@@ -99,4 +99,15 @@ public interface InventoryStore {
      * @return immutable snapshots matching the prefix
      */
     List<InventorySnapshot> list(String skuPrefix);
+
+    /**
+     * Completes any outstanding durable writes before the owning shard is deregistered.
+     *
+     * <p>Implementations that commit synchronously have no pending work and may retain the no-op
+     * default. Implementations with buffered persistence must make this operation thread-safe and
+     * fail if the final durable state cannot be confirmed.</p>
+     */
+    default void flush() {
+        // Synchronous stores have no pending writes.
+    }
 }

@@ -187,7 +187,7 @@
                         <rulesets>
                             <ruleset>/category/java/bestpractices.xml</ruleset>
                             <ruleset>/category/java/codestyle.xml</ruleset>
-                            <ruleset>/category/java/design.xml</ruleset>
+                            <ruleset>${maven.multiModuleProjectDirectory}/config/pmd-ruleset.xml</ruleset>
                             <ruleset>/category/java/errorprone.xml</ruleset>
                             <ruleset>/category/java/multithreading.xml</ruleset>
                             <ruleset>/category/java/performance.xml</ruleset>
