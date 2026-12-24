@@ -15,7 +15,7 @@ Presentation-ready **SVG** and **PNG** diagrams are located in `docs/diagrams/`:
 | Module | Responsibility |
 | :--- | :--- |
 | `proto` | Protobuf v3 contracts (`registry.proto`, `inventory.proto`) and generated Java stubs |
-| `common-grpc` | `RegistryNameResolver`, `EndpointAddressTranslator`, `ShardAwareLoadBalancer`, and per-SKU routing metadata |
+| `common-grpc` | `RegistryNameResolver`, `EndpointAddressTranslator`, `ShardAwareLoadBalancer`, per-SKU routing metadata, and validated TLS transport contexts |
 | `registry` | Lightweight gRPC discovery service tracking active server pods via heartbeat streams |
 | `inventory-server` | Explicit Netty server, registry heartbeat lifecycle, atomic inventory commands, Micrometer metrics, and Chaos Monkey |
 | `inventory-client` | One shard-pinned bidi session per shard, `StreamFrameMultiplexer`, polling feed, and htmx + SSE dashboard |
@@ -87,6 +87,28 @@ For IntelliJ, create one Spring Boot run configuration per process using the `Re
 The workshop uses `InMemoryInventoryStore` by default. To preserve one shard's stock, versions, and unexpired idempotency results across an orderly restart, add `--grpc.inventory.persistence.enabled=true` to that server's command. The default journal path is unique to the configured shard ID under the local `data` directory; it can be overridden with `--grpc.inventory.persistence.path=<unique-file>`. The snapshot is synchronously written to a temporary file and atomically replaced before a successful mutation response is returned; the configured file must be writable and owned by only one process.
 
 For example, restart shard 0 with the same persistence path and then retry the same mutation key to see the stored result replayed without a second stock deduction. Shutdown first stops new mutations, waits up to `grpc.server.shutdown-wait-ms` for admitted mutations, flushes the store, and completes the registry heartbeat stream so the endpoint is removed before gRPC transport termination. This is local single-owner recovery only: it is not replicated storage, shared failover, or protection against loss of the host's data directory.
+
+## TLS 1.3 / mTLS Profile
+
+Local and CI runs remain plaintext unless the `tls` Spring profile is explicitly activated. With `--spring.profiles.active=tls`, each process loads its role-specific settings from `application-tls.yml`, validates certificate/key/trust files before creating gRPC channels or binding the server port, and negotiates **TLS 1.3 only**. TLS startup fails closed if material is missing, unreadable, malformed, or incomplete; there is no plaintext fallback within the `tls` profile.
+
+Use PEM-encoded certificate chains and matching private keys; certificates must be signed by the configured trust CA. For the local Quick Start, the registry server certificate must identify `localhost`; inventory shard certificates must include the logical service authority `inventory` in their subject alternative names because the custom resolver uses that name for TLS peer verification. Keep each server's private key local to that process. Set these environment variables in the corresponding PowerShell terminal before starting it:
+
+| Process | Required environment variables |
+| :--- | :--- |
+| Registry | `GRPC_TLS_SERVER_CERTIFICATE_CHAIN`, `GRPC_TLS_SERVER_PRIVATE_KEY`, `GRPC_TLS_TRUST_CERTIFICATE` |
+| Inventory server | `GRPC_TLS_SERVER_CERTIFICATE_CHAIN`, `GRPC_TLS_SERVER_PRIVATE_KEY`, `GRPC_TLS_TRUST_CERTIFICATE`, `GRPC_REGISTRY_TLS_TRUST_CERTIFICATE` |
+| Inventory client | `GRPC_TLS_TRUST_CERTIFICATE` |
+
+Then add `--spring.profiles.active=tls` to the process command. For example, after setting the registry's three variables:
+
+```powershell
+java -jar .\registry\target\registry-1.0.0-SNAPSHOT.jar --spring.profiles.active=tls
+```
+
+mTLS is independently opt-in at each listener/channel boundary. Set `GRPC_TLS_SERVER_MUTUAL_TLS=true` on a server to require peer certificates; the server trusts the CA in `GRPC_TLS_TRUST_CERTIFICATE`. A client connecting to that listener must set its matching `...MUTUAL_TLS=true` property and provide `GRPC_TLS_CLIENT_CERTIFICATE_CHAIN` plus `GRPC_TLS_CLIENT_PRIVATE_KEY`. For an inventory server connecting to an mTLS-enabled registry, use `GRPC_REGISTRY_TLS_MUTUAL_TLS=true` with `GRPC_TLS_REGISTRY_CLIENT_CERTIFICATE_CHAIN` and `GRPC_TLS_REGISTRY_CLIENT_PRIVATE_KEY`. The client and server certificate chains must be signed by the trust CA configured at the receiving side. These profile settings do not alter the plaintext commands in the Quick Start.
+
+Dependency versions remain centrally managed in the root POM: gRPC `1.75.0`, Guava `33.8.0-android`, Jackson BOM `3.1.10`, Objenesis `3.6` in test scope, and test-only `org.json:json:20250517` replacing Android JSON. See [the dependency triage](docs/DEPENDENCY_SECURITY_TRIAGE.md) for advisory evidence and scope details. The PMD ruleset at `config/pmd-ruleset.xml` retains the other design rules while excluding only `LoosePackageCoupling`, whose package/class lists are not configured.
 
 ## Podman Desktop & Kubernetes Deployment
 

@@ -2,7 +2,9 @@ package com.workshop.inventory.client;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.workshop.grpc.common.transport.GrpcTlsContexts;
 import io.grpc.ManagedChannel;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
@@ -15,13 +17,16 @@ class InventoryClientConfigurationTest {
     void createsManagedRegistryChannelAndVirtualScheduler() {
         final InventoryClientConfiguration configuration = new InventoryClientConfiguration();
         final SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
-        final ManagedChannel channel = configuration.registryChannel("localhost", 9090);
+        final ManagedChannel channel = configuration.registryChannel("localhost", 9090, new GrpcTlsContexts());
+        final GrpcTlsContexts plaintextContexts = configuration.plaintextGrpcTlsContexts();
         final ScheduledExecutorService scheduler = configuration.inventoryClientScheduler();
         final InventoryClientSettings settings = configuration.inventoryClientSettings(
                 "inventory", "inventory-", 3, 1000, 100, 5000, 10_000, 0.2, 4);
         final ReconnectBackoffFactory backoffFactory = configuration.inventoryClientReconnectBackoffFactory(settings);
 
         assertNotNull(channel);
+        assertTrue(plaintextContexts.serverSslContext().isEmpty());
+        assertTrue(plaintextContexts.clientSslContext().isEmpty());
         assertNotNull(scheduler);
         assertNotNull(settings);
         assertNotNull(configuration.inventoryClientClock());

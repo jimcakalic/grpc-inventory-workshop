@@ -1,6 +1,7 @@
 package com.workshop.inventory.server.grpc;
 
 import com.workshop.inventory.server.domain.InventoryMutationAdmission;
+import com.workshop.grpc.common.transport.GrpcTlsContexts;
 
 import io.grpc.Server;
 import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder;
@@ -31,6 +32,7 @@ public final class InventoryGrpcServerLifecycle implements SmartLifecycle {
     private final boolean tcpNoDelay;
     private final long waitMillis;
     private final InventoryMutationAdmission mutationAdmission;
+    private final GrpcTlsContexts tlsContexts;
     private final AtomicBoolean running;
     private Server server;
     private ExecutorService virtualExecutor;
@@ -48,7 +50,7 @@ public final class InventoryGrpcServerLifecycle implements SmartLifecycle {
             @Value("${grpc.server.port:9091}") final int port,
             @Value("${grpc.server.tcp-no-delay:true}") final boolean tcpNoDelay,
             @Value("${grpc.server.shutdown-wait-ms:5000}") final long waitMillis) {
-        this(service, port, tcpNoDelay, waitMillis, new InventoryMutationAdmission());
+        this(service, port, tcpNoDelay, waitMillis, new InventoryMutationAdmission(), new GrpcTlsContexts());
     }
 
     /**
@@ -60,15 +62,36 @@ public final class InventoryGrpcServerLifecycle implements SmartLifecycle {
      * @param waitMillis maximum graceful wait before forced transport shutdown
      * @param mutationAdmission admission gate closed before transport termination
      */
-    @Autowired
     public InventoryGrpcServerLifecycle(
             final InventoryGrpcService service,
             @Value("${grpc.server.port:9091}") final int port,
             @Value("${grpc.server.tcp-no-delay:true}") final boolean tcpNoDelay,
             @Value("${grpc.server.shutdown-wait-ms:5000}") final long waitMillis,
             final InventoryMutationAdmission mutationAdmission) {
+        this(service, port, tcpNoDelay, waitMillis, mutationAdmission, new GrpcTlsContexts());
+    }
+
+    /**
+     * Creates the Spring-managed shard server with lifecycle-owned transport security.
+     *
+     * @param service generated service adapter
+     * @param port gRPC listening port
+     * @param tcpNoDelay enables low-latency accepted sockets
+     * @param waitMillis maximum graceful wait before forced transport shutdown
+     * @param mutationAdmission admission gate closed before transport termination
+     * @param tlsContexts profile-selected server TLS settings
+     */
+    @Autowired
+    public InventoryGrpcServerLifecycle(
+            final InventoryGrpcService service,
+            @Value("${grpc.server.port:9091}") final int port,
+            @Value("${grpc.server.tcp-no-delay:true}") final boolean tcpNoDelay,
+            @Value("${grpc.server.shutdown-wait-ms:5000}") final long waitMillis,
+            final InventoryMutationAdmission mutationAdmission,
+            final GrpcTlsContexts tlsContexts) {
         this.service = Objects.requireNonNull(service, "service must not be null");
         this.mutationAdmission = Objects.requireNonNull(mutationAdmission, "mutationAdmission must not be null");
+        this.tlsContexts = Objects.requireNonNull(tlsContexts, "tlsContexts must not be null");
         if (port <= 0 || port > 65_535) {
             throw new IllegalArgumentException("port must be between 1 and 65535");
         }
@@ -89,7 +112,7 @@ public final class InventoryGrpcServerLifecycle implements SmartLifecycle {
         if (running.compareAndSet(false, true)) {
             virtualExecutor = Executors.newVirtualThreadPerTaskExecutor();
             try {
-                server = NettyServerBuilder.forPort(port)
+                server = tlsContexts.configureServer(NettyServerBuilder.forPort(port))
                         .withChildOption(ChannelOption.TCP_NODELAY, tcpNoDelay)
                         .executor(virtualExecutor)
                         .addService(service)

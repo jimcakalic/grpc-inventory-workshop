@@ -1,5 +1,6 @@
 package com.workshop.grpc.registry;
 
+import com.workshop.grpc.common.transport.GrpcTlsContexts;
 import io.grpc.Server;
 import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder;
 import io.grpc.netty.shaded.io.netty.channel.ChannelOption;
@@ -13,6 +14,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
@@ -33,6 +35,7 @@ public final class RegistryGrpcServerLifecycle implements SmartLifecycle {
     private final boolean tcpNoDelay;
     private final Duration heartbeatTimeout;
     private final long waitMillis;
+    private final GrpcTlsContexts tlsContexts;
     private final AtomicBoolean running;
     private Server server;
     private ExecutorService virtualExecutor;
@@ -55,8 +58,32 @@ public final class RegistryGrpcServerLifecycle implements SmartLifecycle {
             @Value("${grpc.server.tcp-no-delay:true}") final boolean tcpNoDelay,
             @Value("${grpc.registry.heartbeat-timeout-ms:6000}") final long timeoutMs,
             @Value("${grpc.server.shutdown-wait-ms:5000}") final long waitMillis) {
+        this(registryService, catalog, grpcPort, tcpNoDelay, timeoutMs, waitMillis, new GrpcTlsContexts());
+    }
+
+    /**
+     * Constructs the Spring-managed registry lifecycle with its profile-selected transport security.
+     *
+     * @param registryService gRPC service implementation
+     * @param catalog endpoint catalog
+     * @param grpcPort listening TCP port
+     * @param tcpNoDelay enables {@code TCP_NODELAY} on accepted sockets
+     * @param timeoutMs heartbeat expiration threshold in milliseconds
+     * @param waitMillis maximum graceful wait before forced shutdown
+     * @param tlsContexts profile-selected server TLS settings
+     */
+    @Autowired
+    public RegistryGrpcServerLifecycle(
+            final GrpcRegistryService registryService,
+            final EndpointCatalog catalog,
+            @Value("${grpc.server.port:9090}") final int grpcPort,
+            @Value("${grpc.server.tcp-no-delay:true}") final boolean tcpNoDelay,
+            @Value("${grpc.registry.heartbeat-timeout-ms:6000}") final long timeoutMs,
+            @Value("${grpc.server.shutdown-wait-ms:5000}") final long waitMillis,
+            final GrpcTlsContexts tlsContexts) {
         this.registryService = Objects.requireNonNull(registryService, "registryService must not be null");
         this.catalog = Objects.requireNonNull(catalog, "catalog must not be null");
+        this.tlsContexts = Objects.requireNonNull(tlsContexts, "tlsContexts must not be null");
         if (timeoutMs <= 0) {
             throw new IllegalArgumentException("timeoutMs must be positive");
         }
@@ -77,7 +104,7 @@ public final class RegistryGrpcServerLifecycle implements SmartLifecycle {
         }
         try {
             virtualExecutor = Executors.newVirtualThreadPerTaskExecutor();
-            server = NettyServerBuilder.forPort(grpcPort)
+            server = tlsContexts.configureServer(NettyServerBuilder.forPort(grpcPort))
                     .withChildOption(ChannelOption.TCP_NODELAY, tcpNoDelay)
                     .executor(virtualExecutor)
                     .addService(registryService)

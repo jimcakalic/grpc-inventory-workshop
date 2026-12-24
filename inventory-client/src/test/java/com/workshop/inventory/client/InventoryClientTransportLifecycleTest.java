@@ -9,6 +9,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.workshop.grpc.common.transport.GrpcTlsContexts;
+
 import com.workshop.grpc.inventory.proto.AllocateRequest;
 import com.workshop.grpc.inventory.proto.AllocateResponse;
 import com.workshop.grpc.inventory.proto.InventoryServiceGrpc;
@@ -135,7 +137,7 @@ class InventoryClientTransportLifecycleTest {
                 registryChannel,
                 scheduler,
                 new InventoryClientSettings("inventory", "inventory-", 1, 20L),
-                new NettyInventoryChannelFactory());
+                new NettyInventoryChannelFactory(new GrpcTlsContexts()));
         transport.start();
         transport.start();
         assertTrue(transport.isAutoStartup());
@@ -213,7 +215,7 @@ class InventoryClientTransportLifecycleTest {
         final ManagedChannel registry = mock(ManagedChannel.class);
         final ScheduledExecutorService scheduler = mock(ScheduledExecutorService.class);
         final InventoryClientSettings settings = new InventoryClientSettings("inventory", "inventory-", 1, 10);
-        final InventoryChannelFactory channelFactory = new NettyInventoryChannelFactory();
+        final InventoryChannelFactory channelFactory = new NettyInventoryChannelFactory(new GrpcTlsContexts());
         final Clock clock = Clock.systemUTC();
         final Counter timeoutCounter = mock(Counter.class);
         final ReconnectBackoffFactory backoffFactory = createBackoffFactory(settings);

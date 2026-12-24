@@ -1,0 +1,10 @@
+grpc:
+  tls:
+    server:
+      certificate-chain: ${GRPC_TLS_SERVER_CERTIFICATE_CHAIN}
+      private-key: ${GRPC_TLS_SERVER_PRIVATE_KEY}
+      trust-certificate: ${GRPC_TLS_TRUST_CERTIFICATE}
+      mutual-tls: ${GRPC_TLS_SERVER_MUTUAL_TLS:false}
+    registry-client:
+      trust-certificate: ${GRPC_REGISTRY_TLS_TRUST_CERTIFICATE}
+      mutual-tls: ${GRPC_REGISTRY_TLS_MUTUAL_TLS:false}

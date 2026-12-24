@@ -1,0 +1,5 @@
+grpc:
+  tls:
+    client:
+      trust-certificate: ${GRPC_TLS_TRUST_CERTIFICATE}
+      mutual-tls: ${GRPC_TLS_MUTUAL_TLS:false}

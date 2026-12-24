@@ -1,5 +1,6 @@
 package com.workshop.inventory.client;
 
+import com.workshop.grpc.common.transport.GrpcTlsContexts;
 import io.grpc.ManagedChannel;
 import io.grpc.netty.shaded.io.grpc.netty.NettyChannelBuilder;
 import io.micrometer.core.instrument.Counter;
@@ -11,6 +12,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 
 /**
  * Creates explicitly owned registry transport and virtual-thread scheduling resources for the client.
@@ -26,17 +28,30 @@ public class InventoryClientConfiguration {
     }
 
     /**
-     * Builds the shared plaintext channel to the registry service.
+     * Builds the shared profile-secured channel to the registry service.
      *
      * @param host registry host
      * @param port registry gRPC port
+     * @param tlsContexts profile-selected transport security
      * @return managed registry channel
      */
     @Bean(destroyMethod = "shutdown")
     public ManagedChannel registryChannel(
             @Value("${grpc.registry.host:localhost}") final String host,
-            @Value("${grpc.registry.port:9090}") final int port) {
-        return NettyChannelBuilder.forAddress(host, port).usePlaintext().build();
+            @Value("${grpc.registry.port:9090}") final int port,
+            final GrpcTlsContexts tlsContexts) {
+        return tlsContexts.configureClient(NettyChannelBuilder.forAddress(host, port)).build();
+    }
+
+    /**
+     * Selects plaintext gRPC transport unless the explicit TLS profile is active.
+     *
+     * @return plaintext transport selection
+     */
+    @Bean
+    @Profile("!tls")
+    public GrpcTlsContexts plaintextGrpcTlsContexts() {
+        return new GrpcTlsContexts();
     }
 
     /**

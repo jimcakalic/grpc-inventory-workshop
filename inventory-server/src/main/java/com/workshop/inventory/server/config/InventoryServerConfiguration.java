@@ -11,6 +11,7 @@ import com.workshop.inventory.server.grpc.InventoryProductMapper;
 import com.workshop.inventory.server.observability.InventoryRpcMetrics;
 import com.workshop.inventory.server.registration.ShardIdentity;
 import com.workshop.grpc.common.retry.JitteredExponentialBackoff;
+import com.workshop.grpc.common.transport.GrpcTlsContexts;
 import io.grpc.ManagedChannel;
 import io.grpc.netty.shaded.io.grpc.netty.NettyChannelBuilder;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -91,6 +92,7 @@ public class InventoryServerConfiguration {
         return new InventoryMutationAdmission();
     }
 
+
     /**
      * Creates the registry identity advertised by this inventory shard.
      *
@@ -169,16 +171,18 @@ public class InventoryServerConfiguration {
     }
 
     /**
-     * Creates an explicitly managed plaintext channel to the registry service.
+     * Creates an explicitly managed channel to the registry using profile-selected transport security.
      *
      * @param host registry host
      * @param port registry gRPC port
+     * @param tlsContexts profile-selected transport security
      * @return registry transport channel
      */
     @Bean(destroyMethod = "shutdown")
     public ManagedChannel registryChannel(
             @Value("${grpc.registry.host:localhost}") final String host,
-            @Value("${grpc.registry.port:9090}") final int port) {
-        return NettyChannelBuilder.forAddress(host, port).usePlaintext().build();
+            @Value("${grpc.registry.port:9090}") final int port,
+            final GrpcTlsContexts tlsContexts) {
+        return tlsContexts.configureClient(NettyChannelBuilder.forAddress(host, port)).build();
     }
 }

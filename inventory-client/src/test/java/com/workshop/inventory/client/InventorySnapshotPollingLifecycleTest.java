@@ -9,6 +9,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.doAnswer;
+
+import com.workshop.grpc.common.transport.GrpcTlsContexts;
 import static org.mockito.Mockito.doThrow;
 
 import io.grpc.ManagedChannel;
@@ -38,7 +40,7 @@ class InventorySnapshotPollingLifecycleTest {
                         registryChannel,
                         scheduler,
                         new InventoryClientSettings("inventory", "inventory-", 1, 10L),
-                        new NettyInventoryChannelFactory(),
+                        new NettyInventoryChannelFactory(new GrpcTlsContexts()),
                         Clock.systemUTC(),
                         mock(Counter.class),
                         createBackoffFactory(new InventoryClientSettings("inventory", "inventory-", 1, 10L)));
@@ -68,7 +70,7 @@ class InventorySnapshotPollingLifecycleTest {
                 mock(ManagedChannel.class),
                 mock(ScheduledExecutorService.class),
                 settings,
-                new NettyInventoryChannelFactory(),
+                new NettyInventoryChannelFactory(new GrpcTlsContexts()),
                 Clock.systemUTC(),
                 mock(Counter.class),
                 createBackoffFactory(settings));
