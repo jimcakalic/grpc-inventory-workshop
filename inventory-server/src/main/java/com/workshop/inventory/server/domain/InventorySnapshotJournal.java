@@ -30,7 +30,11 @@ public final class InventorySnapshotJournal {
      * @param file target file path
      */
     public InventorySnapshotJournal(final Path file) {
-        this.file = Objects.requireNonNull(file, "file must not be null").toAbsolutePath();
+        Objects.requireNonNull(file, "file must not be null");
+        if (file.toString().isBlank()) {
+            throw new IllegalArgumentException("file must not be blank");
+        }
+        this.file = file.toAbsolutePath();
         if (this.file.getFileName() == null) {
             throw new IllegalArgumentException("file must identify a snapshot file");
         }

@@ -1,5 +1,6 @@
 package com.workshop.inventory.server.domain;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -69,7 +70,10 @@ class InventorySnapshotJournalTest {
     @Test
     void validatesStateMementosAndJournalPath() {
         assertThrows(NullPointerException.class, () -> new InventorySnapshotJournal(null));
-        assertThrows(IllegalArgumentException.class, () -> new InventorySnapshotJournal(Path.of("\\")));
+        assertThrows(IllegalArgumentException.class, () -> new InventorySnapshotJournal(Path.of("")));
+        final Path filesystemRoot = Path.of("").toAbsolutePath().getRoot();
+        assertThrows(IllegalArgumentException.class, () -> new InventorySnapshotJournal(filesystemRoot));
+        assertDoesNotThrow(() -> new InventorySnapshotJournal(Path.of("relative-state.properties")));
         assertThrows(NullPointerException.class, () -> new InventoryStoreState(null, List.of()));
         assertThrows(NullPointerException.class, () -> new InventoryStoreState(List.of(), null));
         assertThrows(NullPointerException.class, () -> new InventoryStoreState(List.of((InventorySnapshot) null), List.of()));

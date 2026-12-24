@@ -9,7 +9,6 @@ import java.io.IOException;
 import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -112,8 +111,9 @@ public final class InventoryGrpcServerLifecycle implements SmartLifecycle {
     public void stop() {
         if (running.compareAndSet(true, false)) {
             mutationAdmission.beginDrain();
-            stopServer();
-            virtualExecutor.shutdownNow();
+            if (stopServer()) {
+                Thread.currentThread().interrupt();
+            }
             LOG.info("Inventory gRPC server stopped");
         }
     }
@@ -159,19 +159,7 @@ public final class InventoryGrpcServerLifecycle implements SmartLifecycle {
         return 0;
     }
 
-    private void stopServer() {
-        server.shutdown();
-        try {
-            if (!server.awaitTermination(waitMillis, TimeUnit.MILLISECONDS)) {
-                forceServerStop();
-            }
-        } catch (InterruptedException exception) {
-            Thread.currentThread().interrupt();
-            forceServerStop();
-        }
-    }
-
-    private void forceServerStop() {
-        server.shutdownNow();
+    private boolean stopServer() {
+        return new InventoryGrpcServerShutdown(server, virtualExecutor, waitMillis).stop();
     }
 }

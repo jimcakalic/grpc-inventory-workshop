@@ -23,17 +23,53 @@ import java.io.IOException;
 import java.net.ServerSocket;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 class InventoryGrpcServerLifecycleTest {
 
+    private final List<InventoryGrpcServerLifecycle> lifecycles = new ArrayList<>();
+    private final List<ManagedChannel> channels = new ArrayList<>();
+    private final List<Server> servers = new ArrayList<>();
+
+    @AfterEach
+    void closesOwnedGrpcResources() {
+        lifecycles.forEach(InventoryGrpcServerLifecycle::stop);
+        channels.forEach(ManagedChannel::shutdownNow);
+        servers.forEach(Server::shutdownNow);
+
+        boolean allTerminated = true;
+        boolean interrupted = false;
+        for (ManagedChannel channel : channels) {
+            try {
+                allTerminated &= channel.awaitTermination(5, TimeUnit.SECONDS);
+            } catch (InterruptedException exception) {
+                interrupted = true;
+                allTerminated = false;
+            }
+        }
+        for (Server server : servers) {
+            try {
+                allTerminated &= server.awaitTermination(5, TimeUnit.SECONDS);
+            } catch (InterruptedException exception) {
+                interrupted = true;
+                allTerminated = false;
+            }
+        }
+        if (interrupted) {
+            Thread.currentThread().interrupt();
+        }
+        assertTrue(allTerminated, "all test-owned gRPC resources must terminate");
+    }
+
     @Test
     void startsAndStopsTheVirtualThreadServerIdempotently() throws IOException {
-        final InventoryGrpcServerLifecycle lifecycle = new InventoryGrpcServerLifecycle(
-                service(), availablePort(), true, 500L);
+        final InventoryGrpcServerLifecycle lifecycle = lifecycle(service(), availablePort(), true, 500L);
         assertTrue(lifecycle.isAutoStartup());
         assertEquals(0, lifecycle.getPhase());
         assertFalse(lifecycle.isRunning());
@@ -61,9 +97,8 @@ class InventoryGrpcServerLifecycleTest {
                 () -> new InventoryGrpcServerLifecycle(service, 9091, true, 0));
 
         final int port = availablePort();
-        final Server occupyingServer = ServerBuilder.forPort(port).addService(service).build().start();
-        final InventoryGrpcServerLifecycle lifecycle =
-                new InventoryGrpcServerLifecycle(service, port, true, 10);
+        final Server occupyingServer = track(ServerBuilder.forPort(port).addService(service).build().start());
+        final InventoryGrpcServerLifecycle lifecycle = lifecycle(service, port, true, 10);
         try {
             assertThrows(IllegalStateException.class, lifecycle::start);
             assertFalse(lifecycle.isRunning());
@@ -76,24 +111,24 @@ class InventoryGrpcServerLifecycleTest {
     @Test
     void forcesServerTerminationWhenAnOrderStreamRemainsOpen() throws Exception {
         final int port = availablePort();
-        final InventoryGrpcServerLifecycle lifecycle =
-                new InventoryGrpcServerLifecycle(service(), port, false, 10L);
+        final InventoryGrpcServerLifecycle lifecycle = lifecycle(service(), port, false, 10L);
         lifecycle.start();
-        final ManagedChannel channel = openOrderStream(port);
+        final ManagedChannel channel = track(openOrderStream(port));
 
         lifecycle.stop();
 
         assertFalse(lifecycle.isRunning());
-        channel.shutdownNow();
+        final InventoryGrpcServerLifecycle replacement = lifecycle(service(), port, false, 500L);
+        replacement.start();
+        assertTrue(replacement.isRunning());
     }
 
     @Test
     void restoresInterruptStatusWhenGracefulWaitIsInterrupted() throws Exception {
         final int port = availablePort();
-        final InventoryGrpcServerLifecycle lifecycle =
-                new InventoryGrpcServerLifecycle(service(), port, true, 5_000L);
+        final InventoryGrpcServerLifecycle lifecycle = lifecycle(service(), port, true, 5_000L);
         lifecycle.start();
-        final ManagedChannel channel = openOrderStream(port);
+        track(openOrderStream(port));
 
         Thread.currentThread().interrupt();
         try {
@@ -101,8 +136,25 @@ class InventoryGrpcServerLifecycleTest {
             assertTrue(Thread.interrupted());
         } finally {
             Thread.interrupted();
-            channel.shutdownNow();
         }
+    }
+
+    private InventoryGrpcServerLifecycle lifecycle(
+            final InventoryGrpcService service, final int port, final boolean tcpNoDelay, final long waitMillis) {
+        final InventoryGrpcServerLifecycle lifecycle =
+                new InventoryGrpcServerLifecycle(service, port, tcpNoDelay, waitMillis);
+        lifecycles.add(lifecycle);
+        return lifecycle;
+    }
+
+    private ManagedChannel track(final ManagedChannel channel) {
+        channels.add(channel);
+        return channel;
+    }
+
+    private Server track(final Server server) {
+        servers.add(server);
+        return server;
     }
 
     private static ManagedChannel openOrderStream(final int port) throws InterruptedException {
