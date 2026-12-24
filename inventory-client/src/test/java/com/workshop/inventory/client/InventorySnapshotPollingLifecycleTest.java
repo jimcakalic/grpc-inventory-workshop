@@ -12,6 +12,9 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 
 import io.grpc.ManagedChannel;
+import io.micrometer.core.instrument.Counter;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -35,7 +38,10 @@ class InventorySnapshotPollingLifecycleTest {
                         registryChannel,
                         scheduler,
                         new InventoryClientSettings("inventory", "inventory-", 1, 10L),
-                        new NettyInventoryChannelFactory());
+                        new NettyInventoryChannelFactory(),
+                        Clock.systemUTC(),
+                        mock(Counter.class),
+                        createBackoffFactory(new InventoryClientSettings("inventory", "inventory-", 1, 10L)));
         final InventorySnapshotPollingLifecycle polling =
                 new InventorySnapshotPollingLifecycle(transport, new InventorySnapshotFeed(), scheduler, 10L);
 
@@ -57,11 +63,15 @@ class InventorySnapshotPollingLifecycleTest {
 
     @Test
     void validatesDependenciesAndPollingInterval() {
+        final InventoryClientSettings settings = new InventoryClientSettings("inventory", "inventory-", 1, 10L);
         final InventoryClientTransportLifecycle transport = new InventoryClientTransportLifecycle(
                 mock(ManagedChannel.class),
                 mock(ScheduledExecutorService.class),
-                new InventoryClientSettings("inventory", "inventory-", 1, 10L),
-                new NettyInventoryChannelFactory());
+                settings,
+                new NettyInventoryChannelFactory(),
+                Clock.systemUTC(),
+                mock(Counter.class),
+                createBackoffFactory(settings));
         final InventorySnapshotFeed feed = new InventorySnapshotFeed();
         final ScheduledExecutorService scheduler = mock(ScheduledExecutorService.class);
         assertThrows(NullPointerException.class,
@@ -123,5 +133,13 @@ class InventorySnapshotPollingLifecycleTest {
                 transport, new InventorySnapshotFeed(), noTaskScheduler, 5L);
         noTaskPolling.start();
         noTaskPolling.stop();
+    }
+
+    private ReconnectBackoffFactory createBackoffFactory(final InventoryClientSettings settings) {
+        return new ReconnectBackoffFactory(
+                Duration.ofMillis(settings.reconnectDelay()),
+                Duration.ofMillis(settings.capMillis()),
+                settings.jitterFraction(),
+                settings.retryBudget());
     }
 }

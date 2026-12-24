@@ -3,6 +3,7 @@ package com.workshop.inventory.server.registration;
 import com.workshop.grpc.registry.proto.RegistrationAck;
 import com.workshop.grpc.registry.proto.RegistrationRequest;
 import com.workshop.grpc.registry.proto.RegistryServiceGrpc;
+import com.workshop.grpc.common.retry.JitteredExponentialBackoff;
 import io.grpc.ManagedChannel;
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
@@ -31,12 +32,16 @@ public final class RegistryRegistrationLifecycle implements SmartLifecycle {
 
     private final ManagedChannel registryChannel;
     private final ShardIdentity identity;
+    private final JitteredExponentialBackoff backoff;
     private final long heartbeatMillis;
     private final AtomicBoolean running;
     private final AtomicReference<StreamObserver<RegistrationRequest>> activeStream;
+    private final AtomicReference<StreamObserver<RegistrationRequest>> stableStream;
     private final ReentrantLock connectionLock;
+    private final AtomicBoolean reconnectPending;
     private ScheduledExecutorService scheduler;
     private ScheduledFuture<?> heartbeatTask;
+    private final AtomicReference<ScheduledFuture<?>> reconnectTask;
 
     /**
      * Creates the registration lifecycle from externally managed transport and shard properties.
@@ -44,20 +49,26 @@ public final class RegistryRegistrationLifecycle implements SmartLifecycle {
      * @param registryChannel shared channel to the registry service
      * @param identity validated instance registration data
      * @param heartbeatMillis heartbeat period in milliseconds
+     * @param backoff registry reconnection retry policy
      */
     public RegistryRegistrationLifecycle(
             final ManagedChannel registryChannel,
             final ShardIdentity identity,
-            @Value("${grpc.registration.heartbeat-interval-ms:2000}") final long heartbeatMillis) {
+            @Value("${grpc.registration.heartbeat-interval-ms:2000}") final long heartbeatMillis,
+            final JitteredExponentialBackoff backoff) {
         this.registryChannel = Objects.requireNonNull(registryChannel, "registryChannel must not be null");
         this.identity = Objects.requireNonNull(identity, "identity must not be null");
+        this.backoff = Objects.requireNonNull(backoff, "backoff must not be null");
         if (heartbeatMillis <= 0) {
             throw new IllegalArgumentException("heartbeatMillis must be positive");
         }
         this.heartbeatMillis = heartbeatMillis;
         this.running = new AtomicBoolean();
         this.activeStream = new AtomicReference<>();
+        this.stableStream = new AtomicReference<>();
         this.connectionLock = new ReentrantLock();
+        this.reconnectPending = new AtomicBoolean();
+        this.reconnectTask = new AtomicReference<>();
     }
 
     /**
@@ -84,6 +95,11 @@ public final class RegistryRegistrationLifecycle implements SmartLifecycle {
     public void stop() {
         if (running.compareAndSet(true, false)) {
             heartbeatTask.cancel(false);
+            reconnectPending.set(false);
+            final ScheduledFuture<?> pendingReconnect = reconnectTask.getAndSet(null);
+            if (pendingReconnect != null) {
+                pendingReconnect.cancel(false);
+            }
             final StreamObserver<RegistrationRequest> stream = activeStream.getAndSet(null);
             if (stream != null) {
                 stream.onCompleted();
@@ -137,7 +153,9 @@ public final class RegistryRegistrationLifecycle implements SmartLifecycle {
      * Requests an immediate registration attempt when the lifecycle is active.
      */
     public void refreshRegistration() {
-        connect();
+        if (!reconnectPending.get()) {
+            connect();
+        }
     }
 
     /**
@@ -150,12 +168,14 @@ public final class RegistryRegistrationLifecycle implements SmartLifecycle {
     private void connect() {
         connectionLock.lock();
         try {
-            if (running.get() && activeStream.get() == null) {
+            if (running.get() && !reconnectPending.get() && activeStream.get() == null) {
                 final AtomicReference<StreamObserver<RegistrationRequest>> callReference = new AtomicReference<>();
                 final StreamObserver<RegistrationAck> responseObserver = new StreamObserver<>() {
                 @Override
                 public void onNext(final RegistrationAck acknowledgement) {
-                    if (!acknowledgement.getAccepted()) {
+                    if (acknowledgement.getAccepted()) {
+                        backoff.reset();
+                    } else {
                         LOG.warn("Registry rejected instance '{}': {}", identity.instanceId(), acknowledgement.getMessage());
                     }
                 }
@@ -190,16 +210,18 @@ public final class RegistryRegistrationLifecycle implements SmartLifecycle {
     private void sendHeartbeatForActiveStream() {
         final StreamObserver<RegistrationRequest> stream = activeStream.get();
         if (stream == null) {
-            connect();
+            if (!reconnectPending.get()) {
+                connect();
+            }
         } else {
             sendHeartbeat(stream);
         }
     }
 
-    private void sendHeartbeat(final StreamObserver<RegistrationRequest> activeStream) {
+    private void sendHeartbeat(final StreamObserver<RegistrationRequest> stream) {
         if (running.get()) {
             try {
-                activeStream.onNext(RegistrationRequest.newBuilder()
+                stream.onNext(RegistrationRequest.newBuilder()
                         .setInstanceId(identity.instanceId())
                         .setServiceName(identity.serviceName())
                         .setHost(identity.host())
@@ -207,17 +229,36 @@ public final class RegistryRegistrationLifecycle implements SmartLifecycle {
                         .setShardId(identity.shardId())
                         .setTotalShards(identity.totalShards())
                         .build());
+                if (this.activeStream.compareAndSet(stream, stream)) {
+                    if (stableStream.compareAndSet(stream, stream)) {
+                        backoff.reset();
+                    } else {
+                        stableStream.set(stream);
+                    }
+                }
             } catch (IllegalStateException exception) {
-                clearAndReconnect(activeStream);
+                clearAndReconnect(stream);
             }
         }
     }
 
     private void clearAndReconnect(final StreamObserver<RegistrationRequest> failedStream) {
         if (failedStream != null && activeStream.compareAndSet(failedStream, null) && running.get()) {
+            scheduleReconnect();
+        }
+    }
+
+    private void scheduleReconnect() {
+        if (reconnectPending.compareAndSet(false, true)) {
             try {
-                scheduler.schedule(this::connect, heartbeatMillis, TimeUnit.MILLISECONDS);
+                final ScheduledFuture<?> task = scheduler.schedule(() -> {
+                    reconnectTask.set(null);
+                    reconnectPending.set(false);
+                    connect();
+                }, backoff.nextDelay().toNanos(), TimeUnit.NANOSECONDS);
+                reconnectTask.set(task);
             } catch (RejectedExecutionException exception) {
+                reconnectPending.set(false);
                 running.set(false);
             }
         }

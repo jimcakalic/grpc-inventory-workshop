@@ -16,6 +16,7 @@ public final class InventoryClientShardSessionFactory {
     private final ManagedChannel channel;
     private final ScheduledExecutorService scheduler;
     private final InventoryClientSettings settings;
+    private final ReconnectBackoffFactory backoffFactory;
 
     /**
      * Creates a shard-session factory with the shared inventory channel and validated topology settings.
@@ -23,14 +24,17 @@ public final class InventoryClientShardSessionFactory {
      * @param channel inventory channel using {@link ShardAwareLoadBalancer}
      * @param scheduler shared reconnect scheduler
      * @param settings validated client configuration
+     * @param backoffFactory creates per-session reconnect policies
      */
     public InventoryClientShardSessionFactory(
             final ManagedChannel channel,
             final ScheduledExecutorService scheduler,
-            final InventoryClientSettings settings) {
+            final InventoryClientSettings settings,
+            final ReconnectBackoffFactory backoffFactory) {
         this.channel = Objects.requireNonNull(channel, "channel must not be null");
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler must not be null");
         this.settings = Objects.requireNonNull(settings, "settings must not be null");
+        this.backoffFactory = Objects.requireNonNull(backoffFactory, "backoffFactory must not be null");
     }
 
     /**
@@ -52,7 +56,7 @@ public final class InventoryClientShardSessionFactory {
                 channel,
                 scheduler,
                 settings.instanceIdPrefix() + shardId,
-                settings.reconnectDelay(),
+                backoffFactory.create(),
                 inboundFrame,
                 sessionFailure);
     }

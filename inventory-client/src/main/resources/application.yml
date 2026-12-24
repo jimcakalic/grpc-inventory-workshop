@@ -14,6 +14,11 @@ grpc:
     instance-id-prefix: inventory-
     total-shards: 3
     reconnect-delay-ms: 1000
+    max-reconnect-delay-ms: 30000
+    reconnect-jitter-fraction: 0.2
+    reconnect-retry-budget: 8
+    max-in-flight: 1024
+    request-timeout-ms: 10000
     snapshot-poll-interval-ms: 3000
 
 management:

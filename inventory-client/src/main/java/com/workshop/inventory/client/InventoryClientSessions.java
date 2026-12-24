@@ -3,16 +3,21 @@ package com.workshop.inventory.client;
 import com.workshop.grpc.inventory.proto.StreamFrame;
 import com.workshop.inventory.client.multiplex.CorrelatedFrame;
 import com.workshop.inventory.client.multiplex.StreamFrameMultiplexer;
+import io.micrometer.core.instrument.Counter;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.ScheduledExecutorService;
 
 /**
  * Owns the client multiplexer and one correlated stream per inventory shard.
  */
+@SuppressWarnings("PMD.DoNotUseThreads")
 public final class InventoryClientSessions {
 
     private final InventoryClientShardSessionFactory sessionFactory;
@@ -30,13 +35,21 @@ public final class InventoryClientSessions {
      */
     public InventoryClientSessions(
             final InventoryClientShardSessionFactory sessionFactory,
-            final InventoryClientSettings settings) {
+            final InventoryClientSettings settings,
+            final ScheduledExecutorService scheduler,
+            final Clock clock,
+            final Counter timeoutCounter) {
         this.sessionFactory = Objects.requireNonNull(sessionFactory, "sessionFactory must not be null");
         this.settings = Objects.requireNonNull(settings, "settings must not be null");
         this.sessions = new ConcurrentHashMap<>();
         this.running = new AtomicBoolean();
         this.started = new AtomicBoolean();
-        this.multiplexer = new StreamFrameMultiplexer(this::writeFrame);
+        this.multiplexer = new StreamFrameMultiplexer(
+                this::writeFrame,
+                settings.maxInFlight(),
+                scheduler,
+                clock,
+                timeoutCounter);
     }
 
     /**
@@ -71,9 +84,20 @@ public final class InventoryClientSessions {
      * @return future for the matching server response
      */
     public CompletableFuture<CorrelatedFrame> send(final CorrelatedFrame frame) {
+        return send(frame, Duration.ofMillis(settings.timeoutMillis()));
+    }
+
+    /**
+     * Registers and sends one frame with its explicit response deadline.
+     *
+     * @param frame correlated protobuf request
+     * @param timeout per-frame deadline
+     * @return future for the matching server response
+     */
+    public CompletableFuture<CorrelatedFrame> send(final CorrelatedFrame frame, final Duration timeout) {
         final CompletableFuture<CorrelatedFrame> future;
         if (running.get()) {
-            future = multiplexer.send(Objects.requireNonNull(frame, "frame must not be null"));
+            future = multiplexer.send(Objects.requireNonNull(frame, "frame must not be null"), timeout);
         } else {
             future = CompletableFuture.failedFuture(new IllegalStateException("Inventory client sessions are not running"));
         }

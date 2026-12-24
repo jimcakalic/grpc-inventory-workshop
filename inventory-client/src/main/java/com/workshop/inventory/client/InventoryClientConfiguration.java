@@ -2,6 +2,10 @@ package com.workshop.inventory.client;
 
 import io.grpc.ManagedChannel;
 import io.grpc.netty.shaded.io.grpc.netty.NettyChannelBuilder;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import org.springframework.beans.factory.annotation.Value;
@@ -48,12 +52,38 @@ public class InventoryClientConfiguration {
     }
 
     /**
+     * Provides the time source used to establish and verify frame deadlines.
+     *
+     * @return UTC system clock
+     */
+    @Bean
+    public Clock inventoryClientClock() {
+        return Clock.systemUTC();
+    }
+
+    /**
+     * Records correlated frame deadline expirations in the client Prometheus registry.
+     *
+     * @param meterRegistry configured Micrometer registry
+     * @return client frame timeout counter
+     */
+    @Bean
+    public Counter inventoryClientFrameTimeoutCounter(final MeterRegistry meterRegistry) {
+        return meterRegistry.counter("grpc.client.frames.timeouts");
+    }
+
+    /**
      * Creates validated discovery and shard-routing properties for the client transport.
      *
      * @param serviceName registry service name
      * @param instanceIdPrefix registry pod identity prefix
      * @param totalShards number of inventory partitions
      * @param reconnectDelay reconnect interval in milliseconds
+     * @param maxInFlight maximum pending correlated requests
+     * @param timeoutMillis default request timeout in milliseconds
+     * @param capMillis reconnect delay cap in milliseconds
+     * @param jitterFraction symmetric retry jitter fraction
+     * @param retryBudget number of exponential retry steps
      * @return validated client settings
      */
     @Bean
@@ -61,7 +91,36 @@ public class InventoryClientConfiguration {
             @Value("${grpc.client.service-name:inventory}") final String serviceName,
             @Value("${grpc.client.instance-id-prefix:inventory-}") final String instanceIdPrefix,
             @Value("${grpc.client.total-shards:3}") final int totalShards,
-            @Value("${grpc.client.reconnect-delay-ms:1000}") final long reconnectDelay) {
-        return new InventoryClientSettings(serviceName, instanceIdPrefix, totalShards, reconnectDelay);
+            @Value("${grpc.client.reconnect-delay-ms:1000}") final long reconnectDelay,
+            @Value("${grpc.client.max-in-flight:1024}") final int maxInFlight,
+            @Value("${grpc.client.request-timeout-ms:10000}") final long timeoutMillis,
+            @Value("${grpc.client.max-reconnect-delay-ms:30000}") final long capMillis,
+            @Value("${grpc.client.reconnect-jitter-fraction:0.2}") final double jitterFraction,
+            @Value("${grpc.client.reconnect-retry-budget:8}") final int retryBudget) {
+        return new InventoryClientSettings(
+                serviceName,
+                instanceIdPrefix,
+                totalShards,
+                reconnectDelay,
+                maxInFlight,
+                timeoutMillis,
+                capMillis,
+                jitterFraction,
+                retryBudget);
+    }
+
+    /**
+     * Creates independently usable reconnect strategies from validated client settings.
+     *
+     * @param settings retry and topology settings
+     * @return factory for resolver and per-shard backoff instances
+     */
+    @Bean
+    public ReconnectBackoffFactory inventoryClientReconnectBackoffFactory(final InventoryClientSettings settings) {
+        return new ReconnectBackoffFactory(
+                Duration.ofMillis(settings.reconnectDelay()),
+                Duration.ofMillis(settings.capMillis()),
+                settings.jitterFraction(),
+                settings.retryBudget());
     }
 }

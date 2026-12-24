@@ -1,6 +1,7 @@
 package com.workshop.inventory.client;
 
 import com.workshop.grpc.common.routing.RoutingHeaders;
+import com.workshop.grpc.common.retry.JitteredExponentialBackoff;
 import com.workshop.grpc.inventory.proto.InventoryServiceGrpc;
 import com.workshop.grpc.inventory.proto.StreamFrame;
 import com.workshop.inventory.client.multiplex.CorrelatedFrame;
@@ -32,13 +33,14 @@ public final class InventoryClientShardSession {
 
     private final InventoryServiceGrpc.InventoryServiceStub stub;
     private final ScheduledExecutorService scheduler;
-    private final long reconnectDelay;
+    private final JitteredExponentialBackoff backoff;
     private final Consumer<CorrelatedFrame> inboundFrame;
     private final Consumer<Throwable> sessionFailure;
     private final AtomicBoolean running;
     private final AtomicBoolean reconnectPending;
     private final AtomicLong generation;
     private final AtomicReference<ClientCallStreamObserver<StreamFrame>> activeCall;
+    private final AtomicReference<java.util.concurrent.ScheduledFuture<?>> reconnectTask;
 
     /**
      * Creates a gRPC stream pinned to one registry instance through shard-picker metadata.
@@ -46,7 +48,7 @@ public final class InventoryClientShardSession {
      * @param channel shared inventory channel with registry resolver and shard-aware policy
      * @param scheduler externally managed reconnect scheduler
      * @param instanceId exact registry instance target for this stream
-     * @param reconnectDelay delay before reopening an interrupted stream
+     * @param backoff per-session jittered reconnect policy
      * @param inboundFrame response-frame callback
      * @param sessionFailure failure callback scoped to this shard
      */
@@ -54,7 +56,7 @@ public final class InventoryClientShardSession {
             final ManagedChannel channel,
             final ScheduledExecutorService scheduler,
             final String instanceId,
-            final long reconnectDelay,
+            final JitteredExponentialBackoff backoff,
             final Consumer<CorrelatedFrame> inboundFrame,
             final Consumer<Throwable> sessionFailure) {
         Objects.requireNonNull(channel, "channel must not be null");
@@ -62,10 +64,7 @@ public final class InventoryClientShardSession {
         if (instanceId == null || instanceId.isBlank()) {
             throw new IllegalArgumentException("instanceId must not be blank");
         }
-        if (reconnectDelay <= 0) {
-            throw new IllegalArgumentException("reconnectDelay must be positive");
-        }
-        this.reconnectDelay = reconnectDelay;
+        this.backoff = Objects.requireNonNull(backoff, "backoff must not be null");
         this.inboundFrame = Objects.requireNonNull(inboundFrame, "inboundFrame must not be null");
         this.sessionFailure = Objects.requireNonNull(sessionFailure, "sessionFailure must not be null");
         this.stub = InventoryServiceGrpc.newStub(routedChannel(channel, instanceId));
@@ -73,6 +72,7 @@ public final class InventoryClientShardSession {
         this.reconnectPending = new AtomicBoolean();
         this.generation = new AtomicLong();
         this.activeCall = new AtomicReference<>();
+        this.reconnectTask = new AtomicReference<>();
     }
 
     /**
@@ -92,7 +92,7 @@ public final class InventoryClientShardSession {
     public void send(final CorrelatedFrame frame) {
         Objects.requireNonNull(frame, "frame must not be null");
         final ClientCallStreamObserver<StreamFrame> call = activeCall.get();
-        if (running.get() && call != null) {
+        if (call != null) {
             call.onNext(frame.frame());
         } else {
             throw new IllegalStateException("Shard session is not ready");
@@ -105,6 +105,11 @@ public final class InventoryClientShardSession {
     public void stop() {
         if (running.compareAndSet(true, false)) {
             generation.incrementAndGet();
+            reconnectPending.set(false);
+            final java.util.concurrent.ScheduledFuture<?> pendingReconnect = reconnectTask.getAndSet(null);
+            if (pendingReconnect != null) {
+                pendingReconnect.cancel(false);
+            }
             final ClientCallStreamObserver<StreamFrame> call = activeCall.getAndSet(null);
             if (call != null) {
                 call.cancel("Shard session stopped", null);
@@ -132,6 +137,7 @@ public final class InventoryClientShardSession {
                             sessionFailure.accept(
                                     new IllegalArgumentException("Server response has a blank correlation id"));
                         } else {
+                            backoff.reset();
                             inboundFrame.accept(new CorrelatedFrame(response));
                         }
                     }
@@ -166,10 +172,12 @@ public final class InventoryClientShardSession {
     private void scheduleReconnect() {
         if (running.get() && reconnectPending.compareAndSet(false, true)) {
             try {
-                scheduler.schedule(() -> {
+                final java.util.concurrent.ScheduledFuture<?> task = scheduler.schedule(() -> {
+                    reconnectTask.set(null);
                     reconnectPending.set(false);
                     openStream();
-                }, reconnectDelay, TimeUnit.MILLISECONDS);
+                }, backoff.nextDelay().toNanos(), TimeUnit.NANOSECONDS);
+                reconnectTask.set(task);
             } catch (RejectedExecutionException exception) {
                 reconnectPending.set(false);
                 running.set(false);
