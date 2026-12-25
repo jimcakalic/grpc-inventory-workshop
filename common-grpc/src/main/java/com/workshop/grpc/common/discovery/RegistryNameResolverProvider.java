@@ -1,6 +1,6 @@
 package com.workshop.grpc.common.discovery;
 
-import com.workshop.transport.client.JitteredExponentialBackoff;
+import com.workshop.transport.retry.JitteredExponentialBackoff;
 import io.grpc.ManagedChannel;
 import io.grpc.NameResolver;
 import io.grpc.NameResolverProvider;

@@ -1,6 +1,6 @@
 package com.workshop.inventory.client;
 
-import com.workshop.transport.client.JitteredExponentialBackoff;
+import com.workshop.transport.retry.JitteredExponentialBackoff;
 import java.time.Duration;
 import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;

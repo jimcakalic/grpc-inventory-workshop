@@ -1,12 +1,14 @@
 package com.workshop.inventory.server.registration;
 
-import com.workshop.transport.client.JitteredExponentialBackoff;
+import com.workshop.transport.retry.JitteredExponentialBackoff;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 import com.workshop.grpc.registry.proto.RegistrationAck;
 import com.workshop.grpc.registry.proto.RegistrationRequest;
@@ -161,7 +163,7 @@ class RegistryRegistrationLifecycleTest {
     }
 
     @Test
-    void closesMutationAdmissionAndCompletesRegistryStreamDuringDrain() throws Exception {
+    void deregistersAndClosesMutationAdmissionWhenPersistenceFlushFails() throws Exception {
         final CountDownLatch registered = new CountDownLatch(1);
         final CountDownLatch deregistered = new CountDownLatch(1);
         startRegistry(new RegistryServiceGrpc.RegistryServiceImplBase() {
@@ -187,9 +189,8 @@ class RegistryRegistrationLifecycleTest {
                 };
             }
         });
-        final Clock clock = Clock.systemUTC();
-        final InventoryStore store = new InMemoryInventoryStore(
-                new IdempotencyTracker(Duration.ofMinutes(5), clock), clock);
+        final InventoryStore store = mock(InventoryStore.class);
+        doThrow(new IllegalStateException("disk unavailable")).when(store).flush();
         final InventoryMutationAdmission admission = new InventoryMutationAdmission();
         lifecycle = new RegistryRegistrationLifecycle(
                 channel,
@@ -202,11 +203,18 @@ class RegistryRegistrationLifecycleTest {
 
         lifecycle.start();
         assertTrue(registered.await(2, TimeUnit.SECONDS));
-        lifecycle.stop();
 
-        assertTrue(deregistered.await(2, TimeUnit.SECONDS));
-        assertThrows(InventoryShardDrainingException.class, () -> admission.execute(() -> "rejected"));
-        assertFalse(lifecycle.isRunning());
+        try (DrainErrorLogCapture logs = new DrainErrorLogCapture()) {
+            lifecycle.stop();
+
+            assertTrue(deregistered.await(2, TimeUnit.SECONDS));
+            verify(store).flush();
+            assertThrows(InventoryShardDrainingException.class, () -> admission.execute(() -> "rejected"));
+            assertFalse(lifecycle.isRunning());
+            assertTrue(logs.recordsFailure(
+                    "Unable to flush inventory state for shard 'inventory-drain' during shutdown",
+                    "java.lang.IllegalStateException: disk unavailable"));
+        }
     }
 
     @Test

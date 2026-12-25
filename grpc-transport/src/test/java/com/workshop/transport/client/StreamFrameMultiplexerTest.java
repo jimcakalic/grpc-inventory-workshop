@@ -78,7 +78,7 @@ class StreamFrameMultiplexerTest {
         final CompletableFuture<Frame> selected = fixture.multiplexer().send(new Frame("selected"), Duration.ofSeconds(1));
         final CompletableFuture<Frame> retained = fixture.multiplexer().send(new Frame("retained"), Duration.ofSeconds(1));
         fixture.multiplexer().failMatchingInFlight(
-                frame -> frame.correlationId().equals("selected"), new IllegalStateException("shard ended"));
+                frame -> frame.correlationId().equals("selected"), new IllegalStateException("session ended"));
         assertThrows(CompletionException.class, selected::join);
         assertFalse(retained.isDone());
         fixture.multiplexer().failAllInFlight(new IllegalStateException("stream ended"));
@@ -153,7 +153,7 @@ class StreamFrameMultiplexerTest {
         selectorRace.multiplexer().failMatchingInFlight(frame -> {
             selectorRace.multiplexer().completeInbound(frame);
             return true;
-        }, new IllegalStateException("late shard failure"));
+        }, new IllegalStateException("late session failure"));
         assertEquals("selector-race", selected.join().correlationId());
 
         final Fixture immediateTimeout = new Fixture(frame -> { }, 1);

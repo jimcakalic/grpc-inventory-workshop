@@ -180,7 +180,7 @@ public final class StreamFrameMultiplexer<T extends CorrelatedMessage> {
     }
 
     /**
-     * Fails only pending requests routed through one interrupted shard session.
+     * Fails only pending requests associated with one interrupted transport session.
      *
      * @param requestSelector predicate identifying frames owned by the failed session
      * @param cause stream interruption cause

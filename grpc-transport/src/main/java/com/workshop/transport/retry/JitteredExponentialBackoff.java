@@ -1,4 +1,4 @@
-package com.workshop.transport.client;
+package com.workshop.transport.retry;
 
 import java.time.Duration;
 import java.util.Objects;
@@ -10,7 +10,7 @@ import java.util.function.DoubleSupplier;
  *
  * <p>Each instance belongs to one reconnect loop and is safe for concurrent callback access. Its retry budget limits
  * exponential growth; after the budget is consumed, retries continue at the configured cap. Reset it after meaningful
- * successful stream activity.</p>
+ * successful activity.</p>
  */
 public final class JitteredExponentialBackoff {
 

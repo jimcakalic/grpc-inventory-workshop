@@ -1,2 +1,2 @@
-/** Reusable client-side gRPC channel, correlation, deadline, capacity, and retry building blocks. */
+/** Reusable client-side gRPC channel, correlation, deadline, and capacity building blocks. */
 package com.workshop.transport.client;

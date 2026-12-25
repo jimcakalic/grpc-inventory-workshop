@@ -12,7 +12,7 @@ import com.workshop.inventory.server.grpc.InventoryMutationOutcomeMapper;
 import com.workshop.inventory.server.grpc.InventoryProductMapper;
 import com.workshop.inventory.server.observability.InventoryRpcMetrics;
 import com.workshop.inventory.server.registration.ShardIdentity;
-import com.workshop.transport.client.JitteredExponentialBackoff;
+import com.workshop.transport.retry.JitteredExponentialBackoff;
 import com.workshop.transport.client.NettyGrpcChannelFactory;
 import com.workshop.transport.security.GrpcTlsContexts;
 import io.grpc.ManagedChannel;

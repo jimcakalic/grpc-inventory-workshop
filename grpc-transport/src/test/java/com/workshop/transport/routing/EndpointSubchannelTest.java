@@ -1,5 +1,6 @@
-package com.workshop.grpc.common.routing;
+package com.workshop.transport.routing;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -16,6 +17,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
+/** Verifies generic subchannel state tracking, reconnection requests, and lifecycle validation. */
 class EndpointSubchannelTest {
 
     @Test
@@ -31,6 +33,7 @@ class EndpointSubchannelTest {
 
         assertFalse(endpoint.canServeCalls());
         assertTrue(endpoint.awaitsConnection());
+        assertEquals(delegate, endpoint.selectForCall());
         endpoint.start(stateChanges::incrementAndGet);
         verify(delegate).requestConnection();
 

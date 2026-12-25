@@ -1,4 +1,4 @@
-package com.workshop.grpc.common.retry;
+package com.workshop.transport.retry;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -7,9 +7,7 @@ import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
-/**
- * Verifies jitter bounds, exponential retry caps, budget saturation, and reset behavior.
- */
+/** Verifies retry jitter bounds, exponential caps, budget saturation, validation, and reset behavior. */
 class JitteredExponentialBackoffTest {
 
     @Test
@@ -40,6 +38,23 @@ class JitteredExponentialBackoffTest {
         assertEquals(Duration.ofMillis(200), backoff.nextDelay());
         assertEquals(Duration.ofMillis(250), backoff.nextDelay());
         assertEquals(Duration.ofMillis(250), backoff.nextDelay());
+    }
+
+    @Test
+    void continuesApplyingJitterAfterTheRetryBudgetReachesTheCap() {
+        final AtomicInteger sample = new AtomicInteger();
+        final JitteredExponentialBackoff backoff = new JitteredExponentialBackoff(
+                Duration.ofMillis(100),
+                Duration.ofMillis(250),
+                0.25,
+                2,
+                () -> sample.getAndIncrement() == 1 ? 1.0 : 0.0);
+
+        assertEquals(Duration.ofMillis(75), backoff.nextDelay());
+        assertEquals(Duration.ofMillis(250), backoff.nextDelay());
+        assertEquals(Duration.ofNanos(187_500_000), backoff.nextDelay());
+        backoff.reset();
+        assertEquals(Duration.ofMillis(75), backoff.nextDelay());
     }
 
     @Test

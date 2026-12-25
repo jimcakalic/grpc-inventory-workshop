@@ -1,7 +1,7 @@
 package com.workshop.inventory.client;
 
 import com.workshop.grpc.common.routing.RoutingHeaders;
-import com.workshop.transport.client.JitteredExponentialBackoff;
+import com.workshop.transport.retry.JitteredExponentialBackoff;
 import com.workshop.grpc.inventory.proto.InventoryServiceGrpc;
 import com.workshop.grpc.inventory.proto.StreamFrame;
 import com.workshop.inventory.client.multiplex.CorrelatedFrame;
