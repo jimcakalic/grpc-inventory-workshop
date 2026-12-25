@@ -81,6 +81,20 @@ class StreamFrameMultiplexerTest {
     }
 
     @Test
+    void unwrapsCompletionFailuresWithAndWithoutCauses() {
+        final StreamFrameMultiplexer multiplexer = createMultiplexer(frame -> {});
+        final CompletableFuture<CorrelatedFrame> wrapped = multiplexer.send(request("wrapped", "SKU-W"), Duration.ofSeconds(5));
+        multiplexer.failAllInFlight(new CompletionException(new IllegalStateException("wrapped failure")));
+        final ExecutionException wrappedFailure = assertThrows(ExecutionException.class, wrapped::get);
+        assertEquals("wrapped failure", wrappedFailure.getCause().getMessage());
+
+        final CompletableFuture<CorrelatedFrame> withoutCause =
+                multiplexer.send(request("without-cause", "SKU-W"), Duration.ofSeconds(5));
+        multiplexer.failAllInFlight(new CompletionException((Throwable) null));
+        assertThrows(ExecutionException.class, withoutCause::get);
+    }
+
+    @Test
     void completesFutureExceptionallyWhenOutboundWriterRejectsFrame() {
         final StreamFrameMultiplexer multiplexer = createMultiplexer(frame -> {
             throw new IllegalStateException("outbound stream unavailable");

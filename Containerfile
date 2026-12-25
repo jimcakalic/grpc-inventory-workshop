@@ -4,12 +4,14 @@ WORKDIR /workspace
 
 COPY pom.xml .
 COPY proto/pom.xml proto/pom.xml
+COPY grpc-transport/pom.xml grpc-transport/pom.xml
 COPY common-grpc/pom.xml common-grpc/pom.xml
 COPY registry/pom.xml registry/pom.xml
 COPY inventory-server/pom.xml inventory-server/pom.xml
 COPY inventory-client/pom.xml inventory-client/pom.xml
 
 COPY proto/src proto/src
+COPY grpc-transport/src grpc-transport/src
 COPY common-grpc/src common-grpc/src
 COPY registry/src registry/src
 COPY inventory-server/src inventory-server/src

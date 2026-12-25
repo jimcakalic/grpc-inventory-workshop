@@ -27,15 +27,18 @@ Visual diagrams (both SVG and PNG) are located in `docs/diagrams/`:
 * `docs/diagrams/registry-discovery-flow.svg` / `.png` — Heartbeat registration, watch-stream pushes, and eviction on process failure.
 * `docs/diagrams/bidi-stream-multiplexing.svg` / `.png` — How concurrent requests share one persistent HTTP/2 bidirectional stream.
 
-The project is split into five Maven modules so that **wire contracts**, **shared transport plumbing**, **discovery**, **stateful shards**, and **edge gateway logic** never leak into each other:
+The project is split into six Maven modules so that **wire contracts**, **reusable transport**, **discovery**, **stateful shards**, and **edge gateway logic** never leak into each other:
 
 | Module | Role | Key Distributed Concept |
 | :--- | :--- | :--- |
 | `proto` | Protobuf v3 schemas (`registry.proto`, `inventory.proto`) | Contract-first schema evolution |
-| `common-grpc` | `RegistryNameResolver`, `EndpointAddressTranslator`, `ShardAwareLoadBalancer`, `RoutingHeaders` | Custom client-side service discovery & shard routing |
+| `grpc-transport` | `client`, `retry`, `routing`, `server`, and `security` building blocks | Reusable channel, frame, retry, subchannel, lifecycle, drain, and TLS mechanics |
+| `common-grpc` | `RegistryNameResolver`, `EndpointAddressTranslator`, `ShardAwareLoadBalancer`, `RoutingHeaders` | Workshop protobuf discovery adapter and inventory shard/SKU routing policy |
 | `registry` | `EndpointCatalog`, `GrpcRegistryService`, lifecycle server | Lease/heartbeat-based membership tracking |
 | `inventory-server` | `InventoryGrpcService`, product/stock mutators, registry and Netty lifecycles | Atomic product commands, idempotency, and observable server streams |
 | `inventory-client` | `InventoryClientTransportLifecycle`, per-shard sessions, snapshot feed, dashboard | Shard-pinned multiplexing and live SSE presentation |
+
+`grpc-transport` depends only on gRPC, Micrometer, and Spring lifecycle APIs; it has no dependency on `common-grpc`, `registry`, or any `inventory` package. Its generic correlated-frame contract, jittered retry policy, endpoint-subchannel state wrapper, server lifecycle/draining, and TLS validation are reusable in another Java 21 gRPC service. The inventory protobuf `CorrelatedFrame` adapter stays in `inventory-client`; registry protobuf translation, service-name discovery, shard attributes, and SKU affinity stay in `common-grpc`. The applications consume `grpc-transport` directly rather than forwarding through duplicate wrappers in `common-grpc`.
 
 ---
 

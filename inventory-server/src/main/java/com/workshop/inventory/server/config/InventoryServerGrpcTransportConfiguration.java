@@ -1,6 +1,7 @@
 package com.workshop.inventory.server.config;
 
-import com.workshop.grpc.common.transport.GrpcTlsContexts;
+import com.workshop.transport.client.NettyGrpcChannelFactory;
+import com.workshop.transport.security.GrpcTlsContexts;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
@@ -28,5 +29,16 @@ public class InventoryServerGrpcTransportConfiguration {
     @Profile("!tls")
     public GrpcTlsContexts plaintextGrpcTlsContexts() {
         return new GrpcTlsContexts();
+    }
+
+    /**
+     * Creates the shared explicit Netty channel builder for registry transport.
+     *
+     * @param tlsContexts profile-selected TLS settings
+     * @return reusable channel factory
+     */
+    @Bean
+    public NettyGrpcChannelFactory nettyGrpcChannelFactory(final GrpcTlsContexts tlsContexts) {
+        return new NettyGrpcChannelFactory(tlsContexts);
     }
 }

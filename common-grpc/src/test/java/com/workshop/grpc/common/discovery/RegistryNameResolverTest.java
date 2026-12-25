@@ -14,7 +14,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.doAnswer;
 
-import com.workshop.grpc.common.retry.JitteredExponentialBackoff;
+import com.workshop.transport.retry.JitteredExponentialBackoff;
 
 import com.workshop.grpc.registry.proto.EndpointSnapshot;
 import com.workshop.grpc.registry.proto.RegistryServiceGrpc;

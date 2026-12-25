@@ -10,10 +10,9 @@ import com.workshop.inventory.server.grpc.InventoryMutationOutcomeMapper;
 import com.workshop.inventory.server.grpc.InventoryProductMapper;
 import com.workshop.inventory.server.observability.InventoryRpcMetrics;
 import com.workshop.inventory.server.registration.ShardIdentity;
-import com.workshop.grpc.common.retry.JitteredExponentialBackoff;
-import com.workshop.grpc.common.transport.GrpcTlsContexts;
+import com.workshop.transport.retry.JitteredExponentialBackoff;
+import com.workshop.transport.client.NettyGrpcChannelFactory;
 import io.grpc.ManagedChannel;
-import io.grpc.netty.shaded.io.grpc.netty.NettyChannelBuilder;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
@@ -175,14 +174,15 @@ public class InventoryServerConfiguration {
      *
      * @param host registry host
      * @param port registry gRPC port
-     * @param tlsContexts profile-selected transport security
+     * @param channelFactory profile-selected transport channel builder
      * @return registry transport channel
      */
     @Bean(destroyMethod = "shutdown")
     public ManagedChannel registryChannel(
             @Value("${grpc.registry.host:localhost}") final String host,
             @Value("${grpc.registry.port:9090}") final int port,
-            final GrpcTlsContexts tlsContexts) {
-        return tlsContexts.configureClient(NettyChannelBuilder.forAddress(host, port)).build();
+            final NettyGrpcChannelFactory channelFactory) {
+        return channelFactory.openAddress(host, port);
     }
+
 }

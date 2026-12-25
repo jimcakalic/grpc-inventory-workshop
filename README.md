@@ -15,10 +15,13 @@ Presentation-ready **SVG** and **PNG** diagrams are located in `docs/diagrams/`:
 | Module | Responsibility |
 | :--- | :--- |
 | `proto` | Protobuf v3 contracts (`registry.proto`, `inventory.proto`) and generated Java stubs |
-| `common-grpc` | `RegistryNameResolver`, `EndpointAddressTranslator`, `ShardAwareLoadBalancer`, per-SKU routing metadata, and validated TLS transport contexts |
+| `grpc-transport` | Domain-independent Netty channels, correlated-frame multiplexing, jittered retry policy, endpoint subchannel lifecycle, server draining, and TLS 1.3/mTLS handling |
+| `common-grpc` | Workshop adapters for registry-backed `NameResolver` discovery, protobuf endpoint translation, shard-aware balancing, and inventory routing metadata |
 | `registry` | Lightweight gRPC discovery service tracking active server pods via heartbeat streams |
 | `inventory-server` | Explicit Netty server, registry heartbeat lifecycle, atomic inventory commands, Micrometer metrics, and Chaos Monkey |
-| `inventory-client` | One shard-pinned bidi session per shard, `StreamFrameMultiplexer`, polling feed, and htmx + SSE dashboard |
+| `inventory-client` | Inventory protobuf frame adapter, one shard-pinned bidi session per shard, polling feed, and htmx + SSE dashboard |
+
+`grpc-transport` depends only on gRPC, Micrometer, and Spring lifecycle APIs. Its reusable code lives in `client`, `retry`, `routing`, `server`, and `security` packages and has no dependency on this workshop's inventory, registry, or `common-grpc` code. `common-grpc` owns the registry-protobuf adapter and shard/SKU routing policy; application modules consume transport mechanics directly and retain their own protobuf and domain adapters.
 
 ## Quick Start (IntelliJ / Local Maven)
 

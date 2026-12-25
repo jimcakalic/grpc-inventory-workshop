@@ -12,8 +12,9 @@ import com.workshop.inventory.server.grpc.InventoryMutationOutcomeMapper;
 import com.workshop.inventory.server.grpc.InventoryProductMapper;
 import com.workshop.inventory.server.observability.InventoryRpcMetrics;
 import com.workshop.inventory.server.registration.ShardIdentity;
-import com.workshop.grpc.common.retry.JitteredExponentialBackoff;
-import com.workshop.grpc.common.transport.GrpcTlsContexts;
+import com.workshop.transport.retry.JitteredExponentialBackoff;
+import com.workshop.transport.client.NettyGrpcChannelFactory;
+import com.workshop.transport.security.GrpcTlsContexts;
 import io.grpc.ManagedChannel;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
@@ -41,9 +42,11 @@ class InventoryServerConfigurationTest {
                 new SimpleMeterRegistry(), identity);
         final JitteredExponentialBackoff backoff = configuration.registryReconnectBackoff(1000, 30_000, 0.2, 8);
         final ManagedChannel registryChannel =
-                configuration.registryChannel("localhost", 9090, new GrpcTlsContexts());
+                configuration.registryChannel("localhost", 9090, new NettyGrpcChannelFactory(new GrpcTlsContexts()));
         final GrpcTlsContexts plaintextContexts =
                 new InventoryServerGrpcTransportConfiguration().plaintextGrpcTlsContexts();
+        assertNotNull(new InventoryServerGrpcTransportConfiguration()
+                .nettyGrpcChannelFactory(plaintextContexts));
 
         assertEquals("inventory-1", identity.instanceId());
         assertTrue(store.list("").isEmpty());

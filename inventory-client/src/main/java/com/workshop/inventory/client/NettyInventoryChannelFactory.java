@@ -1,8 +1,8 @@
 package com.workshop.inventory.client;
 
-import com.workshop.grpc.common.transport.GrpcTlsContexts;
+import com.workshop.transport.client.NettyGrpcChannelFactory;
+import com.workshop.transport.security.GrpcTlsContexts;
 import io.grpc.ManagedChannel;
-import io.grpc.netty.shaded.io.grpc.netty.NettyChannelBuilder;
 import java.util.Objects;
 import org.springframework.stereotype.Component;
 
@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 public final class NettyInventoryChannelFactory implements InventoryChannelFactory {
 
     private final String balancingPolicy;
-    private final GrpcTlsContexts tlsContexts;
+    private final NettyGrpcChannelFactory channelFactory;
 
     /**
      * Captures the workshop balancing policy used by every client channel.
@@ -21,7 +21,7 @@ public final class NettyInventoryChannelFactory implements InventoryChannelFacto
     public NettyInventoryChannelFactory(final GrpcTlsContexts tlsContexts) {
         super();
         this.balancingPolicy = "workshop_shard_lb";
-        this.tlsContexts = Objects.requireNonNull(tlsContexts, "tlsContexts must not be null");
+        this.channelFactory = new NettyGrpcChannelFactory(Objects.requireNonNull(tlsContexts, "tlsContexts must not be null"));
     }
 
     /**
@@ -33,8 +33,6 @@ public final class NettyInventoryChannelFactory implements InventoryChannelFacto
     @Override
     public ManagedChannel open(final String target) {
         Objects.requireNonNull(target, "target must not be null");
-        return tlsContexts.configureClient(NettyChannelBuilder.forTarget(target))
-                .defaultLoadBalancingPolicy(balancingPolicy)
-                .build();
+        return channelFactory.openTarget(target, balancingPolicy);
     }
 }

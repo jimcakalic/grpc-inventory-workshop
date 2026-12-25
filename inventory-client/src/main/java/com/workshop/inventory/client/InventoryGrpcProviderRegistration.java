@@ -2,7 +2,7 @@ package com.workshop.inventory.client;
 
 import com.workshop.grpc.common.discovery.RegistryNameResolverProvider;
 import com.workshop.grpc.common.routing.ShardAwareLoadBalancerProvider;
-import com.workshop.grpc.common.retry.JitteredExponentialBackoff;
+import com.workshop.transport.retry.JitteredExponentialBackoff;
 import io.grpc.LoadBalancerRegistry;
 import io.grpc.ManagedChannel;
 import io.grpc.NameResolverRegistry;

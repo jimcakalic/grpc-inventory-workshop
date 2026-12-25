@@ -1,6 +1,6 @@
 package com.workshop.grpc.registry;
 
-import com.workshop.grpc.common.transport.GrpcServerTlsSettings;
+import com.workshop.transport.security.GrpcServerTlsSettings;
 import java.util.Objects;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 

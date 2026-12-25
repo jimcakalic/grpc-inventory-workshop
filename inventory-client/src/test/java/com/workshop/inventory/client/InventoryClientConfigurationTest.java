@@ -4,7 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.workshop.grpc.common.transport.GrpcTlsContexts;
+import com.workshop.transport.security.GrpcTlsContexts;
+import com.workshop.transport.client.NettyGrpcChannelFactory;
 import io.grpc.ManagedChannel;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
@@ -17,7 +18,8 @@ class InventoryClientConfigurationTest {
     void createsManagedRegistryChannelAndVirtualScheduler() {
         final InventoryClientConfiguration configuration = new InventoryClientConfiguration();
         final SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
-        final ManagedChannel channel = configuration.registryChannel("localhost", 9090, new GrpcTlsContexts());
+        final ManagedChannel channel = configuration.registryChannel(
+                "localhost", 9090, new NettyGrpcChannelFactory(new GrpcTlsContexts()));
         final GrpcTlsContexts plaintextContexts = configuration.plaintextGrpcTlsContexts();
         final ScheduledExecutorService scheduler = configuration.inventoryClientScheduler();
         final InventoryClientSettings settings = configuration.inventoryClientSettings(

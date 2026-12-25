@@ -1,6 +1,6 @@
 package com.workshop.inventory.client;
 
-import com.workshop.grpc.common.retry.JitteredExponentialBackoff;
+import com.workshop.transport.retry.JitteredExponentialBackoff;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;

@@ -1,6 +1,7 @@
 package com.workshop.grpc.common.routing;
 
 import com.workshop.grpc.common.discovery.EndpointAttributes;
+import com.workshop.transport.routing.EndpointSubchannel;
 import io.grpc.Attributes;
 import io.grpc.ConnectivityState;
 import io.grpc.EquivalentAddressGroup;

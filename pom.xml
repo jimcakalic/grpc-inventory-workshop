@@ -21,6 +21,7 @@
 
     <modules>
         <module>proto</module>
+        <module>grpc-transport</module>
         <module>common-grpc</module>
         <module>registry</module>
         <module>inventory-server</module>
@@ -105,6 +106,11 @@
             <dependency>
                 <groupId>com.workshop.grpc</groupId>
                 <artifactId>proto</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.workshop.grpc</groupId>
+                <artifactId>grpc-transport</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

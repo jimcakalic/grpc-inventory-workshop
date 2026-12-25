@@ -1,15 +1,9 @@
 package com.workshop.inventory.server.grpc;
 
 import com.workshop.inventory.server.domain.InventoryMutationAdmission;
-import com.workshop.grpc.common.transport.GrpcTlsContexts;
-
-import io.grpc.Server;
-import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder;
-import io.grpc.netty.shaded.io.netty.channel.ChannelOption;
-import java.io.IOException;
+import com.workshop.transport.security.GrpcTlsContexts;
+import com.workshop.transport.server.GrpcServerLifecycle;
 import java.util.Objects;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,15 +21,11 @@ public final class InventoryGrpcServerLifecycle implements SmartLifecycle {
 
     private static final Logger LOG = LoggerFactory.getLogger(InventoryGrpcServerLifecycle.class);
 
-    private final InventoryGrpcService service;
     private final int port;
     private final boolean tcpNoDelay;
-    private final long waitMillis;
     private final InventoryMutationAdmission mutationAdmission;
-    private final GrpcTlsContexts tlsContexts;
+    private final GrpcServerLifecycle transport;
     private final AtomicBoolean running;
-    private Server server;
-    private ExecutorService virtualExecutor;
 
     /**
      * Creates a server lifecycle configured for one inventory shard.
@@ -89,9 +79,9 @@ public final class InventoryGrpcServerLifecycle implements SmartLifecycle {
             @Value("${grpc.server.shutdown-wait-ms:5000}") final long waitMillis,
             final InventoryMutationAdmission mutationAdmission,
             final GrpcTlsContexts tlsContexts) {
-        this.service = Objects.requireNonNull(service, "service must not be null");
+        final InventoryGrpcService inventoryService = Objects.requireNonNull(service, "service must not be null");
         this.mutationAdmission = Objects.requireNonNull(mutationAdmission, "mutationAdmission must not be null");
-        this.tlsContexts = Objects.requireNonNull(tlsContexts, "tlsContexts must not be null");
+        final GrpcTlsContexts tls = Objects.requireNonNull(tlsContexts, "tlsContexts must not be null");
         if (port <= 0 || port > 65_535) {
             throw new IllegalArgumentException("port must be between 1 and 65535");
         }
@@ -100,8 +90,8 @@ public final class InventoryGrpcServerLifecycle implements SmartLifecycle {
         }
         this.port = port;
         this.tcpNoDelay = tcpNoDelay;
-        this.waitMillis = waitMillis;
         this.running = new AtomicBoolean();
+        this.transport = new GrpcServerLifecycle(inventoryService, "Inventory", port, tcpNoDelay, waitMillis, 0, tls);
     }
 
     /**
@@ -110,18 +100,11 @@ public final class InventoryGrpcServerLifecycle implements SmartLifecycle {
     @Override
     public void start() {
         if (running.compareAndSet(false, true)) {
-            virtualExecutor = Executors.newVirtualThreadPerTaskExecutor();
             try {
-                server = tlsContexts.configureServer(NettyServerBuilder.forPort(port))
-                        .withChildOption(ChannelOption.TCP_NODELAY, tcpNoDelay)
-                        .executor(virtualExecutor)
-                        .addService(service)
-                        .build()
-                        .start();
+                transport.start();
                 LOG.info("Inventory gRPC server started on port {} (TCP_NODELAY={})", port, tcpNoDelay);
-            } catch (IOException | IllegalStateException | IllegalArgumentException exception) {
+            } catch (IllegalStateException | IllegalArgumentException exception) {
                 running.set(false);
-                virtualExecutor.shutdownNow();
                 throw new IllegalStateException("Unable to start inventory gRPC server on port " + port, exception);
             }
         }
@@ -132,11 +115,9 @@ public final class InventoryGrpcServerLifecycle implements SmartLifecycle {
      */
     @Override
     public void stop() {
-        if (running.compareAndSet(true, false)) {
+        if (running.getAndSet(false)) {
             mutationAdmission.beginDrain();
-            if (stopServer()) {
-                Thread.currentThread().interrupt();
-            }
+            transport.stop();
             LOG.info("Inventory gRPC server stopped");
         }
     }
@@ -182,7 +163,4 @@ public final class InventoryGrpcServerLifecycle implements SmartLifecycle {
         return 0;
     }
 
-    private boolean stopServer() {
-        return new InventoryGrpcServerShutdown(server, virtualExecutor, waitMillis).stop();
-    }
 }

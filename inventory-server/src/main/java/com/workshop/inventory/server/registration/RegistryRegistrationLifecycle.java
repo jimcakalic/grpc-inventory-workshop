@@ -3,7 +3,7 @@ package com.workshop.inventory.server.registration;
 import com.workshop.grpc.registry.proto.RegistrationAck;
 import com.workshop.grpc.registry.proto.RegistrationRequest;
 import com.workshop.grpc.registry.proto.RegistryServiceGrpc;
-import com.workshop.grpc.common.retry.JitteredExponentialBackoff;
+import com.workshop.transport.retry.JitteredExponentialBackoff;
 import com.workshop.inventory.server.domain.InventoryMutationAdmission;
 import com.workshop.inventory.server.domain.InventoryStore;
 import io.grpc.ManagedChannel;

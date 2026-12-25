@@ -53,14 +53,20 @@ class InventoryShardDrainTest {
     }
 
     @Test
-    void stillCompletesDrainWhenThePersistenceBoundaryReportsAnError() {
+    void logsAndContainsPersistenceFailureWhileClosingMutationAdmission() {
         final InventoryMutationAdmission admission = new InventoryMutationAdmission();
         final InventoryStore store = mock(InventoryStore.class);
         doThrow(new IllegalStateException("disk unavailable")).when(store).flush();
 
-        new InventoryShardDrain(admission, store, identity(), 500L).prepareForDeregistration();
+        try (DrainErrorLogCapture logs = new DrainErrorLogCapture()) {
+            new InventoryShardDrain(admission, store, identity(), 500L).prepareForDeregistration();
 
-        assertThrows(InventoryShardDrainingException.class, () -> admission.execute(() -> "rejected"));
+            verify(store).flush();
+            assertThrows(InventoryShardDrainingException.class, () -> admission.execute(() -> "rejected"));
+            assertTrue(logs.recordsFailure(
+                    "Unable to flush inventory state for shard 'inventory-drain-test' during shutdown",
+                    "java.lang.IllegalStateException: disk unavailable"));
+        }
     }
 
     @Test
