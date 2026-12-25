@@ -27,15 +27,18 @@ Visual diagrams (both SVG and PNG) are located in `docs/diagrams/`:
 * `docs/diagrams/registry-discovery-flow.svg` / `.png` — Heartbeat registration, watch-stream pushes, and eviction on process failure.
 * `docs/diagrams/bidi-stream-multiplexing.svg` / `.png` — How concurrent requests share one persistent HTTP/2 bidirectional stream.
 
-The project is split into five Maven modules so that **wire contracts**, **shared transport plumbing**, **discovery**, **stateful shards**, and **edge gateway logic** never leak into each other:
+The project is split into six Maven modules so that **wire contracts**, **reusable transport**, **discovery**, **stateful shards**, and **edge gateway logic** never leak into each other:
 
 | Module | Role | Key Distributed Concept |
 | :--- | :--- | :--- |
 | `proto` | Protobuf v3 schemas (`registry.proto`, `inventory.proto`) | Contract-first schema evolution |
+| `grpc-transport` | Generic Netty channels, correlated-frame multiplexing, retry policy, server lifecycle/draining, and TLS contexts | Reusable transport mechanics with no inventory or registry domain dependency |
 | `common-grpc` | `RegistryNameResolver`, `EndpointAddressTranslator`, `ShardAwareLoadBalancer`, `RoutingHeaders` | Custom client-side service discovery & shard routing |
 | `registry` | `EndpointCatalog`, `GrpcRegistryService`, lifecycle server | Lease/heartbeat-based membership tracking |
 | `inventory-server` | `InventoryGrpcService`, product/stock mutators, registry and Netty lifecycles | Atomic product commands, idempotency, and observable server streams |
 | `inventory-client` | `InventoryClientTransportLifecycle`, per-shard sessions, snapshot feed, dashboard | Shard-pinned multiplexing and live SSE presentation |
+
+`grpc-transport` depends only on gRPC, Micrometer, and Spring lifecycle APIs. Inventory owns the protobuf `CorrelatedFrame` adapter; the registry resolver and shard-aware routing remain in `common-grpc`, which consumes the reusable retry collaborator without making transport depend on discovery.
 
 ---
 

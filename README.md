@@ -15,10 +15,11 @@ Presentation-ready **SVG** and **PNG** diagrams are located in `docs/diagrams/`:
 | Module | Responsibility |
 | :--- | :--- |
 | `proto` | Protobuf v3 contracts (`registry.proto`, `inventory.proto`) and generated Java stubs |
-| `common-grpc` | `RegistryNameResolver`, `EndpointAddressTranslator`, `ShardAwareLoadBalancer`, per-SKU routing metadata, and validated TLS transport contexts |
+| `grpc-transport` | Domain-independent Netty client channels, correlated-frame multiplexing, retry backoff, server lifecycle/drain coordination, and TLS 1.3/mTLS material/context handling |
+| `common-grpc` | Registry-backed `NameResolver`, `EndpointAddressTranslator`, `ShardAwareLoadBalancer`, and per-SKU routing metadata |
 | `registry` | Lightweight gRPC discovery service tracking active server pods via heartbeat streams |
 | `inventory-server` | Explicit Netty server, registry heartbeat lifecycle, atomic inventory commands, Micrometer metrics, and Chaos Monkey |
-| `inventory-client` | One shard-pinned bidi session per shard, `StreamFrameMultiplexer`, polling feed, and htmx + SSE dashboard |
+| `inventory-client` | Inventory protobuf frame adapter, one shard-pinned bidi session per shard, polling feed, and htmx + SSE dashboard |
 
 ## Quick Start (IntelliJ / Local Maven)
 

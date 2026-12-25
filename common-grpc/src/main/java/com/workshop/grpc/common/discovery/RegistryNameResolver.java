@@ -1,6 +1,6 @@
 package com.workshop.grpc.common.discovery;
 
-import com.workshop.grpc.common.retry.JitteredExponentialBackoff;
+import com.workshop.transport.client.JitteredExponentialBackoff;
 
 import com.workshop.grpc.registry.proto.EndpointSnapshot;
 import com.workshop.grpc.registry.proto.RegistryServiceGrpc;

@@ -1,6 +1,7 @@
 package com.workshop.inventory.client.multiplex;
 
 import com.workshop.grpc.inventory.proto.StreamFrame;
+import com.workshop.transport.client.CorrelatedMessage;
 import java.util.Objects;
 
 /**
@@ -8,7 +9,7 @@ import java.util.Objects;
  *
  * @param frame protobuf request or response frame carrying its correlation identifier
  */
-public record CorrelatedFrame(StreamFrame frame) {
+public record CorrelatedFrame(StreamFrame frame) implements CorrelatedMessage {
 
     /** Validates frame invariants. */
     public CorrelatedFrame {
@@ -23,6 +24,7 @@ public record CorrelatedFrame(StreamFrame frame) {
      *
      * @return non-blank frame correlation identifier
      */
+    @Override
     public String correlationId() {
         return frame.getCorrelationId();
     }

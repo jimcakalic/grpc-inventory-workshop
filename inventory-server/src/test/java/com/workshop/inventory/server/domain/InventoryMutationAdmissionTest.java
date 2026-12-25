@@ -2,6 +2,7 @@ package com.workshop.inventory.server.domain;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -46,7 +47,9 @@ class InventoryMutationAdmissionTest {
 
         admission.beginDrain();
         assertFalse(admission.awaitDrained(Duration.ZERO));
-        assertThrows(InventoryShardDrainingException.class, () -> admission.execute(() -> "rejected"));
+        final InventoryShardDrainingException rejected = assertThrows(
+                InventoryShardDrainingException.class, () -> admission.execute(() -> "rejected"));
+        assertNotNull(rejected.getCause());
         release.countDown();
         assertTrue(admission.awaitDrained(Duration.ofSeconds(2)));
         mutation.join();

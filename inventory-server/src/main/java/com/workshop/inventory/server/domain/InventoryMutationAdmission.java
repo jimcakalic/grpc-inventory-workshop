@@ -2,9 +2,9 @@ package com.workshop.inventory.server.domain;
 
 import java.time.Duration;
 import java.util.Objects;
-import java.util.concurrent.locks.Condition;
-import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
+import com.workshop.transport.server.RequestAdmission;
+import com.workshop.transport.server.RequestDrainingException;
 
 /**
  * Closes mutation admission atomically and waits for admitted commands to leave their critical work.
@@ -14,14 +14,12 @@ import java.util.function.Supplier;
  */
 public final class InventoryMutationAdmission {
 
-    private final ReentrantLock lock = new ReentrantLock();
-    private final Condition drained = lock.newCondition();
-    private boolean accepting = true;
-    private int activeMutations;
+    private final RequestAdmission requestAdmission;
 
     /** Creates an open admission gate for a newly starting shard. */
     @SuppressWarnings("PMD.UnnecessaryConstructor")
     public InventoryMutationAdmission() {
+        this.requestAdmission = new RequestAdmission();
     }
 
 
@@ -35,30 +33,16 @@ public final class InventoryMutationAdmission {
      */
     public <T> T execute(final Supplier<T> operation) {
         Objects.requireNonNull(operation, "operation must not be null");
-        lock.lock();
         try {
-            if (!accepting) {
-                throw new InventoryShardDrainingException();
-            }
-            activeMutations++;
-        } finally {
-            lock.unlock();
-        }
-        try {
-            return operation.get();
-        } finally {
-            completeMutation();
+            return requestAdmission.execute(operation);
+        } catch (RequestDrainingException exception) {
+            throw new InventoryShardDrainingException(exception);
         }
     }
 
     /** Prevents all subsequent mutation operations from entering. */
     public void beginDrain() {
-        lock.lock();
-        try {
-            accepting = false;
-        } finally {
-            lock.unlock();
-        }
+        requestAdmission.beginDrain();
     }
 
     /**
@@ -69,38 +53,6 @@ public final class InventoryMutationAdmission {
      */
     @SuppressWarnings("PMD.DoNotUseThreads")
     public boolean awaitDrained(final Duration timeout) {
-        Objects.requireNonNull(timeout, "timeout must not be null");
-        if (timeout.isNegative()) {
-            throw new IllegalArgumentException("timeout must not be negative");
-        }
-        long remainingNanos = timeout.toNanos();
-        boolean interrupted = false;
-        lock.lock();
-        try {
-            while (activeMutations > 0 && remainingNanos > 0) {
-                try {
-                    remainingNanos = drained.awaitNanos(remainingNanos);
-                } catch (InterruptedException exception) {
-                    Thread.currentThread().interrupt();
-                    interrupted = true;
-                    remainingNanos = 0;
-                }
-            }
-            return !interrupted && activeMutations == 0;
-        } finally {
-            lock.unlock();
-        }
-    }
-
-    private void completeMutation() {
-        lock.lock();
-        try {
-            activeMutations--;
-            if (activeMutations == 0) {
-                drained.signalAll();
-            }
-        } finally {
-            lock.unlock();
-        }
+        return requestAdmission.awaitDrained(Objects.requireNonNull(timeout, "timeout must not be null"));
     }
 }

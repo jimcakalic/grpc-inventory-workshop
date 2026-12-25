@@ -1,8 +1,8 @@
 package com.workshop.inventory.client;
 
-import com.workshop.grpc.common.transport.GrpcTlsContexts;
+import com.workshop.transport.client.NettyGrpcChannelFactory;
+import com.workshop.transport.security.GrpcTlsContexts;
 import io.grpc.ManagedChannel;
-import io.grpc.netty.shaded.io.grpc.netty.NettyChannelBuilder;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
@@ -32,15 +32,26 @@ public class InventoryClientConfiguration {
      *
      * @param host registry host
      * @param port registry gRPC port
-     * @param tlsContexts profile-selected transport security
+     * @param channelFactory profile-selected transport channel builder
      * @return managed registry channel
      */
     @Bean(destroyMethod = "shutdown")
     public ManagedChannel registryChannel(
             @Value("${grpc.registry.host:localhost}") final String host,
             @Value("${grpc.registry.port:9090}") final int port,
-            final GrpcTlsContexts tlsContexts) {
-        return tlsContexts.configureClient(NettyChannelBuilder.forAddress(host, port)).build();
+            final NettyGrpcChannelFactory channelFactory) {
+        return channelFactory.openAddress(host, port);
+    }
+
+    /**
+     * Creates the shared explicit Netty channel builder for profile-selected TLS.
+     *
+     * @param tlsContexts profile-selected TLS settings
+     * @return reusable channel factory
+     */
+    @Bean
+    public NettyGrpcChannelFactory nettyGrpcChannelFactory(final GrpcTlsContexts tlsContexts) {
+        return new NettyGrpcChannelFactory(tlsContexts);
     }
 
     /**

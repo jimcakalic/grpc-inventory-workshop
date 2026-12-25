@@ -1,8 +1,6 @@
 package com.workshop.grpc.common.transport;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Objects;
 
 /**
  * Immutable certificate material and peer-authentication policy for one gRPC server.
@@ -19,16 +17,11 @@ public record GrpcServerTlsSettings(
      * Validates all material paths before a server lifecycle can bind a transport port.
      */
     public GrpcServerTlsSettings {
-        certificateChain = requireReadableFile(certificateChain, "certificateChain");
-        privateKey = requireReadableFile(privateKey, "privateKey");
-        trustCertificate = requireReadableFile(trustCertificate, "trustCertificate");
-    }
-
-    private static Path requireReadableFile(final Path path, final String name) {
-        Objects.requireNonNull(path, name + " must not be null");
-        if (!Files.isRegularFile(path) || !Files.isReadable(path)) {
-            throw new IllegalArgumentException(name + " must be a readable regular file");
-        }
-        return path.toAbsolutePath().normalize();
+        final com.workshop.transport.security.GrpcServerTlsSettings validated =
+                new com.workshop.transport.security.GrpcServerTlsSettings(
+                        certificateChain, privateKey, trustCertificate, mutualTls);
+        certificateChain = validated.certificateChain();
+        privateKey = validated.privateKey();
+        trustCertificate = validated.trustCertificate();
     }
 }

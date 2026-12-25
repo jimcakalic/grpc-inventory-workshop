@@ -1,7 +1,7 @@
 package com.workshop.inventory.server.config;
 
-import com.workshop.grpc.common.transport.GrpcClientTlsSettings;
-import com.workshop.grpc.common.transport.GrpcServerTlsSettings;
+import com.workshop.transport.security.GrpcClientTlsSettings;
+import com.workshop.transport.security.GrpcServerTlsSettings;
 import java.nio.file.Path;
 import java.util.Objects;
 import java.util.Optional;

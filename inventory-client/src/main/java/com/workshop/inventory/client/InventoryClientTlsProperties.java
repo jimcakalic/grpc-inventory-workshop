@@ -1,6 +1,6 @@
 package com.workshop.inventory.client;
 
-import com.workshop.grpc.common.transport.GrpcClientTlsSettings;
+import com.workshop.transport.security.GrpcClientTlsSettings;
 import java.nio.file.Path;
 import java.util.Objects;
 import java.util.Optional;

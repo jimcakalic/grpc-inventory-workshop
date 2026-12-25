@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.workshop.grpc.common.transport.GrpcTlsContexts;
+import com.workshop.transport.security.GrpcTlsContexts;
 import java.nio.file.Path;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

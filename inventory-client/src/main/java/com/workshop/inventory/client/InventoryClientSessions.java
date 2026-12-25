@@ -2,7 +2,7 @@ package com.workshop.inventory.client;
 
 import com.workshop.grpc.inventory.proto.StreamFrame;
 import com.workshop.inventory.client.multiplex.CorrelatedFrame;
-import com.workshop.inventory.client.multiplex.StreamFrameMultiplexer;
+import com.workshop.transport.client.StreamFrameMultiplexer;
 import io.micrometer.core.instrument.Counter;
 import java.time.Clock;
 import java.time.Duration;
@@ -25,7 +25,7 @@ public final class InventoryClientSessions {
     private final ConcurrentMap<Integer, InventoryClientShardSession> sessions;
     private final AtomicBoolean running;
     private final AtomicBoolean started;
-    private final StreamFrameMultiplexer multiplexer;
+    private final StreamFrameMultiplexer<CorrelatedFrame> multiplexer;
 
     /**
      * Creates the session group with its per-shard factory and topology settings.
@@ -44,7 +44,7 @@ public final class InventoryClientSessions {
         this.sessions = new ConcurrentHashMap<>();
         this.running = new AtomicBoolean();
         this.started = new AtomicBoolean();
-        this.multiplexer = new StreamFrameMultiplexer(
+        this.multiplexer = new StreamFrameMultiplexer<>(
                 this::writeFrame,
                 settings.maxInFlight(),
                 scheduler,

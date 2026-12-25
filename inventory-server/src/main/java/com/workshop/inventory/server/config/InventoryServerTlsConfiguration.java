@@ -1,7 +1,7 @@
 package com.workshop.inventory.server.config;
 
-import com.workshop.grpc.common.transport.GrpcTlsContextFactory;
-import com.workshop.grpc.common.transport.GrpcTlsContexts;
+import com.workshop.transport.security.GrpcTlsContextFactory;
+import com.workshop.transport.security.GrpcTlsContexts;
 import java.util.Optional;
 import javax.net.ssl.SSLException;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;

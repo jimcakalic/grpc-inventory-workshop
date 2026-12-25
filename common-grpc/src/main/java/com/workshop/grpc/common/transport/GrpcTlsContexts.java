@@ -36,8 +36,7 @@ public record GrpcTlsContexts(Optional<SslContext> serverSslContext, Optional<Ss
      * @return the configured builder
      */
     public NettyServerBuilder configureServer(final NettyServerBuilder builder) {
-        Objects.requireNonNull(builder, "builder must not be null");
-        return serverSslContext.map(builder::sslContext).orElse(builder);
+        return delegate().configureServer(builder);
     }
 
     /**
@@ -47,7 +46,10 @@ public record GrpcTlsContexts(Optional<SslContext> serverSslContext, Optional<Ss
      * @return the configured builder
      */
     public NettyChannelBuilder configureClient(final NettyChannelBuilder builder) {
-        Objects.requireNonNull(builder, "builder must not be null");
-        return clientSslContext.map(builder::sslContext).orElseGet(builder::usePlaintext);
+        return delegate().configureClient(builder);
+    }
+
+    private com.workshop.transport.security.GrpcTlsContexts delegate() {
+        return new com.workshop.transport.security.GrpcTlsContexts(serverSslContext, clientSslContext);
     }
 }

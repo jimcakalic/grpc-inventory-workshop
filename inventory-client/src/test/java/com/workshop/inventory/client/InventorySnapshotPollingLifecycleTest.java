@@ -10,7 +10,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.doAnswer;
 
-import com.workshop.grpc.common.transport.GrpcTlsContexts;
+import com.workshop.transport.security.GrpcTlsContexts;
 import static org.mockito.Mockito.doThrow;
 
 import io.grpc.ManagedChannel;

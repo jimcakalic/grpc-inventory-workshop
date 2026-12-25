@@ -9,7 +9,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.workshop.grpc.common.transport.GrpcTlsContexts;
+import com.workshop.transport.security.GrpcTlsContexts;
 
 import com.workshop.grpc.inventory.proto.AllocateRequest;
 import com.workshop.grpc.inventory.proto.AllocateResponse;

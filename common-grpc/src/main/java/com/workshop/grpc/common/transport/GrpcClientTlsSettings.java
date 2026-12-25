@@ -1,8 +1,6 @@
 package com.workshop.grpc.common.transport;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -23,24 +21,11 @@ public record GrpcClientTlsSettings(
      * Validates trust material and enforces a complete client identity when mutual TLS is enabled.
      */
     public GrpcClientTlsSettings {
-        trustCertificate = requireReadableFile(trustCertificate, "trustCertificate");
-        Objects.requireNonNull(certificateChain, "certificateChain must not be null");
-        Objects.requireNonNull(privateKey, "privateKey must not be null");
-        if (certificateChain.isPresent() != privateKey.isPresent()) {
-            throw new IllegalArgumentException("client certificate and private key must be configured together");
-        }
-        if (mutualTls && certificateChain.isEmpty()) {
-            throw new IllegalArgumentException("mutual TLS requires a client certificate and private key");
-        }
-        certificateChain = certificateChain.map(path -> requireReadableFile(path, "certificateChain"));
-        privateKey = privateKey.map(path -> requireReadableFile(path, "privateKey"));
-    }
-
-    private static Path requireReadableFile(final Path path, final String name) {
-        Objects.requireNonNull(path, name + " must not be null");
-        if (!Files.isRegularFile(path) || !Files.isReadable(path)) {
-            throw new IllegalArgumentException(name + " must be a readable regular file");
-        }
-        return path.toAbsolutePath().normalize();
+        final com.workshop.transport.security.GrpcClientTlsSettings validated =
+                new com.workshop.transport.security.GrpcClientTlsSettings(
+                        trustCertificate, certificateChain, privateKey, mutualTls);
+        trustCertificate = validated.trustCertificate();
+        certificateChain = validated.certificateChain();
+        privateKey = validated.privateKey();
     }
 }

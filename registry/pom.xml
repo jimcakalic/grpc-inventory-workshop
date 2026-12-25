@@ -17,6 +17,10 @@
     <dependencies>
         <dependency>
             <groupId>com.workshop.grpc</groupId>
+            <artifactId>grpc-transport</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.workshop.grpc</groupId>
             <artifactId>common-grpc</artifactId>
         </dependency>
         <dependency>

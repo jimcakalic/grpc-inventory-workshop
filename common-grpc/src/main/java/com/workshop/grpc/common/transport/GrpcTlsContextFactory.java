@@ -1,10 +1,6 @@
 package com.workshop.grpc.common.transport;
 
-import io.grpc.netty.shaded.io.grpc.netty.GrpcSslContexts;
-import io.grpc.netty.shaded.io.netty.handler.ssl.ClientAuth;
 import io.grpc.netty.shaded.io.netty.handler.ssl.SslContext;
-import io.grpc.netty.shaded.io.netty.handler.ssl.SslContextBuilder;
-import java.io.IOException;
 import java.util.Objects;
 import javax.net.ssl.SSLException;
 
@@ -15,12 +11,15 @@ import javax.net.ssl.SSLException;
  */
 public final class GrpcTlsContextFactory {
 
+    private final com.workshop.transport.security.GrpcTlsContextFactory delegate;
+
     /**
      * Creates the stateless TLS context builder.
      */
     @SuppressWarnings("PMD.UnnecessaryConstructor")
     public GrpcTlsContextFactory() {
         super();
+        this.delegate = new com.workshop.transport.security.GrpcTlsContextFactory();
     }
 
     /**
@@ -32,16 +31,8 @@ public final class GrpcTlsContextFactory {
      */
     public SslContext serverContext(final GrpcServerTlsSettings settings) throws SSLException {
         Objects.requireNonNull(settings, "settings must not be null");
-        try {
-            final SslContextBuilder builder = GrpcSslContexts.forServer(
-                            settings.certificateChain().toFile(), settings.privateKey().toFile())
-                    .protocols("TLSv1.3")
-                    .trustManager(settings.trustCertificate().toFile())
-                    .clientAuth(settings.mutualTls() ? ClientAuth.REQUIRE : ClientAuth.NONE);
-            return build(builder);
-        } catch (IllegalArgumentException exception) {
-            throw new SSLException("Unable to load gRPC server TLS material", exception);
-        }
+        return delegate.serverContext(new com.workshop.transport.security.GrpcServerTlsSettings(
+                settings.certificateChain(), settings.privateKey(), settings.trustCertificate(), settings.mutualTls()));
     }
 
     /**
@@ -53,26 +44,7 @@ public final class GrpcTlsContextFactory {
      */
     public SslContext clientContext(final GrpcClientTlsSettings settings) throws SSLException {
         Objects.requireNonNull(settings, "settings must not be null");
-        try {
-            final SslContextBuilder builder = GrpcSslContexts.forClient()
-                    .protocols("TLSv1.3")
-                    .trustManager(settings.trustCertificate().toFile());
-            if (settings.certificateChain().isPresent()) {
-                builder.keyManager(
-                        settings.certificateChain().orElseThrow().toFile(),
-                        settings.privateKey().orElseThrow().toFile());
-            }
-            return build(builder);
-        } catch (IllegalArgumentException exception) {
-            throw new SSLException("Unable to load gRPC client TLS material", exception);
-        }
-    }
-
-    private static SslContext build(final SslContextBuilder builder) throws SSLException {
-        try {
-            return builder.build();
-        } catch (IOException | IllegalArgumentException exception) {
-            throw new SSLException("Unable to load gRPC TLS material", exception);
-        }
+        return delegate.clientContext(new com.workshop.transport.security.GrpcClientTlsSettings(
+                settings.trustCertificate(), settings.certificateChain(), settings.privateKey(), settings.mutualTls()));
     }
 }
