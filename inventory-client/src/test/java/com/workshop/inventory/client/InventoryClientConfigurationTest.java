@@ -6,6 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.workshop.transport.security.GrpcTlsContexts;
 import com.workshop.transport.client.NettyGrpcChannelFactory;
+import com.workshop.transport.telemetry.GrpcClientTelemetryInterceptor;
+import com.workshop.transport.telemetry.GrpcTransportMetrics;
+import com.workshop.transport.telemetry.TelemetryContextFactory;
 import io.grpc.ManagedChannel;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
@@ -18,8 +21,13 @@ class InventoryClientConfigurationTest {
     void createsManagedRegistryChannelAndVirtualScheduler() {
         final InventoryClientConfiguration configuration = new InventoryClientConfiguration();
         final SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
+        final GrpcTransportMetrics transportMetrics = new GrpcTransportMetrics(meterRegistry, 100);
+        final GrpcClientTelemetryInterceptor telemetryInterceptor =
+                new GrpcClientTelemetryInterceptor(new TelemetryContextFactory(), transportMetrics);
+        final NettyGrpcChannelFactory channelFactory =
+                configuration.nettyGrpcChannelFactory(new GrpcTlsContexts(), telemetryInterceptor);
         final ManagedChannel channel = configuration.registryChannel(
-                "localhost", 9090, new NettyGrpcChannelFactory(new GrpcTlsContexts()));
+                "localhost", 9090, channelFactory);
         final GrpcTlsContexts plaintextContexts = configuration.plaintextGrpcTlsContexts();
         final ScheduledExecutorService scheduler = configuration.inventoryClientScheduler();
         final InventoryClientSettings settings = configuration.inventoryClientSettings(
@@ -32,7 +40,7 @@ class InventoryClientConfigurationTest {
         assertNotNull(scheduler);
         assertNotNull(settings);
         assertNotNull(configuration.inventoryClientClock());
-        assertNotNull(configuration.inventoryClientFrameTimeoutCounter(meterRegistry));
+        assertNotNull(transportMetrics);
         assertNotNull(backoffFactory.create());
         channel.shutdownNow();
         scheduler.shutdownNow();

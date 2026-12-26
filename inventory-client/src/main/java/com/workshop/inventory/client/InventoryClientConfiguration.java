@@ -2,22 +2,25 @@ package com.workshop.inventory.client;
 
 import com.workshop.transport.client.NettyGrpcChannelFactory;
 import com.workshop.transport.security.GrpcTlsContexts;
+import com.workshop.transport.telemetry.GrpcClientTelemetryInterceptor;
+import com.workshop.transport.telemetry.GrpcTransportTelemetryConfiguration;
 import io.grpc.ManagedChannel;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Profile;
 
 /**
  * Creates explicitly owned registry transport and virtual-thread scheduling resources for the client.
  */
 @Configuration(proxyBeanMethods = false)
+@Import(GrpcTransportTelemetryConfiguration.class)
 public class InventoryClientConfiguration {
 
     /**
@@ -50,8 +53,9 @@ public class InventoryClientConfiguration {
      * @return reusable channel factory
      */
     @Bean
-    public NettyGrpcChannelFactory nettyGrpcChannelFactory(final GrpcTlsContexts tlsContexts) {
-        return new NettyGrpcChannelFactory(tlsContexts);
+    public NettyGrpcChannelFactory nettyGrpcChannelFactory(
+            final GrpcTlsContexts tlsContexts, final GrpcClientTelemetryInterceptor telemetry) {
+        return new NettyGrpcChannelFactory(tlsContexts, List.of(telemetry));
     }
 
     /**
@@ -87,16 +91,6 @@ public class InventoryClientConfiguration {
         return Clock.systemUTC();
     }
 
-    /**
-     * Records correlated frame deadline expirations in the client Prometheus registry.
-     *
-     * @param meterRegistry configured Micrometer registry
-     * @return client frame timeout counter
-     */
-    @Bean
-    public Counter inventoryClientFrameTimeoutCounter(final MeterRegistry meterRegistry) {
-        return meterRegistry.counter("grpc.client.frames.timeouts");
-    }
 
     /**
      * Creates validated discovery and shard-routing properties for the client transport.

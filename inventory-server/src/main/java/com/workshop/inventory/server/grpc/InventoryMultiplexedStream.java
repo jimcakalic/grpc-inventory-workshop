@@ -155,14 +155,16 @@ public final class InventoryMultiplexedStream {
         return dispatcher.performMutation(
                 "MultiplexedReserve",
                 () -> dispatcher.reserve(request.getSku(), request.getQuantity(),
-                        request.getIdempotencyKey(), request.getExpectedVersion()));
+                        request.getIdempotencyKey(), request.getExpectedVersion()),
+                false);
     }
 
     private InventoryCommandResult allocate(final AllocateRequest request) {
         return dispatcher.performMutation(
                 "MultiplexedAllocate",
                 () -> dispatcher.allocate(request.getSku(), request.getQuantity(),
-                        request.getIdempotencyKey(), request.getExpectedVersion()));
+                        request.getIdempotencyKey(), request.getExpectedVersion()),
+                false);
     }
 
     @SuppressWarnings("PMD.LawOfDemeter")

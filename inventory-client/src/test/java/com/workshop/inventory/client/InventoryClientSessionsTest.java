@@ -14,7 +14,9 @@ import com.workshop.grpc.inventory.proto.ReserveRequest;
 import com.workshop.grpc.inventory.proto.ReserveResponse;
 import com.workshop.grpc.inventory.proto.StreamFrame;
 import com.workshop.inventory.client.multiplex.CorrelatedFrame;
+import com.workshop.transport.telemetry.GrpcTransportMetrics;
 import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.grpc.ManagedChannel;
 import io.grpc.Server;
 import io.grpc.Status;
@@ -174,6 +176,35 @@ class InventoryClientSessionsTest {
                 () -> new InventoryClientSessions(factory, settings, mockScheduler, null, mock(Counter.class)));
         assertThrows(NullPointerException.class,
                 () -> new InventoryClientSessions(factory, settings, mockScheduler, Clock.systemUTC(), null));
+    }
+
+    @Test
+    void selectsSharedTransportMetricsAndRejectsAmbiguousMetricRecorders() {
+        final InventoryClientSettings settings = new InventoryClientSettings("inventory", "inventory-", 1, 10L);
+        final ScheduledExecutorService testScheduler = Executors.newSingleThreadScheduledExecutor(
+                Thread.ofVirtual().name("inventory-client-metrics-test-", 0).factory());
+        final SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
+        try {
+            final GrpcTransportMetrics transportMetrics = new GrpcTransportMetrics(meterRegistry, 100);
+            final InventoryClientShardSessionFactory factory = new InventoryClientShardSessionFactory(
+                    mock(ManagedChannel.class), testScheduler, settings, backoffFactory(settings));
+
+            assertThrows(IllegalArgumentException.class,
+                    () -> new InventoryClientSessions(null, null, null, null, null, null));
+            assertThrows(IllegalArgumentException.class,
+                    () -> new InventoryClientSessions(
+                            null, null, null, null, mock(Counter.class), transportMetrics));
+
+            final InventoryClientSessions sharedMetricsSessions = new InventoryClientSessions(
+                    factory, settings, testScheduler, Clock.systemUTC(), null, transportMetrics);
+            assertThrows(IllegalStateException.class,
+                    () -> sharedMetricsSessions.writeFrame(reserve("missing-session", "SKU-A")));
+            assertThrows(ExecutionException.class,
+                    () -> sharedMetricsSessions.send(reserve("before-start", "SKU-A")).get());
+        } finally {
+            testScheduler.shutdownNow();
+            meterRegistry.close();
+        }
     }
 
     private ReconnectBackoffFactory backoffFactory(final InventoryClientSettings settings) {

@@ -22,7 +22,8 @@ class InventoryMultiplexedStreamTest {
 
     @Test
     void validatesCorrelatedReserveAllocateAndTerminalFramePaths() {
-        final InventoryMultiplexedStream stream = multiplexedStream();
+        final SimpleMeterRegistry registry = new SimpleMeterRegistry();
+        final InventoryMultiplexedStream stream = multiplexedStream(registry);
         final List<StreamFrame> responses = new ArrayList<>();
         final StreamObserver<StreamFrame> requests = stream.open(observer(responses));
         requests.onNext(reserve("reserve", "SKU-MUX", "SKU-MUX", 2, 1L, 0L));
@@ -54,6 +55,32 @@ class InventoryMultiplexedStreamTest {
         interrupted.onError(Status.UNAVAILABLE.asRuntimeException());
         interrupted.onCompleted();
         assertEquals(0, interruptedResponses.size());
+        registry.close();
+    }
+
+    @Test
+    void countsOneAbortedFailureForTheMultiplexedFrameInsteadOfItsNestedCommand() {
+        final SimpleMeterRegistry registry = new SimpleMeterRegistry();
+        final InventoryMultiplexedStream stream = multiplexedStream(registry);
+        final List<StreamFrame> responses = new ArrayList<>();
+        stream.open(observer(responses)).onNext(reserve("version-conflict", "SKU-MUX", "SKU-MUX", 1, 99L, 0L));
+
+        assertEquals(Status.Code.ABORTED.value(), responses.getFirst().getErrorDetail().getGrpcStatusCode());
+        assertEquals(1.0, registry.get("workshop.inventory.grpc.failures")
+                .tag("status", "ABORTED")
+                .counter()
+                .count());
+        assertEquals(1.0, registry.get("workshop.inventory.grpc.rpc.duration")
+                .tag("rpc", "MultiplexedReserve")
+                .tag("status", "ABORTED")
+                .timer()
+                .count());
+        assertEquals(1.0, registry.get("workshop.inventory.grpc.rpc.duration")
+                .tag("rpc", "MultiplexedCommand")
+                .tag("status", "ABORTED")
+                .timer()
+                .count());
+        registry.close();
     }
 
     private static StreamFrame reserve(
@@ -109,14 +136,14 @@ class InventoryMultiplexedStreamTest {
         };
     }
 
-    private static InventoryMultiplexedStream multiplexedStream() {
+    private static InventoryMultiplexedStream multiplexedStream(final SimpleMeterRegistry registry) {
         final Clock clock = Clock.systemUTC();
         final InMemoryInventoryStore store =
                 new InMemoryInventoryStore(new IdempotencyTracker(Duration.ofMinutes(1), clock), clock);
         store.createProduct("seed", "SKU-MUX", "Multiplex", 10);
         final ShardIdentity identity = new ShardIdentity("inventory-0", "inventory", 0, 3, "localhost", 9091);
         final InventoryProductMapper productMapper = new InventoryProductMapper(identity);
-        final InventoryRpcMetrics metrics = new InventoryRpcMetrics(new SimpleMeterRegistry(), identity.instanceId());
+        final InventoryRpcMetrics metrics = new InventoryRpcMetrics(registry, identity.instanceId());
         final InventoryMutationDispatcher dispatcher = new InventoryMutationDispatcher(
                 store, productMapper, new InventoryMutationOutcomeMapper(productMapper), metrics);
         return new InventoryMultiplexedStream(dispatcher, metrics, identity);

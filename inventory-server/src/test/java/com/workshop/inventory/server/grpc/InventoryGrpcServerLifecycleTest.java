@@ -5,14 +5,21 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.workshop.grpc.inventory.proto.CreateProductRequest;
 import com.workshop.grpc.inventory.proto.InventoryServiceGrpc;
 import com.workshop.grpc.inventory.proto.OrderCommand;
 import com.workshop.grpc.inventory.proto.OrderEvent;
+import com.workshop.inventory.server.domain.InventoryMutationAdmission;
 import com.workshop.inventory.server.domain.IdempotencyTracker;
 import com.workshop.inventory.server.domain.InMemoryInventoryStore;
 import com.workshop.inventory.server.domain.InventoryStore;
 import com.workshop.inventory.server.observability.InventoryRpcMetrics;
 import com.workshop.inventory.server.registration.ShardIdentity;
+import com.workshop.transport.security.GrpcTlsContexts;
+import com.workshop.transport.telemetry.GrpcTransportMetrics;
+import com.workshop.transport.telemetry.GrpcTransportTelemetryConfiguration;
+import io.grpc.Channel;
+import io.grpc.ClientInterceptors;
 import io.grpc.ManagedChannel;
 import io.grpc.Server;
 import io.grpc.ServerBuilder;
@@ -36,12 +43,14 @@ class InventoryGrpcServerLifecycleTest {
     private final List<InventoryGrpcServerLifecycle> lifecycles = new ArrayList<>();
     private final List<ManagedChannel> channels = new ArrayList<>();
     private final List<Server> servers = new ArrayList<>();
+    private final List<SimpleMeterRegistry> telemetryRegistries = new ArrayList<>();
 
     @AfterEach
     void closesOwnedGrpcResources() {
         lifecycles.forEach(InventoryGrpcServerLifecycle::stop);
         channels.forEach(ManagedChannel::shutdownNow);
         servers.forEach(Server::shutdownNow);
+        telemetryRegistries.forEach(SimpleMeterRegistry::close);
 
         boolean allTerminated = true;
         boolean interrupted = false;
@@ -83,6 +92,46 @@ class InventoryGrpcServerLifecycleTest {
         assertTrue(stopped.get());
         assertFalse(lifecycle.isRunning());
         lifecycle.stop();
+    }
+
+    @Test
+    void recordsTransportMetricsThroughTelemetryWiredServerLifecycle() throws IOException {
+        final int port = availablePort();
+        final SimpleMeterRegistry telemetryRegistry = new SimpleMeterRegistry();
+        telemetryRegistries.add(telemetryRegistry);
+        final GrpcTransportTelemetryConfiguration telemetry = new GrpcTransportTelemetryConfiguration();
+        final GrpcTransportMetrics metrics = telemetry.grpcTransportMetrics(telemetryRegistry);
+        final InventoryGrpcServerLifecycle telemetryLifecycle = new InventoryGrpcServerLifecycle(
+                service(),
+                port,
+                true,
+                500L,
+                new InventoryMutationAdmission(),
+                new GrpcTlsContexts(),
+                telemetry.grpcServerTelemetryInterceptor(telemetry.telemetryContextFactory(), metrics));
+        lifecycles.add(telemetryLifecycle);
+        telemetryLifecycle.start();
+        final ManagedChannel rawChannel = track(
+                NettyChannelBuilder.forAddress("localhost", port).usePlaintext().build());
+        final Channel clientChannel = ClientInterceptors.intercept(
+                rawChannel,
+                telemetry.grpcClientTelemetryInterceptor(telemetry.telemetryContextFactory(), metrics));
+        InventoryServiceGrpc.newBlockingStub(clientChannel).createProduct(CreateProductRequest.newBuilder()
+                .setIdempotencyKey("lifecycle-telemetry")
+                .setSku("SKU-LIFECYCLE")
+                .setName("Lifecycle")
+                .setInitialQuantity(2)
+                .build());
+
+        final String method = InventoryServiceGrpc.getCreateProductMethod().getFullMethodName();
+        assertEquals(1.0, telemetryRegistry.get("grpc.transport.rpc.calls")
+                .tags("side", "client", "method", method)
+                .counter()
+                .count());
+        assertEquals(1.0, telemetryRegistry.get("grpc.transport.rpc.calls")
+                .tags("side", "server", "method", method)
+                .counter()
+                .count());
     }
 
     @Test

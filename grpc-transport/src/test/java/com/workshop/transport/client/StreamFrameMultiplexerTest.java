@@ -11,7 +11,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.workshop.transport.telemetry.GrpcTransportMetrics;
 import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -179,6 +181,35 @@ class StreamFrameMultiplexerTest {
         fixture.clock().advance(Duration.ofSeconds(1));
         fixture.expiration().get().run();
         verify(fixture.counter(), org.mockito.Mockito.never()).increment();
+    }
+
+    @Test
+    void updatesSharedFrameMetricsForResponsesAndDeadlineExpiration() {
+        final SimpleMeterRegistry registry = new SimpleMeterRegistry();
+        final GrpcTransportMetrics metrics = new GrpcTransportMetrics(registry, 100);
+        final ScheduledExecutorService scheduler = mock(ScheduledExecutorService.class);
+        final MutableClock clock = new MutableClock();
+        final AtomicReference<Runnable> expiration = new AtomicReference<>();
+        when(scheduler.schedule(any(Runnable.class), anyLong(), eq(TimeUnit.NANOSECONDS))).thenAnswer(invocation -> {
+            expiration.set(invocation.getArgument(0));
+            return mock(ScheduledFuture.class);
+        });
+        final StreamFrameMultiplexer<Frame> multiplexer =
+                new StreamFrameMultiplexer<>(frame -> { }, 1, scheduler, clock, null, metrics);
+
+        final CompletableFuture<Frame> response = multiplexer.send(new Frame("completed"), Duration.ofSeconds(1));
+        assertEquals(1.0, registry.get("grpc.transport.frames.active").tags("side", "client").gauge().value());
+        assertTrue(multiplexer.completeInbound(new Frame("completed")));
+        assertEquals("completed", response.join().correlationId());
+        assertEquals(0.0, registry.get("grpc.transport.frames.active").tags("side", "client").gauge().value());
+
+        final CompletableFuture<Frame> timedOut = multiplexer.send(new Frame("timed-out"), Duration.ofSeconds(1));
+        clock.advance(Duration.ofSeconds(1));
+        expiration.get().run();
+        assertTrue(timedOut.isCompletedExceptionally());
+        assertEquals(0.0, registry.get("grpc.transport.frames.active").tags("side", "client").gauge().value());
+        assertEquals(1.0, registry.get("grpc.transport.frames.timeouts").tags("side", "client").counter().count());
+        registry.close();
     }
 
     /** Immutable test frame exercising the transport-owned correlation contract. */

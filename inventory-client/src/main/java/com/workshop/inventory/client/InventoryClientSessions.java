@@ -3,6 +3,7 @@ package com.workshop.inventory.client;
 import com.workshop.grpc.inventory.proto.StreamFrame;
 import com.workshop.inventory.client.multiplex.CorrelatedFrame;
 import com.workshop.transport.client.StreamFrameMultiplexer;
+import com.workshop.transport.telemetry.GrpcTransportMetrics;
 import io.micrometer.core.instrument.Counter;
 import java.time.Clock;
 import java.time.Duration;
@@ -39,17 +40,38 @@ public final class InventoryClientSessions {
             final ScheduledExecutorService scheduler,
             final Clock clock,
             final Counter timeoutCounter) {
+        this(sessionFactory, settings, scheduler, clock, Objects.requireNonNull(timeoutCounter, "timeoutCounter must not be null"), null);
+    }
+
+    /**
+     * Creates the session group with shared transport metrics for package-local lifecycle wiring.
+     *
+     * @param sessionFactory shard session factory
+     * @param settings validated client settings
+     * @param scheduler frame deadline scheduler
+     * @param clock frame deadline time source
+     * @param timeoutCounter legacy client timeout counter, null when shared transport metrics are used
+     * @param transportMetrics shared transport metrics, null when the legacy counter is used
+     */
+    @SuppressWarnings("PMD.CommentDefaultAccessModifier")
+    InventoryClientSessions(
+            final InventoryClientShardSessionFactory sessionFactory,
+            final InventoryClientSettings settings,
+            final ScheduledExecutorService scheduler,
+            final Clock clock,
+            final Counter timeoutCounter,
+            final GrpcTransportMetrics transportMetrics) {
+        if ((timeoutCounter == null) == (transportMetrics == null)) {
+            throw new IllegalArgumentException("exactly one frame metrics recorder is required");
+        }
         this.sessionFactory = Objects.requireNonNull(sessionFactory, "sessionFactory must not be null");
         this.settings = Objects.requireNonNull(settings, "settings must not be null");
         this.sessions = new ConcurrentHashMap<>();
         this.running = new AtomicBoolean();
         this.started = new AtomicBoolean();
-        this.multiplexer = new StreamFrameMultiplexer<>(
-                this::writeFrame,
-                settings.maxInFlight(),
-                scheduler,
-                clock,
-                timeoutCounter);
+        this.multiplexer = timeoutCounter != null
+                ? new StreamFrameMultiplexer<>(this::writeFrame, settings.maxInFlight(), scheduler, clock, timeoutCounter)
+                : new StreamFrameMultiplexer<>(this::writeFrame, settings.maxInFlight(), scheduler, clock, null, transportMetrics);
     }
 
     /**
@@ -116,7 +138,13 @@ public final class InventoryClientSessions {
         }
     }
 
-    private void writeFrame(final CorrelatedFrame frame) {
+    /**
+     * Writes one frame through its SKU-specific shard session and rejects missing session state.
+     *
+     * @param frame correlated protobuf request
+     */
+    @SuppressWarnings("PMD.CommentDefaultAccessModifier")
+    void writeFrame(final CorrelatedFrame frame) {
         final int shardId = shardFor(frame);
         Optional.ofNullable(sessions.get(shardId))
                 .orElseThrow(() -> new IllegalStateException("No inventory session exists for shard " + shardId))

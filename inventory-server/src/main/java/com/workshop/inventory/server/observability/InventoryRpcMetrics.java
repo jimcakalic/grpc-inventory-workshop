@@ -71,6 +71,18 @@ public final class InventoryRpcMetrics {
      * @param status final gRPC status
      */
     public void finish(final Measurement measurement, final Status.Code status) {
+        finish(measurement, status, true);
+    }
+
+    /**
+     * Stops a measurement once and optionally assigns failure-rate accounting to an enclosing frame.
+     *
+     * @param measurement token created by {@link #begin(String, boolean)}
+     * @param status final gRPC status
+     * @param countFailure true when this measurement owns ABORTED/UNAVAILABLE counting
+     */
+    public void finish(
+            final Measurement measurement, final Status.Code status, final boolean countFailure) {
         Objects.requireNonNull(measurement, "measurement must not be null");
         Objects.requireNonNull(status, "status must not be null");
         if (measurement.finishOnce()) {
@@ -84,7 +96,7 @@ public final class InventoryRpcMetrics {
                     .description("Inventory gRPC server call latency")
                     .register(registry);
             measurement.timer().stop(timer);
-            if (status == Status.Code.ABORTED || status == Status.Code.UNAVAILABLE) {
+            if (countFailure && (status == Status.Code.ABORTED || status == Status.Code.UNAVAILABLE)) {
                 registry.counter(METRIC_PREFIX + ".failures", POD_TAG, podId, "status", status.name())
                         .increment();
             }

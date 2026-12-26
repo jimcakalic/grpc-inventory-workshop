@@ -2,17 +2,20 @@ package com.workshop.grpc.registry;
 
 import com.workshop.transport.security.GrpcTlsContextFactory;
 import com.workshop.transport.security.GrpcTlsContexts;
+import com.workshop.transport.telemetry.GrpcTransportTelemetryConfiguration;
 import java.util.Optional;
 import javax.net.ssl.SSLException;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import org.springframework.context.annotation.Import;
 
 /**
  * Selects explicit plaintext or TLS gRPC listener configuration from the active Spring profile.
  */
 @Configuration(proxyBeanMethods = false)
+@Import(GrpcTransportTelemetryConfiguration.class)
 public class RegistryGrpcTransportConfiguration {
 
     /**
