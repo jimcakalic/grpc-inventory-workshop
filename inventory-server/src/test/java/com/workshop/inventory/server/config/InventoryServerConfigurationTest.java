@@ -15,6 +15,9 @@ import com.workshop.inventory.server.registration.ShardIdentity;
 import com.workshop.transport.retry.JitteredExponentialBackoff;
 import com.workshop.transport.client.NettyGrpcChannelFactory;
 import com.workshop.transport.security.GrpcTlsContexts;
+import com.workshop.transport.telemetry.GrpcClientTelemetryInterceptor;
+import com.workshop.transport.telemetry.GrpcTransportMetrics;
+import com.workshop.transport.telemetry.TelemetryContextFactory;
 import io.grpc.ManagedChannel;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
@@ -41,12 +44,15 @@ class InventoryServerConfigurationTest {
         final InventoryRpcMetrics metrics = configuration.inventoryRpcMetrics(
                 new SimpleMeterRegistry(), identity);
         final JitteredExponentialBackoff backoff = configuration.registryReconnectBackoff(1000, 30_000, 0.2, 8);
+        final SimpleMeterRegistry transportRegistry = new SimpleMeterRegistry();
         final ManagedChannel registryChannel =
                 configuration.registryChannel("localhost", 9090, new NettyGrpcChannelFactory(new GrpcTlsContexts()));
         final GrpcTlsContexts plaintextContexts =
                 new InventoryServerGrpcTransportConfiguration().plaintextGrpcTlsContexts();
-        assertNotNull(new InventoryServerGrpcTransportConfiguration()
-                .nettyGrpcChannelFactory(plaintextContexts));
+        assertNotNull(new InventoryServerGrpcTransportConfiguration().nettyGrpcChannelFactory(
+                plaintextContexts,
+                new GrpcClientTelemetryInterceptor(
+                        new TelemetryContextFactory(), new GrpcTransportMetrics(transportRegistry, 100))));
 
         assertEquals("inventory-1", identity.instanceId());
         assertTrue(store.list("").isEmpty());
@@ -59,6 +65,7 @@ class InventoryServerConfigurationTest {
         assertTrue(retryDelay.compareTo(Duration.ofMillis(800)) >= 0);
         assertTrue(retryDelay.compareTo(Duration.ofMillis(1200)) <= 0);
         registryChannel.shutdownNow();
+        transportRegistry.close();
     }
 
     @Test

@@ -233,7 +233,7 @@ class InventoryClientTransportLifecycleTest {
                         registry, scheduler, settings, channelFactory, null, timeoutCounter, backoffFactory));
         assertThrows(NullPointerException.class,
                 () -> new InventoryClientTransportLifecycle(
-                        registry, scheduler, settings, channelFactory, clock, null, backoffFactory));
+                        registry, scheduler, settings, channelFactory, clock, (Counter) null, backoffFactory));
         assertThrows(NullPointerException.class,
                 () -> new InventoryClientTransportLifecycle(
                         registry, scheduler, settings, channelFactory, clock, timeoutCounter, null));

@@ -99,6 +99,21 @@ public final class InventoryMutationDispatcher {
     public InventoryCommandResult performMutation(
             final String rpcName,
             final Supplier<InventoryMutationOutcome> operation) {
+        return performMutation(rpcName, operation, true);
+    }
+
+    /**
+     * Runs one command while allowing a containing multiplexed frame to own failure-rate accounting.
+     *
+     * @param rpcName command metric dimension
+     * @param operation domain mutation
+     * @param countFailure true when this command owns ABORTED/UNAVAILABLE failure counting
+     * @return successful product or status-only rejection
+     */
+    public InventoryCommandResult performMutation(
+            final String rpcName,
+            final Supplier<InventoryMutationOutcome> operation,
+            final boolean countFailure) {
         final InventoryRpcMetrics.Measurement measurement = metrics.begin(rpcName, false);
         InventoryCommandResult result = null;
         Status failure = null;
@@ -112,12 +127,12 @@ public final class InventoryMutationDispatcher {
             failure = Status.INTERNAL.withDescription("Inventory mutation could not be completed").withCause(exception);
         }
         if (result != null) {
-            metrics.finish(measurement, result.status().getCode());
+            metrics.finish(measurement, result.status().getCode(), countFailure);
             if (result.deduplicated()) {
                 metrics.recordRetry();
             }
         } else {
-            metrics.finish(measurement, failure.getCode());
+            metrics.finish(measurement, failure.getCode(), countFailure);
             result = new InventoryCommandResult(failure, null, false);
         }
         return result;

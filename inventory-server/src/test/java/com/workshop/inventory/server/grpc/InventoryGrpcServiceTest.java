@@ -23,6 +23,8 @@ import com.workshop.inventory.server.domain.InMemoryInventoryStore;
 import com.workshop.inventory.server.domain.InventoryStore;
 import com.workshop.inventory.server.observability.InventoryRpcMetrics;
 import com.workshop.inventory.server.registration.ShardIdentity;
+import com.workshop.transport.telemetry.GrpcTransportMetrics;
+import com.workshop.transport.telemetry.GrpcTransportTelemetryConfiguration;
 import io.grpc.ManagedChannel;
 import io.grpc.Server;
 import io.grpc.Status;
@@ -48,6 +50,7 @@ class InventoryGrpcServiceTest {
     private ManagedChannel channel;
     private InventoryStore store;
     private InventoryGrpcService service;
+    private SimpleMeterRegistry telemetryRegistry;
 
     @BeforeEach
     void startInProcessServer() throws Exception {
@@ -56,7 +59,8 @@ class InventoryGrpcServiceTest {
         store = new InMemoryInventoryStore(new IdempotencyTracker(Duration.ofMinutes(5), clock), clock);
         final ShardIdentity identity = new ShardIdentity("inventory-0", "inventory", 0, 3, "localhost", 9091);
         final InventoryProductMapper productMapper = new InventoryProductMapper(identity);
-        final InventoryRpcMetrics metrics = new InventoryRpcMetrics(new SimpleMeterRegistry(), identity.instanceId());
+        telemetryRegistry = new SimpleMeterRegistry();
+        final InventoryRpcMetrics metrics = new InventoryRpcMetrics(telemetryRegistry, identity.instanceId());
         final InventoryMutationDispatcher dispatcher = new InventoryMutationDispatcher(
                 store, productMapper, new InventoryMutationOutcomeMapper(productMapper), metrics);
         service = new InventoryGrpcService(
@@ -65,13 +69,20 @@ class InventoryGrpcServiceTest {
                 new InventoryReplenishmentStream(dispatcher, metrics, identity),
                 new InventoryOrderStream(dispatcher, metrics, identity),
                 new InventoryMultiplexedStream(dispatcher, metrics, identity));
+        final GrpcTransportTelemetryConfiguration telemetryConfiguration = new GrpcTransportTelemetryConfiguration();
+        final GrpcTransportMetrics transportMetrics =
+                telemetryConfiguration.grpcTransportMetrics(telemetryRegistry);
         server = InProcessServerBuilder.forName(serverName)
                 .directExecutor()
                 .addService(service)
+                .intercept(telemetryConfiguration.grpcServerTelemetryInterceptor(
+                        telemetryConfiguration.telemetryContextFactory(), transportMetrics))
                 .build()
                 .start();
         channel = InProcessChannelBuilder.forName(serverName)
                 .directExecutor()
+                .intercept(telemetryConfiguration.grpcClientTelemetryInterceptor(
+                        telemetryConfiguration.telemetryContextFactory(), transportMetrics))
                 .build();
     }
 
@@ -82,6 +93,9 @@ class InventoryGrpcServiceTest {
         }
         if (server != null) {
             server.shutdownNow();
+        }
+        if (telemetryRegistry != null) {
+            telemetryRegistry.close();
         }
     }
 
@@ -149,6 +163,36 @@ class InventoryGrpcServiceTest {
         assertNull(products.getError());
         assertEquals(1, products.getValues().size());
         assertEquals("SKU-ONE", products.getValues().getFirst().getSku());
+    }
+
+    @Test
+    void recordsTransportMetersForAnInventoryServiceCallThroughConfiguredInterceptors() {
+        final InventoryServiceGrpc.InventoryServiceBlockingStub blockingStub =
+                InventoryServiceGrpc.newBlockingStub(channel);
+        blockingStub.createProduct(CreateProductRequest.newBuilder()
+                .setIdempotencyKey("telemetry-create")
+                .setSku("SKU-TELEMETRY")
+                .setName("Telemetry")
+                .setInitialQuantity(3)
+                .build());
+        final String method = InventoryServiceGrpc.getCreateProductMethod().getFullMethodName();
+
+        assertEquals(1.0, telemetryRegistry.get("grpc.transport.rpc.calls")
+                .tags("side", "client", "method", method)
+                .counter()
+                .count());
+        assertEquals(1.0, telemetryRegistry.get("grpc.transport.rpc.calls")
+                .tags("side", "server", "method", method)
+                .counter()
+                .count());
+        assertEquals(1.0, telemetryRegistry.get("grpc.transport.rpc.outcomes")
+                .tags("side", "client", "method", method, "status", "ok")
+                .counter()
+                .count());
+        assertEquals(1.0, telemetryRegistry.get("grpc.transport.rpc.outcomes")
+                .tags("side", "server", "method", method, "status", "ok")
+                .counter()
+                .count());
     }
 
     @Test

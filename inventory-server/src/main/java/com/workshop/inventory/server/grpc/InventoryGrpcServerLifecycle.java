@@ -3,6 +3,9 @@ package com.workshop.inventory.server.grpc;
 import com.workshop.inventory.server.domain.InventoryMutationAdmission;
 import com.workshop.transport.security.GrpcTlsContexts;
 import com.workshop.transport.server.GrpcServerLifecycle;
+import com.workshop.transport.telemetry.GrpcServerTelemetryInterceptor;
+import io.grpc.ServerInterceptor;
+import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
@@ -20,6 +23,9 @@ import org.springframework.stereotype.Component;
 public final class InventoryGrpcServerLifecycle implements SmartLifecycle {
 
     private static final Logger LOG = LoggerFactory.getLogger(InventoryGrpcServerLifecycle.class);
+    private static final String PORT_PROPERTY = "${grpc.server.port:9091}";
+    private static final String TCP_PROPERTY = "${grpc.server.tcp-no-delay:true}";
+    private static final String WAIT_PROPERTY = "${grpc.server.shutdown-wait-ms:5000}";
 
     private final int port;
     private final boolean tcpNoDelay;
@@ -37,9 +43,9 @@ public final class InventoryGrpcServerLifecycle implements SmartLifecycle {
      */
     public InventoryGrpcServerLifecycle(
             final InventoryGrpcService service,
-            @Value("${grpc.server.port:9091}") final int port,
-            @Value("${grpc.server.tcp-no-delay:true}") final boolean tcpNoDelay,
-            @Value("${grpc.server.shutdown-wait-ms:5000}") final long waitMillis) {
+            @Value(PORT_PROPERTY) final int port,
+            @Value(TCP_PROPERTY) final boolean tcpNoDelay,
+            @Value(WAIT_PROPERTY) final long waitMillis) {
         this(service, port, tcpNoDelay, waitMillis, new InventoryMutationAdmission(), new GrpcTlsContexts());
     }
 
@@ -54,9 +60,9 @@ public final class InventoryGrpcServerLifecycle implements SmartLifecycle {
      */
     public InventoryGrpcServerLifecycle(
             final InventoryGrpcService service,
-            @Value("${grpc.server.port:9091}") final int port,
-            @Value("${grpc.server.tcp-no-delay:true}") final boolean tcpNoDelay,
-            @Value("${grpc.server.shutdown-wait-ms:5000}") final long waitMillis,
+            @Value(PORT_PROPERTY) final int port,
+            @Value(TCP_PROPERTY) final boolean tcpNoDelay,
+            @Value(WAIT_PROPERTY) final long waitMillis,
             final InventoryMutationAdmission mutationAdmission) {
         this(service, port, tcpNoDelay, waitMillis, mutationAdmission, new GrpcTlsContexts());
     }
@@ -71,14 +77,48 @@ public final class InventoryGrpcServerLifecycle implements SmartLifecycle {
      * @param mutationAdmission admission gate closed before transport termination
      * @param tlsContexts profile-selected server TLS settings
      */
+    public InventoryGrpcServerLifecycle(
+            final InventoryGrpcService service,
+            @Value(PORT_PROPERTY) final int port,
+            @Value(TCP_PROPERTY) final boolean tcpNoDelay,
+            @Value(WAIT_PROPERTY) final long waitMillis,
+            final InventoryMutationAdmission mutationAdmission,
+            final GrpcTlsContexts tlsContexts) {
+        this(service, port, tcpNoDelay, waitMillis, mutationAdmission, tlsContexts, List.of());
+    }
+
+    /**
+     * Creates the Spring-managed shard server with shared transport telemetry and lifecycle-owned security.
+     *
+     * @param service generated service adapter
+     * @param port gRPC listening port
+     * @param tcpNoDelay enables low-latency accepted sockets
+     * @param waitMillis maximum graceful wait before forced transport shutdown
+     * @param mutationAdmission admission gate closed before transport termination
+     * @param tlsContexts profile-selected server TLS settings
+     * @param telemetry shared server telemetry interceptor
+     */
     @Autowired
     public InventoryGrpcServerLifecycle(
             final InventoryGrpcService service,
-            @Value("${grpc.server.port:9091}") final int port,
-            @Value("${grpc.server.tcp-no-delay:true}") final boolean tcpNoDelay,
-            @Value("${grpc.server.shutdown-wait-ms:5000}") final long waitMillis,
+            @Value(PORT_PROPERTY) final int port,
+            @Value(TCP_PROPERTY) final boolean tcpNoDelay,
+            @Value(WAIT_PROPERTY) final long waitMillis,
             final InventoryMutationAdmission mutationAdmission,
-            final GrpcTlsContexts tlsContexts) {
+            final GrpcTlsContexts tlsContexts,
+            final GrpcServerTelemetryInterceptor telemetry) {
+        this(service, port, tcpNoDelay, waitMillis, mutationAdmission, tlsContexts,
+                List.of(Objects.requireNonNull(telemetry, "telemetry must not be null")));
+    }
+
+    private InventoryGrpcServerLifecycle(
+            final InventoryGrpcService service,
+            final int port,
+            final boolean tcpNoDelay,
+            final long waitMillis,
+            final InventoryMutationAdmission mutationAdmission,
+            final GrpcTlsContexts tlsContexts,
+            final List<ServerInterceptor> interceptors) {
         final InventoryGrpcService inventoryService = Objects.requireNonNull(service, "service must not be null");
         this.mutationAdmission = Objects.requireNonNull(mutationAdmission, "mutationAdmission must not be null");
         final GrpcTlsContexts tls = Objects.requireNonNull(tlsContexts, "tlsContexts must not be null");
@@ -91,7 +131,8 @@ public final class InventoryGrpcServerLifecycle implements SmartLifecycle {
         this.port = port;
         this.tcpNoDelay = tcpNoDelay;
         this.running = new AtomicBoolean();
-        this.transport = new GrpcServerLifecycle(inventoryService, "Inventory", port, tcpNoDelay, waitMillis, 0, tls);
+        this.transport = new GrpcServerLifecycle(
+                inventoryService, "Inventory", port, tcpNoDelay, waitMillis, 0, tls, interceptors);
     }
 
     /**

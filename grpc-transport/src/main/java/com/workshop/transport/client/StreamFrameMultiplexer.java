@@ -1,5 +1,6 @@
 package com.workshop.transport.client;
 
+import com.workshop.transport.telemetry.GrpcTransportMetrics;
 import io.grpc.StatusRuntimeException;
 import io.micrometer.core.instrument.Counter;
 import java.time.Clock;
@@ -41,7 +42,7 @@ public final class StreamFrameMultiplexer<T extends CorrelatedMessage> {
     private final Consumer<T> outboundWriter;
     private final ScheduledExecutorService scheduler;
     private final Clock clock;
-    private final Counter timeoutCounter;
+    private final InFlightFrameMetrics frameMetrics;
     private final int maxInFlight;
 
     /**
@@ -59,6 +60,37 @@ public final class StreamFrameMultiplexer<T extends CorrelatedMessage> {
             final ScheduledExecutorService scheduler,
             final Clock clock,
             final Counter timeoutCounter) {
+        this(outboundWriter, maxInFlight, scheduler, clock,
+                new InFlightFrameMetrics(
+                        Objects.requireNonNull(timeoutCounter, "timeoutCounter must not be null"), null));
+    }
+
+    /**
+     * Creates a bounded multiplexer using shared transport SLI accounting for active frames and deadlines.
+     *
+     * @param outboundWriter callback that transmits a frame onto the active gRPC stream
+     * @param maxInFlight maximum number of concurrent requests
+     * @param scheduler externally managed deadline scheduler
+     * @param clock clock used to validate deadline expiration
+     * @param timeoutCounter legacy timeout counter, null when shared transport metrics are supplied
+     * @param transportMetrics shared transport metrics, null when a legacy counter is supplied
+     */
+    public StreamFrameMultiplexer(
+            final Consumer<T> outboundWriter,
+            final int maxInFlight,
+            final ScheduledExecutorService scheduler,
+            final Clock clock,
+            final Counter timeoutCounter,
+            final GrpcTransportMetrics transportMetrics) {
+        this(outboundWriter, maxInFlight, scheduler, clock, new InFlightFrameMetrics(timeoutCounter, transportMetrics));
+    }
+
+    private StreamFrameMultiplexer(
+            final Consumer<T> outboundWriter,
+            final int maxInFlight,
+            final ScheduledExecutorService scheduler,
+            final Clock clock,
+            final InFlightFrameMetrics frameMetrics) {
         this.outboundWriter = Objects.requireNonNull(outboundWriter, "outboundWriter must not be null");
         if (maxInFlight <= 0) {
             throw new IllegalArgumentException("maxInFlight must be positive");
@@ -66,7 +98,7 @@ public final class StreamFrameMultiplexer<T extends CorrelatedMessage> {
         this.maxInFlight = maxInFlight;
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler must not be null");
         this.clock = Objects.requireNonNull(clock, "clock must not be null");
-        this.timeoutCounter = Objects.requireNonNull(timeoutCounter, "timeoutCounter must not be null");
+        this.frameMetrics = Objects.requireNonNull(frameMetrics, "frameMetrics must not be null");
     }
 
     /**
@@ -109,6 +141,7 @@ public final class StreamFrameMultiplexer<T extends CorrelatedMessage> {
                 if (existing != null) {
                     throw new IllegalArgumentException("Duplicate in-flight correlationId: " + correlationId);
                 }
+                frameMetrics.frameStarted();
                 pending.future().whenComplete((response, failure) -> removeCancelled(correlationId, pending));
                 try {
                     scheduleTimeout(correlationId, pending, pending.timeout());
@@ -118,7 +151,9 @@ public final class StreamFrameMultiplexer<T extends CorrelatedMessage> {
                         | IllegalStateException
                         | ArithmeticException
                         | StatusRuntimeException exception) {
-                    inFlight.remove(correlationId, pending);
+                    if (inFlight.remove(correlationId, pending)) {
+                        frameMetrics.frameFinished();
+                    }
                     pending.cancelTimeout();
                     pending.future().completeExceptionally(exception);
                 }
@@ -150,6 +185,7 @@ public final class StreamFrameMultiplexer<T extends CorrelatedMessage> {
             LOG.warn("Received unmatched inbound frame correlationId={}", frame.correlationId());
             completed = false;
         } else {
+            frameMetrics.frameFinished();
             pending.cancelTimeout();
             completed = pending.future().complete(frame);
         }
@@ -173,6 +209,7 @@ public final class StreamFrameMultiplexer<T extends CorrelatedMessage> {
             pendingLock.unlock();
         }
         pendingRequests.forEach(pending -> {
+            frameMetrics.frameFinished();
             pending.cancelTimeout();
             pending.future().completeExceptionally(cause);
         });
@@ -200,6 +237,7 @@ public final class StreamFrameMultiplexer<T extends CorrelatedMessage> {
             pendingLock.unlock();
         }
         failedRequests.forEach(pending -> {
+            frameMetrics.frameFinished();
             pending.cancelTimeout();
             pending.future().completeExceptionally(cause);
         });
@@ -231,9 +269,10 @@ public final class StreamFrameMultiplexer<T extends CorrelatedMessage> {
             pendingLock.unlock();
         }
         if (expired) {
+            frameMetrics.frameFinished();
             pending.cancelTimeout();
             if (pending.future().completeExceptionally(new FrameTimeoutException(correlationId, pending.timeout()))) {
-                timeoutCounter.increment();
+                frameMetrics.frameTimedOut();
             }
         }
     }
@@ -242,13 +281,16 @@ public final class StreamFrameMultiplexer<T extends CorrelatedMessage> {
         if (pending.future().isCancelled()) {
             pendingLock.lock();
             try {
-                inFlight.remove(correlationId, pending);
+                if (inFlight.remove(correlationId, pending)) {
+                    frameMetrics.frameFinished();
+                }
             } finally {
                 pendingLock.unlock();
             }
             pending.cancelTimeout();
         }
     }
+
 
     /** One pending request memento and its scheduled deadline handle. */
     private record PendingRequest<T>(

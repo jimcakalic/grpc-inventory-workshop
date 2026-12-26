@@ -2,14 +2,19 @@ package com.workshop.inventory.server.config;
 
 import com.workshop.transport.client.NettyGrpcChannelFactory;
 import com.workshop.transport.security.GrpcTlsContexts;
+import com.workshop.transport.telemetry.GrpcClientTelemetryInterceptor;
+import com.workshop.transport.telemetry.GrpcTransportTelemetryConfiguration;
+import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Profile;
 
 /**
  * Selects plaintext gRPC transport for inventory servers outside the explicit TLS profile.
  */
 @Configuration(proxyBeanMethods = false)
+@Import(GrpcTransportTelemetryConfiguration.class)
 public class InventoryServerGrpcTransportConfiguration {
 
     /**
@@ -38,7 +43,8 @@ public class InventoryServerGrpcTransportConfiguration {
      * @return reusable channel factory
      */
     @Bean
-    public NettyGrpcChannelFactory nettyGrpcChannelFactory(final GrpcTlsContexts tlsContexts) {
-        return new NettyGrpcChannelFactory(tlsContexts);
+    public NettyGrpcChannelFactory nettyGrpcChannelFactory(
+            final GrpcTlsContexts tlsContexts, final GrpcClientTelemetryInterceptor telemetry) {
+        return new NettyGrpcChannelFactory(tlsContexts, List.of(telemetry));
     }
 }

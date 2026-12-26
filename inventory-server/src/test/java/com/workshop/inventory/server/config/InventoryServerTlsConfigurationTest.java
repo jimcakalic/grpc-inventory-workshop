@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.workshop.transport.security.GrpcTlsContexts;
 import java.nio.file.Path;
 import java.util.Map;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.core.env.MapPropertySource;
@@ -19,6 +20,7 @@ class InventoryServerTlsConfigurationTest {
         final Path certificate = tlsMaterial("test-certificate.pem");
         final Path privateKey = tlsMaterial("test-private-key.pem");
         try (AnnotationConfigApplicationContext tls = new AnnotationConfigApplicationContext()) {
+            tls.registerBean(SimpleMeterRegistry.class);
             tls.getEnvironment().setActiveProfiles("tls");
             tls.getEnvironment().getPropertySources().addFirst(new MapPropertySource("tls-test", Map.of(
                     "grpc.tls.server.certificate-chain", certificate.toString(),

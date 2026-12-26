@@ -10,6 +10,8 @@ import com.workshop.grpc.registry.proto.RegistrationAck;
 import com.workshop.grpc.registry.proto.RegistrationRequest;
 import com.workshop.grpc.registry.proto.RegistryServiceGrpc;
 import com.workshop.grpc.registry.proto.WatchRequest;
+import com.workshop.transport.telemetry.GrpcTransportMetrics;
+import com.workshop.transport.telemetry.GrpcTransportTelemetryConfiguration;
 import io.grpc.ManagedChannel;
 import io.grpc.Server;
 import io.grpc.Status;
@@ -78,15 +80,23 @@ class GrpcRegistryServiceTest {
     void registersHeartbeatsPushesSnapshotsAndEvictsOnStreamClosure() throws Exception {
         final EndpointCatalog catalog = new EndpointCatalog(new SimpleMeterRegistry());
         final GrpcRegistryService service = new GrpcRegistryService(catalog);
+        final SimpleMeterRegistry telemetryRegistry = new SimpleMeterRegistry();
+        final GrpcTransportTelemetryConfiguration telemetryConfiguration = new GrpcTransportTelemetryConfiguration();
+        final GrpcTransportMetrics transportMetrics =
+                telemetryConfiguration.grpcTransportMetrics(telemetryRegistry);
 
         final String serverName = InProcessServerBuilder.generateName();
         server = InProcessServerBuilder.forName(serverName)
                 .directExecutor()
                 .addService(service)
+                .intercept(telemetryConfiguration.grpcServerTelemetryInterceptor(
+                        telemetryConfiguration.telemetryContextFactory(), transportMetrics))
                 .build()
                 .start();
         channel = InProcessChannelBuilder.forName(serverName)
                 .directExecutor()
+                .intercept(telemetryConfiguration.grpcClientTelemetryInterceptor(
+                        telemetryConfiguration.telemetryContextFactory(), transportMetrics))
                 .build();
 
         final RegistryServiceGrpc.RegistryServiceStub asyncStub = RegistryServiceGrpc.newStub(channel);
@@ -169,6 +179,21 @@ class GrpcRegistryServiceTest {
         assertTrue(ackLatch.await(2, TimeUnit.SECONDS));
         assertTrue(evictedLatch.await(2, TimeUnit.SECONDS));
         assertEquals(0, snapshots.get(2).getEndpointsCount());
+
+        final String registerMethod = RegistryServiceGrpc.getRegisterAndHeartbeatMethod().getFullMethodName();
+        assertEquals(1.0, telemetryRegistry.get("grpc.transport.rpc.calls")
+                .tags("side", "client", "method", registerMethod)
+                .counter()
+                .count());
+        assertEquals(1.0, telemetryRegistry.get("grpc.transport.rpc.calls")
+                .tags("side", "server", "method", registerMethod)
+                .counter()
+                .count());
+        assertEquals(0.0, telemetryRegistry.get("grpc.transport.streams.active")
+                .tags("side", "server", "method", registerMethod)
+                .gauge()
+                .value());
+        telemetryRegistry.close();
     }
 
     @Test

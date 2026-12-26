@@ -4,18 +4,20 @@ import com.workshop.grpc.inventory.proto.InventoryServiceGrpc;
 import com.workshop.grpc.inventory.proto.ListProductsRequest;
 import com.workshop.grpc.inventory.proto.ProductRecord;
 import com.workshop.inventory.client.multiplex.CorrelatedFrame;
+import com.workshop.transport.telemetry.GrpcTransportMetrics;
 import io.micrometer.core.instrument.Counter;
 import io.grpc.ManagedChannel;
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
-import java.util.Objects;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 
@@ -31,6 +33,7 @@ public final class InventoryClientTransportLifecycle implements SmartLifecycle {
     private final InventoryClientSettings settings;
     private final Clock clock;
     private final Counter timeoutCounter;
+    private final GrpcTransportMetrics transportMetrics;
     private final ReconnectBackoffFactory backoffFactory;
     private final InventoryGrpcProviderRegistration providers;
     private final InventoryChannelFactory channelFactory;
@@ -59,12 +62,50 @@ public final class InventoryClientTransportLifecycle implements SmartLifecycle {
             final Clock clock,
             final Counter timeoutCounter,
             final ReconnectBackoffFactory backoffFactory) {
+        this(registryChannel, scheduler, settings, channelFactory, clock,
+                Objects.requireNonNull(timeoutCounter, "timeoutCounter must not be null"), null, backoffFactory);
+    }
+
+    /**
+     * Creates the Spring-managed client transport with shared frame and RPC SLI metrics.
+     *
+     * @param registryChannel shared registry channel
+     * @param scheduler scheduler for discovery, frame deadlines, and reconnects
+     * @param settings validated discovery and shard-routing properties
+     * @param channelFactory inventory channel factory
+     * @param clock frame deadline time source
+     * @param transportMetrics shared transport SLI recorder
+     * @param backoffFactory creates per-loop jittered reconnect policies
+     */
+    @Autowired
+    public InventoryClientTransportLifecycle(
+            final ManagedChannel registryChannel,
+            final ScheduledExecutorService scheduler,
+            final InventoryClientSettings settings,
+            final InventoryChannelFactory channelFactory,
+            final Clock clock,
+            final GrpcTransportMetrics transportMetrics,
+            final ReconnectBackoffFactory backoffFactory) {
+        this(registryChannel, scheduler, settings, channelFactory, clock, null,
+                Objects.requireNonNull(transportMetrics, "transportMetrics must not be null"), backoffFactory);
+    }
+
+    private InventoryClientTransportLifecycle(
+            final ManagedChannel registryChannel,
+            final ScheduledExecutorService scheduler,
+            final InventoryClientSettings settings,
+            final InventoryChannelFactory channelFactory,
+            final Clock clock,
+            final Counter timeoutCounter,
+            final GrpcTransportMetrics transportMetrics,
+            final ReconnectBackoffFactory backoffFactory) {
         this.registryChannel = Objects.requireNonNull(registryChannel, "registryChannel must not be null");
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler must not be null");
         this.settings = Objects.requireNonNull(settings, "settings must not be null");
         this.channelFactory = Objects.requireNonNull(channelFactory, "channelFactory must not be null");
         this.clock = Objects.requireNonNull(clock, "clock must not be null");
-        this.timeoutCounter = Objects.requireNonNull(timeoutCounter, "timeoutCounter must not be null");
+        this.timeoutCounter = timeoutCounter;
+        this.transportMetrics = transportMetrics;
         this.backoffFactory = Objects.requireNonNull(backoffFactory, "backoffFactory must not be null");
         this.providers = new InventoryGrpcProviderRegistration(registryChannel, scheduler, backoffFactory);
         this.running = new AtomicBoolean();
@@ -89,7 +130,8 @@ public final class InventoryClientTransportLifecycle implements SmartLifecycle {
                         settings,
                         scheduler,
                         clock,
-                        timeoutCounter);
+                        timeoutCounter,
+                        transportMetrics);
                 sessions.start();
                 running.set(true);
             } catch (IllegalStateException | IllegalArgumentException exception) {
