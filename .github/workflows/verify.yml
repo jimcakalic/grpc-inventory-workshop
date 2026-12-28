@@ -30,15 +30,26 @@ jobs:
           java-version: '21'
           cache: maven
 
-      - name: Set up Maven 3.9.9
+      - name: Set up Maven 3.9.16
         uses: stCarolas/setup-maven@v5
         with:
-          maven-version: 3.9.9
+          maven-version: 3.9.16
 
       - name: Verify toolchain versions
         run: |
           java -version
           mvn -version
+
+      - name: Validate container smoke script and Kubernetes probe contracts
+        run: pwsh -NoLogo -NoProfile -File scripts/container-smoke.ps1 -ValidateOnly
+
+      - name: Validate TLS container drill script
+        run: pwsh -NoLogo -NoProfile -File scripts/tls-container-smoke.ps1 -ValidateOnly
+
+      - name: Parse Kubernetes manifests
+        run: |
+          ruby -e 'require "yaml"; ARGV.each { |file| YAML.load_file(file, aliases: true); puts "Validated #{file}" }' \
+            k8s/01-registry.yaml k8s/02-servers.yaml k8s/03-client.yaml
 
       - name: Run reactor verify (tests, PMD, JaCoCo)
         run: mvn -B -fae clean verify

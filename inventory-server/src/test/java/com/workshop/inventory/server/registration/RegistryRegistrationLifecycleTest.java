@@ -1,11 +1,10 @@
 package com.workshop.inventory.server.registration;
 
-import com.workshop.transport.retry.JitteredExponentialBackoff;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -18,20 +17,21 @@ import com.workshop.inventory.server.domain.InMemoryInventoryStore;
 import com.workshop.inventory.server.domain.InventoryMutationAdmission;
 import com.workshop.inventory.server.domain.InventoryShardDrainingException;
 import com.workshop.inventory.server.domain.InventoryStore;
+import com.workshop.transport.retry.JitteredExponentialBackoff;
 import io.grpc.ManagedChannel;
 import io.grpc.Server;
 import io.grpc.Status;
 import io.grpc.inprocess.InProcessChannelBuilder;
 import io.grpc.inprocess.InProcessServerBuilder;
 import io.grpc.stub.StreamObserver;
-import java.util.List;
+import java.time.Clock;
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.time.Clock;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -190,7 +190,10 @@ class RegistryRegistrationLifecycleTest {
             }
         });
         final InventoryStore store = mock(InventoryStore.class);
-        doThrow(new IllegalStateException("disk unavailable")).when(store).flush();
+        doAnswer(invocation -> {
+            assertFalse(lifecycle.isRunning());
+            throw new IllegalStateException("disk unavailable");
+        }).when(store).flush();
         final InventoryMutationAdmission admission = new InventoryMutationAdmission();
         lifecycle = new RegistryRegistrationLifecycle(
                 channel,

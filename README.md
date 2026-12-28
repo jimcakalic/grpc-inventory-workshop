@@ -25,7 +25,7 @@ Presentation-ready **SVG** and **PNG** diagrams are located in `docs/diagrams/`:
 
 ### Transport telemetry
 
-The shared client and server interceptors propagate the `correlation-id`, W3C `traceparent`, and valid W3C `tracestate` gRPC metadata headers for unary and streaming calls. Trace-parent versions newer than `00` are retained when their required identifiers and fields are valid; malformed values are replaced safely, and `tracestate` is retained only with the trace parent it arrived with. A valid value supplied in outbound call metadata takes precedence independently for correlation and trace headers; missing or malformed values inherit the active gRPC/MDC context, and safe generated values are used only when no valid inherited value exists. A caller-supplied trace parent uses only its accompanying valid `tracestate`, never vendor state inherited from a different trace. During inbound callbacks, SLF4J MDC exposes `correlationId` and `traceparent`; every callback restores the thread's prior MDC values, including when a handler throws. Client RPC measurements begin at `ClientCall.start()` and finish at the terminal `onClose` status; server measurements finish at `onComplete` or `onCancel`, using the status passed to `ServerCall.close()` when the call completes normally. An unstarted client call does not create an RPC measurement.
+The shared client and server interceptors propagate the `correlation-id`, W3C `traceparent`, and valid W3C `tracestate` gRPC metadata headers for unary and streaming calls. Trace-parent versions newer than `00` are retained when their required identifiers and fields are valid; malformed values are replaced safely, and `tracestate` is retained only with the trace parent it arrived with. A valid value supplied in outbound call metadata takes precedence independently for correlation and trace headers; missing or malformed values inherit the active gRPC/MDC context, and safe generated values are used only when no valid inherited value exists. A caller-supplied trace parent uses only its accompanying valid `tracestate`, never vendor state inherited from a different trace. During inbound callbacks, SLF4J MDC exposes `correlationId` and `traceparent`; every callback restores the thread's prior MDC values, including when a handler throws. With `com.workshop.transport.telemetry` debug logging enabled, the server callback log includes the active MDC `correlationId` and `traceparent`. Client RPC measurements begin at `ClientCall.start()` and finish at the terminal `onClose` status; server measurements finish at `onComplete` or `onCancel`, using the status passed to `ServerCall.close()` when the call completes normally. An unstarted client call does not create an RPC measurement.
 
 Micrometer transport series use bounded tags only: `grpc.transport.rpc.calls` (`side`, `method`), `grpc.transport.rpc.messages` (`side`, `method`, `direction`), `grpc.transport.rpc.outcomes` and `grpc.transport.rpc.duration` (`side`, `method`, `status`), `grpc.transport.rpc.active` and `grpc.transport.streams.active` (`side`, `method`), `grpc.transport.frames.active` (`side=client`), and `grpc.transport.frames.timeouts` (`side=client`). Each registry admits at most 100 distinct method labels; additional method names aggregate under `method=__overflow__`. `side` is `client` or `server`, `direction` is `request` or `response`, and `status` is a gRPC status code. Correlation IDs, trace values, SKUs, and other item identifiers are never metric tags. Inventory failure counters count a unary command outcome or a multiplexed frame outcome once; the nested reserve/allocate command still records its own timer without incrementing that same failure counter again. These meters are exported by each application's `/actuator/prometheus` endpoint.
 
@@ -33,9 +33,9 @@ Micrometer transport series use bounded tags only: `grpc.transport.rpc.calls` (`
 
 Stop any processes from an earlier workshop run before rebuilding; Windows can lock an executing JAR and prevent Maven's clean phase from replacing it.
 
-1. Open the repository root in IntelliJ IDEA or PowerShell and build/install the reactor (this also runs the test and quality gates):
+1. Use Java 21 and Maven 3.9.16, then run this from the repository root. It builds the executable JARs and runs the unit tests, PMD, and JaCoCo gates:
    ```powershell
-   mvn clean install
+   mvn -B -fae clean verify
    ```
 2. From the repository root, start the registry in **PowerShell Terminal 1**. Leave it running:
    ```powershell
@@ -117,6 +117,14 @@ java -jar .\registry\target\registry-1.0.0-SNAPSHOT.jar --spring.profiles.active
 
 mTLS is independently opt-in at each listener/channel boundary. Set `GRPC_TLS_SERVER_MUTUAL_TLS=true` on a server to require peer certificates; the server trusts the CA in `GRPC_TLS_TRUST_CERTIFICATE`. A client connecting to that listener must set its matching `...MUTUAL_TLS=true` property and provide `GRPC_TLS_CLIENT_CERTIFICATE_CHAIN` plus `GRPC_TLS_CLIENT_PRIVATE_KEY`. For an inventory server connecting to an mTLS-enabled registry, use `GRPC_REGISTRY_TLS_MUTUAL_TLS=true` with `GRPC_TLS_REGISTRY_CLIENT_CERTIFICATE_CHAIN` and `GRPC_TLS_REGISTRY_CLIENT_PRIVATE_KEY`. The client and server certificate chains must be signed by the trust CA configured at the receiving side. These profile settings do not alter the plaintext commands in the Quick Start.
 
+To reproduce the live secure drill with temporary certificates, Docker or Podman, `grpcurl`, OpenSSL, PowerShell 7, and host ports `18080`, `18081`, `18085`, `19090`, and `19091` available, run this from the repository root:
+
+```powershell
+pwsh -NoLogo -NoProfile -File .\scripts\tls-container-smoke.ps1 -Engine podman
+```
+
+Use `-Engine docker` for Docker. The script runs both TLS and mTLS profiles in sequence: it builds the three application images, creates a short-lived CA and role-specific certificates with the required SANs, verifies TLS 1.3 negotiation and TLS 1.2 rejection, checks registry registration and the client dashboard, exercises unary `CreateProduct`, client-streaming `Replenish`, and server-streaming `ListProducts`, then verifies untrusted-CA rejection. In mTLS mode it also verifies that both the registry and inventory listeners reject callers without client certificates. For each profile it gracefully stops and restarts the persistent shard, retries the same replenishment key, and confirms the stock remains unchanged. The script removes only its uniquely named containers, network, volume, image tags, and temporary certificate directory; these disposable certificates are for local testing only. CI parses this script without requiring a container engine. This single-host drill does not demonstrate cross-host failover.
+
 Dependency versions remain centrally managed in the root POM: gRPC `1.75.0`, Guava `33.8.0-android`, Jackson BOM `3.1.10`, Objenesis `3.6` in test scope, and test-only `org.json:json:20250517` replacing Android JSON. See [the dependency triage](docs/DEPENDENCY_SECURITY_TRIAGE.md) for advisory evidence and scope details. The PMD ruleset at `config/pmd-ruleset.xml` retains the other design rules while excluding only `LoosePackageCoupling`, whose package/class lists are not configured.
 
 ## Podman Desktop & Kubernetes Deployment
@@ -130,6 +138,49 @@ kubectl apply -f k8s/
 ```
 
 The client dashboard is exposed by the `inventory-client-ui` NodePort (`30080`). The inventory StatefulSet keeps Chaos Monkey disabled by default while retaining its Spring `@Service` and `@Component` watchers; set `CHAOS_MONKEY_ENABLED=true` only for a controlled failure demonstration.
+
+## Container Smoke Verification & Readiness
+
+The shared `Containerfile` builds the selected application with Maven `3.9.16` on Java 21 and runs the JAR as an unprivileged user. The Kubernetes Deployments/StatefulSet use Spring Actuator startup and liveness probes plus `/actuator/health/readiness`; the registry indicator follows its gRPC listener, each shard requires both its gRPC listener and active registration lifecycle, and the dashboard requires its discovered gRPC sessions and snapshot poller. Shard registration becomes not-ready before the admission gate drains and flushes state, so readiness is not inferred from the HTTP listener alone.
+
+With Docker or Podman, `grpcurl`, PowerShell 7, and host ports `18080`–`18085` and `19090`–`19093` available, run the complete local container drill without editing manifests or application settings:
+
+```powershell
+pwsh -NoLogo -NoProfile -File .\scripts\container-smoke.ps1 -Engine podman
+```
+
+Use `-Engine docker` for Docker. The script builds all three images, starts an isolated bridge network and a unique journal volume, waits for readiness and all three registry registrations, performs unary `CreateProduct`, client-streaming `Replenish`, and server-streaming `ListProducts` calls, then gracefully stops shard 0. It verifies registry deregistration, restarts that shard on the same volume, retries the same replenishment key, and confirms the stock remains unchanged. It also checks the custom correlation/trace MDC output and Prometheus RPC meter. Cleanup removes only the uniquely named containers, network, volume, and image tags it created; a successful run leaves no smoke-test resources behind. CI runs its no-engine validation mode and parses all checked-in Kubernetes YAML.
+
+The same probe endpoints are available locally at each app's HTTP port. To inspect Kubernetes readiness and the workshop dashboard:
+
+```powershell
+kubectl get pods
+kubectl get endpoints inventory-server grpc-registry
+curl.exe -sS http://localhost:30080/actuator/health/readiness
+```
+
+## Failover, Drain, TLS & Telemetry Drill
+
+1. **Replay a journal and retry a mutation:** the container smoke script enables the shard-0 journal, creates a product, replenishes it with `phase5-replenish`, stops the shard cleanly, and restarts it with the same named volume and path. It resends the exact idempotency key and confirms `ListProducts` still reports `available: 14`, not 18. For a local process drill, start the shard with `--grpc.inventory.persistence.enabled=true` and a stable `--grpc.inventory.persistence.path`; resend the same client-streaming replenishment request after restarting with that same path. This is single-owner local recovery, not replicated storage.
+2. **Exercise graceful drain:** run the shard's readiness endpoint before shutdown and observe it turn down when `RegistryRegistrationLifecycle` begins deregistration; the lifecycle rejects new mutations, waits for admitted mutations within the configured bound, flushes the journal, completes the heartbeat stream, and then lets the gRPC server finish bounded transport shutdown. Check registry `WatchEndpoints` for the shard's removal and verify it reappears after restart. The deterministic unit coverage for admitted-work draining remains in `InventoryShardDrainTest` and `RegistryRegistrationLifecycleTest`; the container drill validates clean process termination, deregistration, and persisted retry state.
+3. **Activate TLS 1.3/mTLS:** follow [TLS 1.3 / mTLS Profile](#tls-13--mtls-profile), set the role-specific PEM variables, and launch each app with `--spring.profiles.active=tls`. From PowerShell, use the checked-in registry contract to make a short-lived registration probe (the client-stream closes immediately, so the endpoint is removed after the response):
+
+   ```powershell
+   $tlsProbe = @(
+       '-cacert', $env:GRPC_TLS_TRUST_CERTIFICATE,
+       '-import-path', '.\proto\src\main\proto',
+       '-proto', 'registry.proto',
+       '-d', '{"instance_id":"tls-profile-check","service_name":"tls-profile-check","host":"127.0.0.1","port":19999,"shard_id":0,"total_shards":1}'
+   )
+   if ($env:GRPC_TLS_CLIENT_CERTIFICATE_CHAIN) {
+       $tlsProbe += @('-cert', $env:GRPC_TLS_CLIENT_CERTIFICATE_CHAIN, '-key', $env:GRPC_TLS_CLIENT_PRIVATE_KEY)
+   }
+   $tlsProbe += @('localhost:19090', 'com.workshop.grpc.registry.RegistryService/RegisterAndHeartbeat')
+   grpcurl @tlsProbe
+   ```
+
+   Invalid or missing material must prevent startup; the TLS profile never falls back to plaintext.
+4. **Follow correlation through callbacks and metrics:** send an inventory request with `-H 'correlation-id: phase5-drill'`, a valid W3C `traceparent`, and optionally its paired `tracestate`. On the server, enable `--logging.level.com.workshop.transport.telemetry=DEBUG` and inspect the callback line; it includes the active MDC `correlationId` and `traceparent`, and the scope restores the worker's prior MDC after each callback. Scrape `/actuator/prometheus` for `grpc_transport_rpc_calls_total`, `grpc_transport_rpc_outcomes_total`, `grpc_transport_rpc_duration_seconds`, `grpc_transport_rpc_active`, and `grpc_transport_streams_active`; labels remain bounded and never include correlation, trace, SKU, or item identifiers. During shutdown, use a second terminal for the readiness check while the first initiates termination, then confirm registry removal and the final pre-termination SLI sample.
 
 ## Chaos Monkey Demo Recipes
 
@@ -171,6 +222,7 @@ curl.exe '-sS' 'http://localhost:8082/actuator/chaosmonkey/status'
 - [Deterministic testing and quality gates](docs/JUNIOR_ENGINEER_GUIDE.md#8-testing-distributed-code-deterministically-no-reflection)
 - [Observability and Chaos Monkey](docs/JUNIOR_ENGINEER_GUIDE.md#9-observability-chaos-engineering--failure-terminology)
 - [All hands-on lab exercises](docs/JUNIOR_ENGINEER_GUIDE.md#10-hands-on-lab-exercises)
+- [Container smoke and readiness drills](docs/JUNIOR_ENGINEER_GUIDE.md#11-container-smoke-readiness--failover-drills)
 
 ## Junior Engineer Learning Path
 

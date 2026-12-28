@@ -33,6 +33,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.core.LoggerContext;
+import org.apache.logging.log4j.core.config.LoggerConfig;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
@@ -190,6 +194,38 @@ class GrpcTelemetryInterceptorsTest {
         assertEquals(1.0, registry.get("grpc.transport.rpc.outcomes")
                 .tags("side", "server", "method", UNARY.getFullMethodName(), "status", "internal")
                 .counter().count());
+    }
+
+    @Test
+    void enablesDebugCallbackLoggingWhileTheTelemetryMdcScopeIsActive() {
+        final LoggerContext loggerContext = (LoggerContext) LogManager.getContext(false);
+        final LoggerConfig loggerConfig = loggerContext.getConfiguration()
+                .getLoggerConfig(GrpcServerTelemetryInterceptor.class.getName());
+        final Level previousLevel = loggerConfig.getLevel();
+        loggerConfig.setLevel(Level.DEBUG);
+        loggerContext.updateLoggers();
+        try {
+            final ServerCall<String, String> call = mock(ServerCall.class);
+            when(call.getMethodDescriptor()).thenReturn(UNARY);
+            final ServerCallHandler<String, String> handler =
+                    (serverCall, headers) -> new ServerCall.Listener<>() {
+                        @Override
+                        public void onMessage(final String message) {
+                            assertEquals("debug-correlation", MDC.get(RpcTelemetryContext.MDC_CORRELATION));
+                            assertEquals(VALID_TRACEPARENT, MDC.get(RpcTelemetryContext.MDC_TRACEPARENT));
+                        }
+                    };
+            final GrpcServerTelemetryInterceptor interceptor =
+                    new GrpcServerTelemetryInterceptor(contextFactory, metrics);
+            final ServerCall.Listener<String> listener = interceptor.interceptCall(
+                    call, telemetryHeaders("debug-correlation", VALID_TRACEPARENT), handler);
+
+            listener.onMessage("request");
+            listener.onComplete();
+        } finally {
+            loggerConfig.setLevel(previousLevel);
+            loggerContext.updateLoggers();
+        }
     }
 
     @Test

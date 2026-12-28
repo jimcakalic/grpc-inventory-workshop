@@ -14,6 +14,7 @@ spec:
       labels:
         app: inventory-client
     spec:
+      terminationGracePeriodSeconds: 30
       containers:
         - name: inventory-client
           image: localhost/grpc-inventory-client:latest
@@ -21,6 +22,25 @@ spec:
           ports:
             - containerPort: 8085
               name: http
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 10
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            periodSeconds: 5
+            failureThreshold: 2
+            successThreshold: 1
           env:
             - name: GRPC_REGISTRY_HOST
               value: "grpc-registry"
