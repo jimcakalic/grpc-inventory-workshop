@@ -2,6 +2,9 @@
 target/
 **/target/
 
+# book output
+docs/suiren/dist/
+
 # IntelliJ IDEA local project state
 .idea/
 *.iml

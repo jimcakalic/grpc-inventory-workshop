@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 230" width="760" height="230" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-ember" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#9a3412"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="758" height="228" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="24" y="28" font-size="14" font-weight="700" fill="#1e293b">Figure 3.1: Strong Objects vs. Anemic Data Bags</text>
+  <text x="24" y="46" font-size="11" fill="#475569">Commands enter the aggregate; sealed outcomes and immutable mementos leave it</text>
+  <line x1="24" y1="56" x2="736" y2="56" stroke="#cbd5e1" stroke-width="1"/>
+  <rect x="28" y="94" width="168" height="68" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+  <text x="112.0" y="120" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">ReserveCommand</text>
+  <text x="112.0" y="138" text-anchor="middle" font-size="10.5" fill="#475569">qty, idempotencyKey</text>
+  <text x="112.0" y="153" text-anchor="middle" font-size="10" fill="#475569">immutable input</text><line x1="196" y1="128" x2="250" y2="128" stroke="#9a3412" stroke-width="1.8" marker-end="url(#arrow-ember)"/>
+  <text x="223.0" y="121.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#9a3412">reserve()</text><rect x="254" y="78" width="210" height="100" rx="6" fill="#fff7ed" stroke="#9a3412" stroke-width="1.8"/>
+  <text x="359.0" y="104" text-anchor="middle" font-size="12" font-weight="700" fill="#7c2d12">InventoryItem</text>
+  <text x="359.0" y="122" text-anchor="middle" font-size="10.5" fill="#475569">Owns invariants (no setters)</text>
+  <text x="359.0" y="137" text-anchor="middle" font-size="10" fill="#475569">Ask, Don't Tell</text><line x1="464" y1="108" x2="520" y2="98" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="492.0" y="96.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">outcome</text><rect x="524" y="72" width="208" height="52" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+  <text x="628.0" y="98" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">Sealed Outcome</text>
+  <text x="628.0" y="116" text-anchor="middle" font-size="10.5" fill="#475569">Reserved | Insufficient | Duplicate</text><line x1="464" y1="148" x2="520" y2="158" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="492.0" y="146.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">snapshot()</text><rect x="524" y="134" width="208" height="52" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+  <text x="628.0" y="160" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">Record Memento</text>
+  <text x="628.0" y="178" text-anchor="middle" font-size="10.5" fill="#475569">Immutable state copy</text>
+</svg>
