@@ -49,7 +49,7 @@ An in-process test is excellent for checking adapter mappings and service contra
 
 ## The Starter Learning Path
 
-The public `suiren-starter` repository is one small Maven module. Its `GrpcInventoryClient.lookupStock` method is intentionally unimplemented, and its unchanged contract test has three cases. On a fresh checkout, the test phase is expected to report `UnsupportedOperationException`; that is the red starting state, not a passing quality gate. Implement Chapter 1 before expecting those tests to pass. The starter's PMD check is configured to fail on violations, while JaCoCo generates a report but does not enforce a numeric coverage threshold.
+The public `suiren-starter` repository is one small Maven module. Its `GrpcInventoryClient.lookupStock` method is intentionally unimplemented, and its unchanged contract test has three cases. On a fresh checkout, the test phase is expected to report `UnsupportedOperationException`; that is the red starting state, not a passing quality gate. Implement Chapter 1 before expecting those tests to pass. The fresh starter's PMD check is configured to fail on violations, while JaCoCo generates a report without a numeric threshold. In Chapter 1, you add a measured coverage floor to your working copy and keep it active as the code grows.
 
 Chapters 1–3 remain prescriptive: they teach the existing lookup adapter, then propose a reservation schema and domain model as exercises. The later chapters describe incremental architecture that the starter does not already contain. They do not silently add Spring Boot, persistence, a registry, shard modules, or the workshop's transport implementations. The capstone will explain the migration path and distinguish demonstrated code from proposed exercise work.
 

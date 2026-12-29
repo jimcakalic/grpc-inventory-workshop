@@ -34,8 +34,8 @@ Measured after all four foundations chapters and Chapters 1–12 expansions. Fou
 
 | Chapter | Baseline instructional / exercise | Revised instructional words | Revised exercise words | Revised ratio |
 | --- | ---: | ---: | ---: | ---: |
-| Part I Foundations — The Network Is Not a Method Call | New | 1,178 | 301 | 3.91:1 |
-| 1 — Why `main()` Breaks at the Network Boundary | 750 / 143 | 1,249 | 324 | 3.85:1 |
+| Part I Foundations — The Network Is Not a Method Call | New | 1,196 | 301 | 3.97:1 |
+| 1 — Why `main()` Breaks at the Network Boundary | 750 / 143 | 1,796 | 546 | 3.29:1 |
 | 2 — Designing the `.proto` Seam Without Leaking State | 248 / 95 | 1,148 | 287 | 4.00:1 |
 | 3 — Objects, Not Bags of Data | 157 / 139 | 897 | 264 | 3.40:1 |
 | Part II Foundations — State Changes, Retries, and Recovery | New | 1,329 | 339 | 3.92:1 |
@@ -46,9 +46,9 @@ Measured after all four foundations chapters and Chapters 1–12 expansions. Fou
 | 7 — Explicit Lifecycle and Graceful Shutdown | 358 / 247 | 1,825 | 543 | 3.36:1 |
 | 8 — Service Discovery and Shard Routing | 411 / 253 | 1,422 | 474 | 3.00:1 |
 | 9 — Bidirectional Streaming and Backpressure | 429 / 232 | 1,588 | 498 | 3.19:1 |
-| Part IV Foundations — Evidence, Operations, and Limits | New | 1,361 | 374 | 3.64:1 |
+| Part IV Foundations — Evidence, Operations, and Limits | New | 1,377 | 389 | 3.54:1 |
 | 10 — Observability: Logs, Metrics, and Trace Context | 377 / 273 | 1,686 | 483 | 3.49:1 |
-| 11 — Automated Architecture Gates (PMD, JaCoCo, and Tests) | 343 / 271 | 1,359 | 428 | 3.18:1 |
-| 12 — Capstone: Integrating the Resilient Inventory Mesh | 353 / 277 | 1,924 | 593 | 3.24:1 |
+| 11 — Automated Architecture Gates (PMD, JaCoCo, and Tests) | 343 / 271 | 1,396 | 452 | 3.09:1 |
+| 12 — Capstone: Integrating the Resilient Inventory Mesh | 353 / 277 | 1,965 | 593 | 3.31:1 |
 
 All 16 chapters now have revised counts. The numeric target is checked alongside technical accuracy and teaching quality; it is not a substitute for either.

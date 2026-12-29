@@ -130,7 +130,7 @@ This appendix provides concise answers and reasoning notes for the foundations c
 3. **What does 100% JaCoCo class coverage guarantee?**
    It means every counted class had some instrumented code execute. It does not mean every method, branch, invariant, or assertion was tested.
 4. **Why is the starter's red test phase not evidence that PMD and JaCoCo passed?**
-   The failing Chapter 1 test phase stops the fresh starter build before `verify` goals run. After the adapter is implemented, PMD can run and JaCoCo can generate a report, but the starter still has no numeric JaCoCo check.
+   The failing Chapter 1 test phase stops the fresh starter build before `verify` goals run. The published starter has no numeric JaCoCo check; after implementing the adapter, the reader adds a measured check to their own copy in Chapter 1.
 
 ## Chapter 10: Observability: Logs, Metrics, and Trace Context
 1. **Why use a `ServerInterceptor` for timing instead of `System.nanoTime()` in every method?**  

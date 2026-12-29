@@ -8,6 +8,7 @@ Editorial completion checklist for the manuscript and its companion `suiren-star
 - [x] Add the unnumbered Part I foundations chapter on local/remote calls, data boundaries, uncertainty, types, and the starter learning path.
 - [x] Provide the public starter clone location and accurately explain its intentionally red Chapter 1 baseline and actual PMD/JaCoCo setup.
 - [x] **Chapter 1:** Expand the lookup trace and map each unchanged contract test to its observable outcome.
+- [x] **Chapter 1:** Establish an evidence-based coverage check after the lookup exercise and keep it active as later code and tests grow.
 - [x] **Chapter 2:** Explain Protobuf defaults, presence, compatibility, mapping direction, and a worked reservation contract.
 - [x] **Chapter 3:** Explain aggregate ownership, command and memento invariants, SKU validation, and exhaustive switch limits.
 - [x] Update foundations and Chapter 1–3 questions and Appendix B answers; record revised Part I ratios.
@@ -32,7 +33,7 @@ Editorial completion checklist for the manuscript and its companion `suiren-star
 
 - [x] Add the unnumbered Part IV foundations chapter on evidence scope, telemetry, and staged migration.
 - [x] **Chapter 10:** Document actual metadata precedence, MDC cleanup, meter IDs/tags, cardinality, and timeout semantics.
-- [x] **Chapter 11:** Distinguish the starter's report-only JaCoCo from the workshop's enforced per-module gates.
+- [x] **Chapter 11:** Distinguish the fresh starter's report-only JaCoCo, the learner's Chapter 1 floor, and the workshop's enforced per-module gates.
 - [x] **Chapter 12:** Reconcile the actual reactor, multiplexed request path, local recovery, SSE updates, and migration route.
 - [x] Update both appendices, Part IV visuals, prompt entries, and all 16 revised ratios.
 

@@ -5,7 +5,7 @@
 ::: lecture
 ## Learning Objectives
 
-After this chapter, you should be able to trace a blocking lookup across the gRPC stack, explain what a deadline does and does not prove, and map each unchanged starter contract case to a domain outcome without allowing transport types to escape the adapter.
+After this chapter, you should be able to trace a blocking lookup across the gRPC stack, explain what a deadline does and does not prove, map each unchanged starter contract case to a domain outcome, and establish an evidence-based coverage gate for the code you develop.
 
 ## Lecture Notes: Local Calls, Buffering, TCP/gRPC Mechanics, and Boundary Discipline
 
@@ -94,12 +94,76 @@ try {
 }
 ```
 
+### Build Tests and a Coverage Gate Early
+
+The three contract cases establish important mappings, but they are not an exhaustive specification of your adapter. For example, the walkthrough also chooses to reject null and blank SKUs. Write your own tests for those policies in a separate test class and assert the intended exception; do not modify `UnaryLookupContractTest`. Examine the remaining uncovered handwritten code and decide which observable behaviors deserve tests. Executing a path is not enough: a test should fail when the behavior it claims to protect is wrong.
+
+The public starter initially attaches JaCoCo's agent and generates a report, but does not check a threshold. First finish the lookup implementation and run `mvn -B -fae clean verify` from the starter root. Once the tests and PMD pass, open `target/site/jacoco/index.html`. Inspect the instruction count for the handwritten classes and their source views, not just the overall percentage: the original report also includes generated Protobuf code. Coverage counts bytecode execution, not correctness, and a bundle-wide percentage can hide gaps in an individual class.
+
+To measure the same meaningful scope in the report and the gate, exclude the generated Java package from both. The starter's `inventory.proto` sets `java_package` to `org.suiren.proto.v1`; JaCoCo filters class-file paths, so the corresponding pattern is `org/suiren/proto/v1/**`. Keep handwritten application and domain classes included. If you later change the generated package, revisit the pattern instead of excluding a broader area just to make the check pass.
+
+Replace only the existing `jacoco-maven-plugin` element in your starter's `pom.xml` with the following complete plugin configuration. Keep the existing `jacoco.plugin.version` property and all other plugins. The shared `configuration` applies the same exclusion to `report` and `check`; `prepare-agent` continues to attach the coverage agent before tests. `BUNDLE` means this rule measures the included classes together within this one module. The `INSTRUCTION` / `COVEREDRATIO` limit is a fraction between zero and one, not a percent integer.
+
+```xml
+<plugin>
+    <groupId>org.jacoco</groupId>
+    <artifactId>jacoco-maven-plugin</artifactId>
+    <version>${jacoco.plugin.version}</version>
+    <configuration>
+        <excludes>
+            <exclude>org/suiren/proto/v1/**</exclude>
+        </excludes>
+    </configuration>
+    <executions>
+        <execution>
+            <id>prepare-agent</id>
+            <goals>
+                <goal>prepare-agent</goal>
+            </goals>
+        </execution>
+        <execution>
+            <id>report</id>
+            <phase>verify</phase>
+            <goals>
+                <goal>report</goal>
+            </goals>
+        </execution>
+        <execution>
+            <id>check</id>
+            <phase>verify</phase>
+            <goals>
+                <goal>check</goal>
+            </goals>
+            <configuration>
+                <rules>
+                    <rule>
+                        <element>BUNDLE</element>
+                        <limits>
+                            <limit>
+                                <counter>INSTRUCTION</counter>
+                                <value>COVEREDRATIO</value>
+                                <minimum>${coverage.instruction.minimum}</minimum>
+                            </limit>
+                        </limits>
+                    </rule>
+                </rules>
+            </configuration>
+        </execution>
+    </executions>
+</plugin>
+```
+
+Add `<coverage.instruction.minimum>0.00</coverage.instruction.minimum>` to the existing top-level `<properties>` temporarily. Run `mvn -B -fae clean verify` again and inspect the new report: the generated package should be absent, while handwritten classes remain visible. Review uncovered behavior and add meaningful assertions before choosing a lasting threshold. Set the property to a decimal no higher than the measured, well-tested instruction ratio; for example, if the report shows 84%, `0.84` is a possible starting point, not a universal target. If rounding the displayed percentage obscures the exact value, choose a slightly lower decimal and confirm it with `verify`. Record the measured ratio, chosen threshold, and any consciously deferred cases. A temporary zero establishes the measurement scope; it is not the finished gate.
+
+The threshold is a floor for future changes, not permission to stop testing once the number passes. A new class or branch can reduce the bundle's ratio; review its report and add tests for its behavior during the same exercise. Do not remove assertions, skip tests, lower the established floor, or exclude handwritten code just to recover a green build. An intentional change to the threshold or measurement scope needs review and an explanation. Chapter 11 revisits branch and class counters, per-module checks, and why none substitutes for human judgment.
+
 ### Recap
 
 - Buffer acceptance and TCP acknowledgement do not establish that business code ran.
 - A deadline describes the caller's wait budget, not the server's final state.
 - The three starter tests distinguish two successful replies from an unreachable-server status.
 - Translate transport and protobuf observations once, at the client adapter boundary.
+- Add meaningful tests and establish a measured JaCoCo floor before starting later exercises.
 
 ### Check Your Intuition
 *(Answers and reasoning appear in Appendix B.)*
@@ -130,5 +194,11 @@ Before changing the method, write down the input, transport observation, and exp
 
 Compare a reachable server returning `found=false`, an unreachable server, and a server that has a reply ready only after the client deadline. For each case, write the client-visible event, the adapter's outcome, and what remains unknown about server execution. Identify which two cases may both appear as a status to the client and why a status must not be rewritten as `NotFound`.
 
+## Applied Exercise: Establish and Challenge Your Coverage Floor
+
+Complete the lookup adapter first, leave the three contract tests unchanged, and add separate tests for the input policies and other uncovered behaviors you can meaningfully assert. Apply the JaCoCo configuration above, inspect the handwritten-only report, and set a nonzero floor informed by your measured result. Save the original selected value before testing the gate.
+
+Demonstrate that the check can fail without weakening any test. If the measured instruction ratio is below 100%, temporarily set `coverage.instruction.minimum` to a valid decimal above the actual ratio, up to `1.00`. Run `mvn -B -fae clean verify`: confirm tests and PMD passed and the build failed specifically at the JaCoCo check. Restore the selected floor and rerun the same command successfully. If the actual ratio is already 100%, do the demonstration in a disposable copy of your completed starter instead: add a temporary, untested handwritten production class in an included package, set its copy's floor to `1.00`, and verify that the JaCoCo check fails. Discard the copy; do not add the probe to your working starter. Record the failed check and the final passing result, and keep the original floor active as you add code and tests in subsequent chapters.
+
 ## Verification Gate
-On a fresh checkout, the test phase is expected to fail because `lookupStock` throws `UnsupportedOperationException`. After implementing the adapter, run `mvn -B -fae clean verify`: confirm all three unchanged tests pass and PMD reports zero violations. The starter generates a JaCoCo report but does not enforce a numeric coverage threshold.
+On a fresh checkout, the test phase is expected to fail because `lookupStock` throws `UnsupportedOperationException`. After implementing the adapter and the exercise's gate, run `mvn -B -fae clean verify`: confirm all three unchanged contract tests and your additional tests pass, PMD reports zero violations, and the JaCoCo `check` meets your recorded nonzero instruction floor. Verify that the report excludes generated Protobuf classes, not handwritten classes. Keep the check active in later exercises.

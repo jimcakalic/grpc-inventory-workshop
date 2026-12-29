@@ -51,7 +51,7 @@ Never add `correlationId`, `traceparent`, `tracestate`, SKU, order key, or idemp
 
 ### Evidence Gates: Questions Each Can Answer
 
-The starter's `org.suiren:suiren-starter:1.0.0-SNAPSHOT` is one Maven module. It runs the unchanged `UnaryLookupContractTest` cases, configures PMD with `failOnViolation=true`, and binds JaCoCo's `report` goal at `verify`; it has no JaCoCo `check` threshold. On a fresh checkout, the test phase fails with `UnsupportedOperationException` from the intentionally incomplete Chapter 1 adapter, so later verification goals do not establish a green baseline. After Chapter 1 is implemented, those tests establish only their three in-process lookup mappings.
+The public starter's `org.suiren:suiren-starter:1.0.0-SNAPSHOT` is one Maven module. Its original POM configures PMD with `failOnViolation=true` and binds JaCoCo's `report` goal at `verify`, but has no JaCoCo `check` threshold. On a fresh checkout, the unchanged `UnaryLookupContractTest` cases fail with `UnsupportedOperationException` from the intentionally incomplete Chapter 1 adapter, so later verification goals do not establish a green baseline. Chapter 1 has you implement the adapter, add tests, and establish a measured instruction-coverage floor in your working copy. The original three tests still establish only their in-process lookup mappings.
 
 The workshop reactor has a different quality configuration. The root build enables PMD `check` during `verify` with `failOnViolation=true`, uses a project ruleset, and excludes generated Protobuf sources. JaCoCo runs per module with `BUNDLE` thresholds of 100% covered classes and at least 95% instruction and branch coverage; generated Protobuf packages are excluded. The build is stricter, but its results answer only the configured rule and execution questions.
 
@@ -79,7 +79,7 @@ More telemetry improves diagnosis only when names, units, labels, and sampling s
 - Correlation IDs, W3C trace context, MDC, metrics, and tests answer different questions.
 - The transport's method labels cap at 100 plus `__overflow__`; identifiers never become metric tags.
 - The inventory `pod` tag currently means stable logical shard identity.
-- Starter PMD is enforced and starter JaCoCo reports; numeric JaCoCo checks belong to the workshop reactor.
+- The fresh starter reports coverage; the Chapter 1 working copy and workshop reactor have distinct numeric checks.
 - Gates measure configured rules and exercised code, not correctness of every invariant.
 
 ### Further Reading & References
@@ -103,7 +103,7 @@ For one reserve frame, write the metadata keys, MDC keys, structured log fields,
 
 ## Applied Exercise: Compare the Two Gates
 
-Open the starter POM and the workshop root POM. Record the PMD execution, JaCoCo goal, thresholds, and generated-source exclusions for each. Explain why the starter's red `lookupStock` tests stop before a passing gate, and which workshop threshold is absent from the starter. Do not copy reactor test counts or module names into the starter's current-state description.
+Compare the public starter's original POM, your Chapter 1 working copy, and the workshop root POM. Record the PMD execution, JaCoCo goals, thresholds, and generated-source exclusions for each. Explain why the fresh starter's red `lookupStock` tests stop before a passing gate, and how your measured instruction floor differs from the workshop's three counters. Do not copy reactor test counts or module names into the starter's current-state description.
 
 ## Applied Exercise: Bound a Metrics Budget
 
@@ -111,7 +111,7 @@ Assume four RPC method names, seven gRPC status values, two sides, and two messa
 
 ## Applied Exercise: Write an Honest Gate Report
 
-Given three results—starter tests fail with the expected `UnsupportedOperationException`; PMD has not run because Maven stopped in the test phase; JaCoCo has no configured percentage check in the starter—write a one-sentence status for each goal. Then compare a hypothetical workshop run with all tests passing, PMD passing, and JaCoCo at its thresholds. Explain what you may claim about the configured suite and what still requires an operational or domain-specific test.
+Given three results—fresh starter tests fail with the expected `UnsupportedOperationException`; PMD has not run because Maven stopped in the test phase; the original starter has no configured percentage check—write a one-sentence status for each goal. Then compare your Chapter 1 working copy's measured check and a hypothetical workshop run with all tests, PMD, and JaCoCo passing. Explain what you may claim about each configured suite and what still requires an operational or domain-specific test.
 
 ## Verification Note
 

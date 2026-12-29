@@ -35,7 +35,7 @@ mvn -B -fae clean verify
 2. Production and test code compile cleanly under Java 21.
 3. **The three `UnaryLookupContractTest` cases fail with `UnsupportedOperationException`** in the intentionally unimplemented `org.suiren.client.GrpcInventoryClient.lookupStock(String sku)`.
 
-That expected red test phase is your **Chapter 1 starting line**, not a successful verification gate. Do not modify `UnaryLookupContractTest` to make it pass. After implementing the adapter in Chapter 1, rerun the command and expect the tests and PMD check to pass; JaCoCo generates a report, but this starter POM does not enforce a numeric coverage threshold.
+That expected red test phase is your **Chapter 1 starting line**, not a successful verification gate. Do not modify `UnaryLookupContractTest` to make it pass. After implementing the adapter in Chapter 1, rerun the command and expect the tests and PMD check to pass. The fresh starter generates a JaCoCo report without enforcing a numeric threshold; Chapter 1 then guides you to establish a measured coverage floor in your own copy.
 
 ## Repository Map (Chapter 1)
 

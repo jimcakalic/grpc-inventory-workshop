@@ -29,7 +29,7 @@ The same principle applies to exceptions and concurrency. A test that only asser
 
 ### Starter Configuration Versus Workshop Reactor
 
-Do not copy the workshop's gate claim into the starter's README. The public starter is one Maven module with group/artifact `org.suiren:suiren-starter:1.0.0-SNAPSHOT`. Its PMD plugin has `failOnViolation=true`; its JaCoCo configuration prepares the agent and runs `report` at `verify`, but it has no `check` execution or numeric threshold. On a fresh checkout, the three unchanged lookup tests fail first with `UnsupportedOperationException`. Since the test phase fails, the build does not reach a successful verify result or a passing JaCoCo report. After Chapter 1 is implemented, the tests and PMD can pass and JaCoCo can report; the starter still does not enforce a percentage.
+Do not copy the workshop's gate claim into the public starter's README. The public starter is one Maven module with group/artifact `org.suiren:suiren-starter:1.0.0-SNAPSHOT`. Its original PMD plugin has `failOnViolation=true`; JaCoCo prepares the agent and runs `report` at `verify`, but the original POM has no `check` execution or numeric threshold. On a fresh checkout, the three unchanged lookup tests fail first with `UnsupportedOperationException`. Since the test phase fails, the build does not reach a successful verify result or a passing JaCoCo report. In Chapter 1 you implement the lookup, add meaningful tests, and configure a measured instruction-coverage floor in your own copy. That learner-selected floor is not the published baseline or the workshop's three thresholds.
 
 The reference workshop root is a Maven aggregator with six artifact modules: `proto`, `grpc-transport`, `common-grpc`, `registry`, `inventory-server`, and `inventory-client`. The root enables PMD `check` at `verify` with `failOnViolation=true`, imports the standard categories plus its project ruleset, and excludes generated sources. The JaCoCo plugin runs a `BUNDLE` check in each module with thresholds of 100% class coverage, 95% instruction coverage, and 95% branch coverage. Generated Protobuf classes are excluded; handwritten application and transport classes are not broadly excluded. A module that has no handwritten code should be interpreted by its actual counters, not by an invented test count.
 
@@ -38,6 +38,7 @@ The root custom ruleset excludes `LoosePackageCoupling` because no package/class
 | Repository | JUnit tests | PMD | JaCoCo |
 | :--- | :--- | :--- | :--- |
 | Fresh starter | Three Chapter 1 contract cases intentionally fail until the adapter is implemented | Enforced at verification with the starter ruleset | Report-only; no numeric check |
+| Chapter 1 working copy | Original contract tests and learner-added behavior tests | Starter check remains enforced | Learner-selected instruction floor; generated Protobuf excluded |
 | Workshop reactor | Tests run across the six artifact modules; generated contracts are exercised through adapters | Root `check` fails the build on configured violations | Per-bundle thresholds: 100% class, 95% instruction, 95% branch; generated Protobuf excluded |
 
 ### Bundle Thresholds: Read the Counters
@@ -63,7 +64,7 @@ Strict coverage thresholds can encourage tests for small value types and may be 
 ### Recap
 
 - Tests establish asserted scenarios; PMD evaluates configured source rules; JaCoCo measures bytecode execution.
-- The starter's JaCoCo goal is report-only, while the workshop reactor enforces bundle thresholds.
+- The fresh starter is report-only; the Chapter 1 working copy and the workshop enforce different bundle checks.
 - The fresh starter's expected test failure means its later verify gates have not passed.
 - A green gate is scoped evidence; retain meaningful assertions and review uncovered cases.
 
@@ -82,22 +83,22 @@ Strict coverage thresholds can encourage tests for small value types and may be 
 
 ## Cleanroom Brief
 
-Audit the starter and the full reactor against their actual tests, PMD rules, and JaCoCo configuration. Do not modify grading tests or present a report-only goal as an enforced coverage gate.
+Audit the original starter, your Chapter 1 working copy, and the full reactor against their actual tests, PMD rules, and JaCoCo configuration. Do not modify grading tests or present a report-only goal as an enforced coverage gate.
 
 ## Invariants
 
 - The three starter contract tests remain unchanged and the baseline failure is described accurately.
 - No PMD violations are hidden by broad suppressions or disabled rules.
-- JaCoCo thresholds apply to handwritten code with generated Protobuf classes excluded.
+- The learner's JaCoCo floor and workshop thresholds apply to handwritten code with generated Protobuf classes excluded.
 - A test must assert the domain result or invariant it claims to verify.
 
 ## Portable Prompt Contract
 ```text
-Task: Audit verification evidence in the starter and workshop without weakening either repository's configured gates.
+Task: Audit verification evidence in the original starter, the Chapter 1 working copy, and the workshop without weakening configured gates.
 
 Invariants:
 - Keep grading tests unchanged.
-- Distinguish the starter's JaCoCo report from the workshop's numeric check.
+- Distinguish the original starter's report, the learner's measured floor, and the workshop's numeric checks.
 - Preserve meaningful behavior assertions and generated-source exclusions.
 
 Constraints:
@@ -111,7 +112,7 @@ Verification:
 
 ## Applied Exercise: Read the Gate Configuration
 
-From the starter POM and the workshop root POM, make a two-column inventory of test phase, PMD execution, JaCoCo report/check execution, thresholds, and generated-source exclusions. Predict which goals run after the starter's intentionally failing tests. Then choose one behavior (for example, duplicate reservation replay) and write an assertion that proves its state effect rather than merely invoking its code.
+From the original starter POM, your working-copy POM, and the workshop root POM, make a three-column inventory of test phase, PMD execution, JaCoCo report/check execution, thresholds, and generated-source exclusions. Predict which goals run after the fresh starter's intentionally failing tests. Then choose one behavior (for example, duplicate reservation replay) and write an assertion that proves its state effect rather than merely invoking its code.
 
 ## Prompt Clinic (Common Trap)
 
@@ -125,4 +126,4 @@ Do not make a build green by deleting an assertion, skipping a test, suppressing
 
 ## Verification Gate
 
-Run the starter baseline only to observe its expected red Chapter 1 test phase; do not call it a green gate. After Chapter 1 implementation, confirm the starter's tests and PMD pass and describe JaCoCo as report-only. For the workshop reactor, run `mvn -B -fae clean verify` and verify configured thresholds module by module.
+Describe the fresh starter's expected red Chapter 1 test phase and report-only configuration without calling it a green gate. In your working copy, confirm the tests, PMD, and your Chapter 1 JaCoCo floor pass. For the workshop reactor, run `mvn -B -fae clean verify` and verify its separately configured thresholds module by module.
