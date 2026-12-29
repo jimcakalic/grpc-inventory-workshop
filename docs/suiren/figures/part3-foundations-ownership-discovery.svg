@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="430" viewBox="0 0 1000 430" role="img" aria-labelledby="title description">
+  <title id="title">Shard ownership and endpoint discovery are separate decisions</title>
+  <desc id="description">A deterministic function maps an SKU to a logical shard under a fixed topology. A registry watch maps that shard to a current instance and network address. Changing shard count requires migration and fencing; heartbeat expiry does not prove an old owner stopped.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#9a3412" /></marker>
+    <style>
+      .head { font: 700 20px Arial, sans-serif; fill: #1e293b; }
+      .text { font: 15px Arial, sans-serif; fill: #334155; }
+      .small { font: 13px Arial, sans-serif; fill: #475569; }
+      .box { fill: #f8fafc; stroke: #64748b; stroke-width: 2; rx: 12; }
+      .owner { fill: #fff7ed; stroke: #c2410c; stroke-width: 2; rx: 12; }
+      .arrow { stroke: #9a3412; stroke-width: 3; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect width="1000" height="430" fill="#ffffff" />
+  <text x="35" y="42" class="head">Two questions, two mechanisms</text>
+  <text x="35" y="87" class="text">Which logical shard owns this SKU?</text>
+  <rect x="35" y="105" width="155" height="72" class="box" />
+  <text x="62" y="136" class="head">SKU-42</text>
+  <text x="57" y="159" class="small">stable key</text>
+  <rect x="255" y="105" width="250" height="72" class="owner" />
+  <text x="280" y="136" class="head">floorMod(hash, N)</text>
+  <text x="280" y="159" class="small">pure under fixed N</text>
+  <rect x="570" y="105" width="155" height="72" class="box" />
+  <text x="595" y="136" class="head">shard 1</text>
+  <text x="591" y="159" class="small">logical owner</text>
+  <line x1="192" y1="141" x2="252" y2="141" class="arrow" />
+  <line x1="507" y1="141" x2="567" y2="141" class="arrow" />
+
+  <text x="35" y="222" class="text">Where is that shard right now?</text>
+  <rect x="35" y="240" width="205" height="72" class="box" />
+  <text x="60" y="271" class="head">Registry watch</text>
+  <text x="60" y="294" class="small">revision + endpoint set</text>
+  <rect x="305" y="240" width="255" height="72" class="box" />
+  <text x="330" y="271" class="head">instance + shard</text>
+  <text x="330" y="294" class="small">attributes from snapshot</text>
+  <rect x="625" y="240" width="220" height="72" class="owner" />
+  <text x="650" y="271" class="head">host : port</text>
+  <text x="650" y="294" class="small">current transport target</text>
+  <line x1="242" y1="276" x2="302" y2="276" class="arrow" />
+  <line x1="562" y1="276" x2="622" y2="276" class="arrow" />
+
+  <rect x="35" y="350" width="930" height="55" fill="#fff7ed" stroke="#c2410c" stroke-width="1.5" rx="8" />
+  <text x="55" y="374" class="small">Changing N is a data migration; a missed heartbeat is not proof the old writer stopped.</text>
+  <text x="55" y="395" class="small">A new ownership epoch needs fencing at the state boundary; endpoint discovery alone does not provide it.</text>
+</svg>

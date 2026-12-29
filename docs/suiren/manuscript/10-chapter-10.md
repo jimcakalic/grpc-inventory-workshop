@@ -3,94 +3,139 @@
 *Part IV: Observability, Quality Gates & Capstone Synthesis*
 
 ::: lecture
-## Lecture Notes: Seeing Inside a Distributed System Without a Debugger
+## Learning Objectives
 
-In a single-process Java program, you can set a breakpoint in your IDE and inspect every variable. In a distributed system, a single user request might cross a client, a registry, and two shards across separate machines. When something slows down or fails, you cannot pause the whole fleet in a debugger. Instead, you rely on **observability**—the ability to understand internal state from the outside using three pillars:
+After this chapter, you should be able to trace metadata and MDC through asynchronous gRPC callbacks, distinguish correlation from span-based tracing, interpret the transport and inventory meter families, and explain how status and frame-timeout accounting differ.
 
-### Distilled Flint: The Three Pillars of Observability
+## Lecture Notes: Observe a Request Across Boundaries
 
-1. **Structured logs:** Machine-readable log lines carrying key fields (`correlationId`, `sku`, `shardId`, `outcome`) rather than vague free-text messages.
-2. **Metrics:** Low-cost numeric counters and timers (request count, error rate, p95/p99 latency) aggregated over time to spot trends and trigger alerts.
-3. **Trace / correlation context:** A unique ID propagated across gRPC metadata headers so you can stitch together every log line belonging to one request across services.
+A reservation can cross a browser-facing client, a registry-discovered channel, a shard session, and a server callback on a reused executor thread. No debugger can freeze all of those processes at once. Observability combines structured logs for one event, metrics for aggregate rates and durations, and trace context for causal relationships. Tests and live drills provide separate evidence about selected behavior; they are not additional telemetry pillars.
 
-### The Object-Oriented Core: Patterns, Principles, and Consequences
+### Worked Trace: `correlation-id` and W3C Context
 
-* **Interceptor / Decorator Pattern (Gamma et al., 1994):** Use gRPC `ClientInterceptor` and `ServerInterceptor` to capture timing, correlation IDs, and status codes automatically around every RPC—without cluttering business methods with logging code.
-* **Cross-Cutting Concerns & SRP:** Logging and metrics are cross-cutting concerns. Mixing `log.info(...)` into every domain loop lowers readability and violates SRP.
-* **Low-Cardinality Discipline:** Never put high-cardinality values (like unique `idempotency_key` UUIDs) into metric tag names; put them in structured logs instead so metrics memory does not explode.
+The transport metadata keys are `correlation-id`, `traceparent`, and `tracestate`. On an outbound client call, the interceptor gives a valid caller-supplied correlation ID and trace parent precedence independently. Missing or malformed values inherit the current gRPC context (or a validated MDC value); if none exists, the factory generates a UUID correlation ID and a random non-zero trace and span ID. A valid explicit trace parent keeps only its associated valid `tracestate`; malformed or unattached state is discarded.
 
-### Design Heuristic to Remember
+On the server, `GrpcServerTelemetryInterceptor` validates inbound metadata before invoking the service. It stores a `RpcTelemetryContext` in gRPC `Context` and enters `TelemetryScope` around listener callbacks. `MdcScope` saves the callback thread's complete previous MDC map, adds `correlationId` and `traceparent`, then clears and restores the previous map in a `finally`-backed close. This matters when Netty or an executor reuses a thread: the next request must not inherit the previous caller's values. Server response headers or trailers carry the context back, and the client interceptor binds it around `onHeaders`, `onMessage`, `onReady`, and terminal callbacks.
 
-> Propagate correlation IDs at the transport seam with interceptors, emit structured facts instead of vague prose, and keep unique IDs in logs rather than metric labels.
+`TraceParent` rejects malformed values, zero trace/span IDs, and version `ff`; it accepts a syntactically valid future version under the W3C forward-compatibility rule. `TraceState` is bounded to 512 characters and 32 members, validates member syntax, and is retained only with a valid trace parent. This prevents untrusted metadata from becoming unbounded context. The transport does not create spans, replace a parent ID with a new span ID, sample traces, or export them. It propagates context; deploying a tracing SDK is a different integration.
 
-### Failure Modes in the Wild
+Header precedence is applied per field, not as an all-or-nothing “use explicit metadata” switch. A valid explicit correlation ID can be kept while a malformed explicit `traceparent` is replaced from an inherited context or a fresh fallback. A valid explicit trace parent with no valid `tracestate` does not borrow unrelated state from another parent. This avoids accidentally joining the caller's `tracestate` to a different trace. If a valid value comes from the current gRPC context, it follows that context into the next outbound call; otherwise the factory creates only the fields that are missing.
 
-| Mistake | Named Principle or Smell Violated | What Happens in Production | Better Discipline |
+The callback wrapper is important even when the channel itself carries the metadata correctly. MDC is thread-local, while a gRPC listener may run later on a pooled executor. The interceptor binds values immediately before invoking the application callback and restores the thread's prior map in `finally`, including when the callback throws. A test that checks only the MDC value inside one direct-executor callback misses the leak case: run two calls on a reused worker, make the first callback throw, and verify that the next callback sees only its own context and that the worker's preexisting map is restored afterward.
+
+![Figure 10.1: Correlation and trace metadata are bound to callbacks, while MDC state is restored after each callback.](../figures/ch10-observability-interceptor.svg)
+
+### A Log, a Metric, and a Trace Are Not Interchangeable
+
+For one failed reservation, a structured log may include the correlation ID, SKU, shard identity, status, and outcome. The correlation ID helps find related log records, but the log store needs access controls and retention because those fields can be sensitive. A metric should answer a bounded population question such as “how many server calls returned `UNAVAILABLE`?” A trace system would add timed spans and parent-child relationships. The current transport does not install a span processor or trace exporter, so a `traceparent` header alone does not give a UI in which to inspect a span tree.
+
+The workshop exposes Prometheus-format meters at `/actuator/prometheus` when the service's Actuator endpoint is configured. Micrometer meter IDs use dot-form names; Prometheus exposition normalizes these into its text format and type-specific suffixes. A scrape is an aggregate snapshot, not a record of every frame. For timeouts, distinguish the gRPC call's terminal status from a per-frame deadline in a multiplexed bidi stream: the frame counter can increment while the enclosing long-lived gRPC stream remains open and later terminates with `OK`.
+
+### Distilled Mechanics: Exact Transport Meter Families
+
+The reusable transport admits up to 100 distinct method tag values, then aggregates additional values under `__overflow__`. It never tags correlation IDs, trace IDs, SKUs, user keys, or payloads.
+
+| Meter ID | Type | Tags | Interpretation |
 | :--- | :--- | :--- | :--- |
-| Copy-pasting timing/logging in every RPC method | **SRP** / Duplicated code | Logs diverge and miss new endpoints | Use a gRPC **Interceptor** (**Decorator**) |
-| Dropping correlation ID at the network hop | Broken observability | Cannot trace a failed request across services | Forward ID in gRPC `Metadata` headers |
-| Using `idempotency_key` as a metric tag | Cardinality explosion | Metrics backend runs out of memory | Keep unique IDs in structured logs only |
+| `grpc.transport.rpc.calls` | Counter | `side`, `method` | A client call after `start()` or a server call at interception |
+| `grpc.transport.rpc.active` | Gauge | `side`, `method` | Calls not yet terminal |
+| `grpc.transport.streams.active` | Gauge | `side`, `method` | Streaming calls not yet terminal |
+| `grpc.transport.rpc.messages` | Counter | `side`, `method`, `direction` | Request/response messages observed by the interceptors |
+| `grpc.transport.rpc.outcomes` | Counter | `side`, `method`, lowercase `status` | Terminal status distribution |
+| `grpc.transport.rpc.duration` | Timer | `side`, `method`, lowercase `status` | Started-call duration through `onClose` or server terminal callback |
+| `grpc.transport.frames.active` | Gauge | `side=client` | Pending frame correlations, not all remote work |
+| `grpc.transport.frames.timeouts` | Counter | `side=client` | A per-frame timeout that wins local completion |
 
-### Architecture Seam Sketch
+The one-shot measurement uses an atomic completion guard so client `cancel`, `onClose`, and server terminal callbacks do not decrement active gauges twice. A client metric starts on `ClientCall.start()`, not merely on interceptor creation. Server `close()` records its requested status, but the active measurement completes at the terminal listener callback because `close()` alone is not proof that the peer has finished observing the call.
 
+Read a single RPC's meter sequence carefully. The call counter records the started call; request and response message counters record messages observed at their respective interceptor boundaries; the outcome counter records the final gRPC status; the timer records duration through that terminal event. The active gauge increments when measurement begins and decrements exactly once at completion. A client call object that is created and abandoned before `start()` contributes no active call. A server may call `close(OK)` and then receive cancellation before the terminal callback; the final measurement must follow the terminal status selected by the interceptor's lifecycle guard rather than treating `close()` as immediate completion.
 
-![Figure 10.1: Correlation ID propagation via gRPC ClientInterceptor and ServerInterceptor.](../figures/ch10-observability-interceptor.svg)
-```text
-[ Client ] --(Metadata: x-correlation-id)--> [ ServerInterceptor ] ---> [ Service ]
-                                               times call & logs          pure business logic
-```
+| Event | RPC-level meter effect | Frame-level meter effect |
+| :--- | :--- | :--- |
+| Client starts a bidi session | One started call and one active stream | No frame increment until a request is admitted |
+| One request and one response message cross the interceptor | Request and response message counters increase | The matching correlation is removed when its response completes the future |
+| A local frame deadline wins while the bidi session stays open | No terminal RPC status is recorded solely for that frame | One timeout counter; one pending correlation is removed |
+| The whole session later closes with `UNAVAILABLE` | One terminal outcome and one duration sample for that RPC | Other pending correlations fail through session cleanup |
 
-### Distilled Mechanics: Metric Cardinality vs. Structured Logs
+The table explains why a frame timeout and an `UNAVAILABLE` rate must not be conflated. The timeout counter represents a local per-frame wait expiring; the outcome counter represents a gRPC call reaching a terminal status. In a long-lived session, those events may occur minutes apart or not at all for the same frame if its eventual response arrives before its deadline.
 
-Metrics systems store one time series in memory for **every unique combination of label values**. Placing a unique `idempotency_key` UUID into a metric tag creates a brand-new time series for every single request (**cardinality explosion**), eventually exhausting metrics memory.
+### Inventory Server Operation Meters
 
-![Figure 10.2: Metric cardinality explosion vs. bounded labels.](../figures/ch10-metric-cardinality.svg)
+The domain-facing recorder additionally emits `workshop.inventory.grpc.requests` with `pod` and `rpc` tags; `workshop.inventory.grpc.rpc.duration` with `pod`, `rpc`, and `status`; `workshop.inventory.grpc.active.streams` with `pod`; `workshop.inventory.grpc.retries` with `pod`; and `workshop.inventory.grpc.failures` with `pod` and `status`. The request counter is an application-operation measurement, so a multiplexed wire frame can include both an enclosing frame operation and a nested reserve/allocate operation. The retry counter means an idempotency replay observed by the dispatcher; it does not count channel reconnect attempts. Failure accounting is deliberately assigned to one layer for an `ABORTED` or `UNAVAILABLE` frame, while per-operation timers remain available.
 
-Keep metric tags strictly **low-cardinality** (such as `outcome` and `shardId`), and write unique identifiers (`correlationId`, `idempotency_key`) into **structured logs** for single-request tracing.
+The inventory recorder currently fills its `pod` tag from `ShardIdentity.instanceId`, which is `inventory-<shardId>` by default. It describes the logical shard identity, not a unique Kubernetes pod when overlapping replicas exist. Operational dashboards should label this scope honestly. The generic transport's `side` and bounded `method` labels provide client/server detail without using the shard ID as an unbounded identifier.
 
-### Check Your Intuition
+Keep the two metric families' units and scopes visible in dashboards. The generic `grpc.transport.rpc.duration` timer spans the instrumented client or server call; the application `workshop.inventory.grpc.rpc.duration` timer covers its inventory operation boundary. Their measured intervals need not be identical because serialization, transport buffering, and listener scheduling can happen outside the domain operation timer. Similarly, the inventory request counter counts dispatcher-level operations, while the generic call counter counts RPC lifecycles. Comparing them can reveal multiplexing, but they are not expected to match one-for-one.
+
+![Figure 10.2: Fixed meter dimensions aggregate populations; unique request identifiers stay in structured logs.](../figures/ch10-metric-cardinality.svg)
+
+### Status, Deadlines, and Cardinality Trade-Offs
+
+`ABORTED` often means a version or state precondition needs reconciliation; `UNAVAILABLE` may indicate endpoint or transport availability; `DEADLINE_EXCEEDED` means the caller's budget expired, not that the mutation did not happen. The transport timer records the status that won the RPC terminal callback. The multiplexed frame deadline is separate: it removes a future and map entry, increments the frame timeout counter, but cannot retract a frame already sent on the shared stream. The server may still apply it and later send a response with no waiting correlation.
+
+Bounding the method label set to 100 protects against a dynamic method string producing unlimited series, but it has a cost: after the budget fills, several excess names share `__overflow__`. The overflow series remains observable but does not identify which method produced a sample. Application method names are statically generated in this workshop, so the limiter is defensive protection for the reusable transport rather than a substitute for validating arbitrary user input elsewhere.
+
+### Recap
+
+- The metadata keys are `correlation-id`, `traceparent`, and `tracestate`; MDC keys are `correlationId` and `traceparent`.
+- Context scopes restore the callback thread's prior MDC, even when it is reused.
+- Correlation and W3C header propagation do not create or export tracing spans.
+- Transport metrics have exact, low-cardinality names and a 100-method budget plus overflow.
+- Inventory retry metrics count deduplicated operations; frame timeouts and RPC terminal statuses are different events.
+:::
+
+## Check Your Intuition
 *(Answers and reasoning appear in Appendix B.)*
+
 1. Why is a gRPC `ServerInterceptor` a better place for request timing than putting `System.nanoTime()` inside every service method?
 2. What is the difference between a metric and a structured log line when debugging a single failed reservation?
 3. Why should unique UUIDs stay out of metric labels?
-
-### Further Reading & References
-* Gamma, E., Helm, R., Johnson, R., & Vlissides, J. (1994). *Design Patterns: Elements of Reusable Object-Oriented Software*. Addison-Wesley. (Decorator.)
-* gRPC Authors. (n.d.). *Interceptors and Metadata*. <https://grpc.io/docs/guides/metadata/>
-:::
+4. Does forwarding `traceparent` create a distributed trace, and what are the MDC keys actually named?
 
 ## Cleanroom Brief
-Propagate correlation IDs across gRPC metadata headers and record structured call outcomes using interceptors without polluting domain logic.
+
+Trace one RPC through metadata, callback-scoped MDC, structured logs, terminal status, and low-cardinality Micrometer meters without adding transport types to the domain.
 
 ## Invariants
-- Every remote call carries or generates a correlation ID visible on both client and server logs.
-- Domain classes remain free of gRPC `Metadata` or logging framework dependencies.
+
+- Every outbound RPC carries a validated correlation ID and trace context, using explicit valid values before inherited or fallback values.
+- MDC values are restored to the callback thread's prior state after each callback.
+- Metric labels exclude unique caller, request, SKU, and correlation identifiers; method labels remain bounded.
+- Frame timeouts and terminal gRPC statuses are counted as distinct events.
 
 ## Portable Prompt Contract
 ```text
-Task: Add client and server gRPC interceptors to propagate correlation IDs and log structured outcomes.
+Task: Verify correlation, W3C metadata, callback-scoped MDC, and bounded transport SLIs in the explicit gRPC wiring.
 
 Invariants:
-- Every remote call carries or generates a correlation ID visible on both client and server logs.
-- Domain classes remain free of gRPC `Metadata` or logging framework dependencies.
+- Valid caller metadata takes precedence independently; malformed values do not fail an RPC.
+- MDC restores the entire prior thread context after normal and exceptional callbacks.
+- Metrics use fixed or bounded tags and never include correlation, trace, SKU, or idempotency identifiers.
+- Client call measurement begins at start and finishes on its terminal callback.
 
 Constraints:
-- Java 21, Spring Boot 4.2.1, explicit @Configuration / SmartLifecycle wiring.
-- Immutable record mementos, sealed outcomes, "Ask, Don't Tell".
-- Zero Lombok, zero reflection, zero *Utils/*Helper/*Common classes.
-- Do not modify grading tests to make them pass.
+- Keep transport telemetry independent of inventory and registry domain packages.
+- Distinguish context propagation from creating/exporting tracing spans.
+- Do not log full request payloads or credentials.
 
 Verification:
-- Run `mvn -B -fae clean verify` and report test, PMD, and JaCoCo status.
+- Use a reused worker, in-process unary and bidi calls, cancellation races, and SimpleMeterRegistry to assert exact meter IDs and tags.
 ```
 
+## Applied Exercise: Audit the Telemetry Contract
+
+For `correlation-id`, `traceparent`, `tracestate`, `correlationId`, and the `side`, `method`, `status`, `direction`, `pod`, and `rpc` tags, write the owner, validation rule, and allowed value set. Then explain which of the three following events changes a frame timeout counter, an RPC outcome counter, or the inventory retry counter: a response arrives late, a bidi stream closes with `UNAVAILABLE`, or a duplicate command returns its saved snapshot.
+
 ## Prompt Clinic (Common Trap)
-LLMs often log entire request payloads or put `idempotency_key` directly into Micrometer tags.
+
+Logging an entire protobuf payload can expose data, while placing a correlation UUID in a metric tag creates one time series per request. A valid `traceparent` without spans and a completed interceptor test without worker-thread reuse are also narrower evidence than they first appear.
 
 ## Tiered Hints
-1. Define a typed `Metadata.Key<String>` constant in the transport module.
-2. Wrap `ServerCall.Listener` or `ForwardingClientCall` cleanly to record status on completion.
-3. Verify zero `io.grpc.Metadata` imports leak into the domain module.
+
+1. Treat metadata, gRPC `Context`, MDC, and Micrometer tags as separate carriers with explicit boundaries.
+2. Read the meter registration code for the exact ID and tags; don't infer names from the README or a Java field.
+3. Assert MDC restoration after a callback on a reused worker and make timeout/status ownership exactly once.
 
 ## Verification Gate
-Run `mvn -B -fae clean verify` and confirm all tests pass, PMD reports zero violations, and JaCoCo meets the repository thresholds.
+
+Run the transport telemetry and application wiring tests. Scrape `/actuator/prometheus` from a configured service and verify only bounded dimensions appear. Run `mvn -B -fae clean verify` when implementation changes; do not claim a trace backend or per-pod uniqueness unless one is actually configured.

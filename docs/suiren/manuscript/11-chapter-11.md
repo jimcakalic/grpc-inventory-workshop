@@ -3,96 +3,126 @@
 *Part IV: Observability, Quality Gates & Capstone Synthesis*
 
 ::: lecture
-## Lecture Notes: Turning Design Rules Into Automated Build Checks
+## Learning Objectives
 
-Human code reviews catch nuance, but humans get tired and overlook drift—especially when an AI coding agent generates 200 lines of code in seconds. **Automated quality gates** turn your architectural principles into repeatable checks that run on every build.
+After this chapter, you should be able to read a Maven verification lifecycle, distinguish the starter's actual checks from the workshop's reactor gates, interpret class/instruction/branch coverage, and choose tests that establish behavior rather than merely execute lines.
 
-### Distilled Flint: What Each Gate Measures
+## Lecture Notes: Evidence Has a Scope
 
-1. **Contract & Unit Tests (JUnit 5):** Verify *behavior*—does the system preserve its invariants under valid inputs, bad inputs, duplicates, and concurrency?
-2. **Static Analysis (PMD):** Inspects your source code without running it to catch complexity spikes, unused imports, dead code, and style violations early.
-3. **Code Coverage (JaCoCo):** Reports which lines and branches your tests actually executed. Low coverage flags untested paths; 100% coverage does *not* prove correctness, only that code ran.
+An automated gate gives repeatable evidence about one declared property. JUnit can show that a particular input and schedule produced an asserted outcome. PMD can show that the configured static rules found no violations in analyzed source. JaCoCo can show which instrumented instructions and branches executed and whether configured ratios passed. None of those results means “the system is correct” without qualification.
 
-### The Object-Oriented Core: Principles and Consequences
+### Distilled Mechanics: The Three Checks
 
-* **Architectural Prompting:** Automated checks constrain AI agents better than long natural-language rules. When `mvn verify` fails on a complexity violation, the agent receives exact, objective feedback.
-* **Cognitive & Cyclomatic Complexity:** Short, cohesive methods with few nested branches are easier to read, test, and refactor—for both humans and LLMs.
-* **Broken Windows Theory (Hunt & Thomas, 1999):** Leaving failing rules or warnings suppressed encourages more shortcuts. Keep gates strict and green.
+* **Behavioral tests:** Assert the externally meaningful result and state change. For a reservation, checking that a result is non-null is weaker than asserting the remaining balance, version, status, and unchanged state on rejection. In-process gRPC tests verify the adapter and service path they construct; they do not simulate DNS, kernel buffers, TLS handshakes, or a remote host.
+* **Static analysis:** PMD parses source and evaluates its selected rules. It can flag configured complexity, naming, design, or correctness patterns. It cannot infer every domain invariant or prove a race absent. `failOnViolation=true` makes reported violations fail the configured goal, but an omitted or excluded rule is not being checked.
+* **Coverage:** JaCoCo instruments bytecode and counts execution. Its `CLASS` counter reports a class covered when some instrumented code from the class ran; it does not mean every method, line, or branch was tested. Instruction and branch percentages identify unvisited bytecode and decisions, not whether assertions captured the correct semantics.
 
-### Design Heuristic to Remember
+![Figure 11.1: The workshop reactor runs tests first, then configured PMD and JaCoCo checks during verification.](../figures/ch11-quality-gates.svg)
 
-> Never rely on memory or good intentions to enforce architectural boundaries. If a rule matters enough to put in a README, enforce it in the build.
+### Worked Example: Executed Is Not Asserted
 
-### Failure Modes in the Wild
+Imagine a test calls `reserve(2)` on stock 8 and checks only `assertNotNull(outcome)`. The aggregate can return `Reserved("SKU-42", 3)` after an incorrect subtraction and the test still passes. It may execute the success branch and contribute coverage, yet fail to establish the arithmetic invariant. A stronger test asserts the typed outcome, resulting snapshot, version increment, and no mutation for insufficient stock. A separate duplicate test confirms the retry path returns the defined duplicate result without a second state change.
 
-| Mistake | Named Principle or Smell Violated | What Happens in Production | Better Discipline |
+The same principle applies to exceptions and concurrency. A test that only asserts “some exception” can pass for the wrong failure; a deterministic overlap test should assert accepted count, rejected count, and final stock. Coverage helps find a branch that no test reaches, but a branch hit by a weak assertion is not evidence that the branch's contract is correct.
+
+![Figure 11.2: Executed lines can still lack meaningful behavioral assertions.](../figures/ch11-coverage-vs-assertions.svg)
+
+### Starter Configuration Versus Workshop Reactor
+
+Do not copy the workshop's gate claim into the starter's README. The public starter is one Maven module with group/artifact `org.suiren:suiren-starter:1.0.0-SNAPSHOT`. Its PMD plugin has `failOnViolation=true`; its JaCoCo configuration prepares the agent and runs `report` at `verify`, but it has no `check` execution or numeric threshold. On a fresh checkout, the three unchanged lookup tests fail first with `UnsupportedOperationException`. Since the test phase fails, the build does not reach a successful verify result or a passing JaCoCo report. After Chapter 1 is implemented, the tests and PMD can pass and JaCoCo can report; the starter still does not enforce a percentage.
+
+The reference workshop root is a Maven aggregator with six artifact modules: `proto`, `grpc-transport`, `common-grpc`, `registry`, `inventory-server`, and `inventory-client`. The root enables PMD `check` at `verify` with `failOnViolation=true`, imports the standard categories plus its project ruleset, and excludes generated sources. The JaCoCo plugin runs a `BUNDLE` check in each module with thresholds of 100% class coverage, 95% instruction coverage, and 95% branch coverage. Generated Protobuf classes are excluded; handwritten application and transport classes are not broadly excluded. A module that has no handwritten code should be interpreted by its actual counters, not by an invented test count.
+
+The root custom ruleset excludes `LoosePackageCoupling` because no package/class coupling lists are configured; it leaves the other design rules enabled. That is a declared limit of the gate, not evidence that package coupling has been measured. A new coupling rule should either define meaningful allowed dependencies or remain an explicit review obligation; inventing lists only to suppress a warning would make the gate less honest.
+
+| Repository | JUnit tests | PMD | JaCoCo |
 | :--- | :--- | :--- | :--- |
-| Chasing 100% coverage with weak assertions | Goodhart's Law / superficial testing | Tests pass even when behavior is broken | Assert meaningful domain outcomes and invariants |
-| Silencing PMD rules with broad suppressions | Broken Windows | Complexity and coupling silently creep back in | Refactor the method into smaller, cohesive pieces |
-| Skipping `verify` after an AI-generated patch | Unverified delegation | Drift slips into `main` | Treat `mvn -B -fae clean verify` as the definition of done |
+| Fresh starter | Three Chapter 1 contract cases intentionally fail until the adapter is implemented | Enforced at verification with the starter ruleset | Report-only; no numeric check |
+| Workshop reactor | Tests run across the six artifact modules; generated contracts are exercised through adapters | Root `check` fails the build on configured violations | Per-bundle thresholds: 100% class, 95% instruction, 95% branch; generated Protobuf excluded |
 
-### Architecture Seam Sketch
+### Bundle Thresholds: Read the Counters
 
+The workshop JaCoCo check applies a `BUNDLE` rule to each artifact module. `BUNDLE` aggregates the included classes in that module; it is not one combined percentage that lets a strong module hide a weak one. The `CLASS` counter is a binary class-level measure: with a 100% threshold, every included hand-written class must execute some instrumented code. It does not assert that every method or line in each class ran. The `INSTRUCTION` counter counts executed bytecode instructions; the `BRANCH` counter counts executed outcomes of instrumented decisions such as `if` branches.
 
-![Figure 11.1: Automated JUnit 5, PMD, and JaCoCo verification pipeline.](../figures/ch11-quality-gates.svg)
-```text
-[ Code / AI Diff ] ---> [ JUnit 5 Contract Tests ] ---> [ PMD Static Rules ] ---> [ JaCoCo Gate ] ---> PASS
-```
+For example, suppose a module contains 20 included classes and all 20 have at least one executed instruction. It can meet the class threshold even if one class's rare error branch never ran. If the bundle has 10,000 instructions and 9,500 executed, it meets 95% instruction coverage; if it has 200 branches and 190 executed, it meets 95% branch coverage. Those ratios still say nothing about whether an assertion would catch a balance of 7 where the contract requires 8. Review the class and source reports to find the uncovered paths and then decide whether a meaningful test is missing.
 
-### Distilled Mechanics: Coverage Counts Execution, Not Correctness
+Generated Protobuf stubs are excluded because they are mechanically generated and not the workshop's handwritten behavior. The exclusion is path-specific to generated code; it is not a blanket exemption for application classes. The `proto` module should be interpreted from its actual included class counter and rule configuration, not assumed to be a tested domain module. The root check is the authoritative pass/fail; individual HTML reports provide diagnostic detail.
 
-A test that invokes `reserve(2)` and checks only `assertNotNull(outcome)` achieves high line coverage while failing to catch a wrong balance calculation or a broken invariant.
+Maven's lifecycle also changes what a failure proves. A test failure in `test` prevents a successful `verify` for that module, so PMD and JaCoCo executions bound later in the lifecycle have not passed for that run. With a multi-module reactor and `-fae`, Maven can continue other modules to collect more results, but the overall build remains failed. Record each module's state as passed, failed, skipped, or not reached instead of reporting only the tests that did finish.
 
-![Figure 11.2: Line coverage vs. behavioral assertions.](../figures/ch11-coverage-vs-assertions.svg)
+### A Repeatable Verification Read
 
-Treat **JaCoCo** as a gap finder (highlighting unexecuted branches), **PMD** as a structural guardrail (keeping cyclomatic complexity low), and **JUnit 5 assertions** as the proof that invariants actually hold.
+Use the same toolchain recorded by the project and run `mvn -B -fae clean verify` from the reactor root. `clean` removes prior reports, `test` runs the suite, and `verify` executes PMD and JaCoCo checks. `-fae` asks Maven to continue other modules after a module failure so the report is more complete, but the overall build remains failed. A screenshot of green test output is not enough: inspect the final reactor summary, the PMD result, the JaCoCo check for each handwritten module, and any warnings that change the meaning of the gate.
 
-### Check Your Intuition
+When a test fails, classify the failure before editing: compilation, an assertion, environment setup, or a static/coverage gate. Preserve the grading contract. Do not delete assertions, mark tests skipped, add broad suppressions, lower thresholds, or exclude a class to manufacture green output. Fix the behavior or explain why an intentionally red baseline is expected at that stage of the tutorial.
+
+### Trade-Offs and Limits
+
+Strict coverage thresholds can encourage tests for small value types and may be expensive for generated artifacts, so generated code is excluded and hand-written code remains accountable. A single `BUNDLE` percentage can hide one weak class behind another well-tested class; reports should be reviewed per package and class even when the check passes. PMD rules can enforce only what they encode. Contract tests can preserve a stable API while missing new failure modes. Quality gates are guardrails and feedback loops, not formal proofs.
+
+### Recap
+
+- Tests establish asserted scenarios; PMD evaluates configured source rules; JaCoCo measures bytecode execution.
+- The starter's JaCoCo goal is report-only, while the workshop reactor enforces bundle thresholds.
+- The fresh starter's expected test failure means its later verify gates have not passed.
+- A green gate is scoped evidence; retain meaningful assertions and review uncovered cases.
+
+### Further Reading & References
+* JaCoCo Authors. (n.d.). *JaCoCo Documentation*. <https://www.jacoco.org/jacoco/trunk/doc/>
+* PMD Authors. (n.d.). *PMD Documentation*. <https://pmd.github.io/pmd/>
+:::
+
+## Check Your Intuition
 *(Answers and reasoning appear in Appendix B.)*
+
 1. Why can a test suite achieve 95% line coverage and still miss a critical bug?
 2. How does keeping cyclomatic complexity low help both human reviewers and AI coding agents?
 3. Why is refactoring better than adding `@SuppressWarnings("PMD")`?
-
-### Further Reading & References
-* Hunt, A., & Thomas, D. (1999). *The Pragmatic Programmer*. Addison-Wesley. (Broken Windows.)
-* JaCoCo Authors. (n.d.). *JaCoCo Documentation*. <https://www.jacoco.org/jacoco/trunk/doc/>
-* PMD Authors. (n.d.). *PMD Static Code Analysis Documentation*. <https://pmd.github.io/pmd/>
-:::
+4. What does 100% JaCoCo class coverage guarantee about methods and assertions?
 
 ## Cleanroom Brief
-Audit the full multi-module repository against automated test, PMD, and JaCoCo gates without weakening rules or editing grading tests.
+
+Audit the starter and the full reactor against their actual tests, PMD rules, and JaCoCo configuration. Do not modify grading tests or present a report-only goal as an enforced coverage gate.
 
 ## Invariants
-- Zero PMD violations across all modules.
-- All JUnit 5 tests pass with zero skipped contract assertions.
-- JaCoCo meets repository thresholds without excluding domain classes.
+
+- The three starter contract tests remain unchanged and the baseline failure is described accurately.
+- No PMD violations are hidden by broad suppressions or disabled rules.
+- JaCoCo thresholds apply to handwritten code with generated Protobuf classes excluded.
+- A test must assert the domain result or invariant it claims to verify.
 
 ## Portable Prompt Contract
 ```text
-Task: Run the full verification pipeline, fix any complexity or boundary violations by refactoring, and keep all tests intact.
+Task: Audit verification evidence in the starter and workshop without weakening either repository's configured gates.
 
 Invariants:
-- Zero PMD violations across all modules.
-- All JUnit 5 tests pass with zero skipped contract assertions.
-- JaCoCo meets repository thresholds without excluding domain classes.
+- Keep grading tests unchanged.
+- Distinguish the starter's JaCoCo report from the workshop's numeric check.
+- Preserve meaningful behavior assertions and generated-source exclusions.
 
 Constraints:
-- Java 21, Spring Boot 4.2.1, explicit @Configuration / SmartLifecycle wiring.
-- Immutable record mementos, sealed outcomes, "Ask, Don't Tell".
-- Zero Lombok, zero reflection, zero *Utils/*Helper/*Common classes.
-- Do not modify grading tests to make them pass.
+- Run Maven 3.9.x and Java 21 for the workshop verification.
+- Fix implementation or configuration errors; do not lower thresholds or skip tests.
+- State exactly which module and gate failed.
 
 Verification:
-- Run `mvn -B -fae clean verify` and report test, PMD, and JaCoCo status.
+- Run `mvn -B -fae clean verify`, inspect all module summaries and per-module JaCoCo reports, and report warnings separately.
 ```
 
+## Applied Exercise: Read the Gate Configuration
+
+From the starter POM and the workshop root POM, make a two-column inventory of test phase, PMD execution, JaCoCo report/check execution, thresholds, and generated-source exclusions. Predict which goals run after the starter's intentionally failing tests. Then choose one behavior (for example, duplicate reservation replay) and write an assertion that proves its state effect rather than merely invoking its code.
+
 ## Prompt Clinic (Common Trap)
-LLMs often try to pass a failing build by deleting assertions, adding `@SuppressWarnings`, or excluding classes in `pom.xml`.
+
+Do not make a build green by deleting an assertion, skipping a test, suppressing a whole PMD category, or excluding a handwritten class from JaCoCo. Such edits change the question the gate answers instead of fixing the implementation.
 
 ## Tiered Hints
-1. Fix root causes by extracting small, cohesive methods instead of suppressing warnings.
-2. Add focused tests for untested branches rather than dummy getter tests.
-3. Run the full reactor with `-B -fae` so every module reports status.
+
+1. Read plugin executions and lifecycle phases, not just plugin names or README claims.
+2. Separate “class was touched” from “behavior was asserted” and “every branch was exercised.”
+3. Let `-fae` collect additional module results, but report a failed reactor as failed.
 
 ## Verification Gate
-Run `mvn -B -fae clean verify` and confirm all tests pass, PMD reports zero violations, and JaCoCo meets the repository thresholds.
+
+Run the starter baseline only to observe its expected red Chapter 1 test phase; do not call it a green gate. After Chapter 1 implementation, confirm the starter's tests and PMD pass and describe JaCoCo as report-only. For the workshop reactor, run `mvn -B -fae clean verify` and verify configured thresholds module by module.

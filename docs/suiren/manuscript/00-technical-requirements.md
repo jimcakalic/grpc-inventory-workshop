@@ -16,15 +16,15 @@ If `java -version` prints a version lower than 21, install a Java 21 JDK (for ex
 ## Clone the Starter Repository
 
 ```bash
-git clone <your-suiren-starter-repo-url> suiren-starter
+git clone https://github.com/jimcakalic/suiren-starter.git suiren-starter
 cd suiren-starter
 ```
 
-*(If you received the course archive as `suiren-starter-v2.zip`, unzip it instead and `cd suiren-starter-v2`.)*
+The repository is the public cleanroom baseline. If you have been given a course archive instead, use the directory name created by extracting that archive and continue with the same commands.
 
-## Run the Baseline Verification Gate
+## Record the Intentionally Red Baseline
 
-Run the full Maven build before making any edits:
+Before editing, run the full Maven command so you can distinguish the expected Chapter 1 starting failure from environment or compilation problems:
 
 ```bash
 mvn -B -fae clean verify
@@ -33,13 +33,13 @@ mvn -B -fae clean verify
 ### What to Expect on a Fresh Checkout
 1. Maven downloads dependencies and runs `protobuf-maven-plugin` to generate `org.suiren.proto.v1.*` classes from `src/main/proto/inventory.proto`.
 2. Production and test code compile cleanly under Java 21.
-3. **`UnaryLookupContractTest` fails with `UnsupportedOperationException`** in `org.suiren.client.GrpcInventoryClient.lookupStock(String sku)`.
+3. **The three `UnaryLookupContractTest` cases fail with `UnsupportedOperationException`** in the intentionally unimplemented `org.suiren.client.GrpcInventoryClient.lookupStock(String sku)`.
 
-That failing test is your **Chapter 1 starting line**. Do not modify `UnaryLookupContractTest` to make it pass.
+That expected red test phase is your **Chapter 1 starting line**, not a successful verification gate. Do not modify `UnaryLookupContractTest` to make it pass. After implementing the adapter in Chapter 1, rerun the command and expect the tests and PMD check to pass; JaCoCo generates a report, but this starter POM does not enforce a numeric coverage threshold.
 
 ## Repository Map (Chapter 1)
 
-* `pom.xml`: Java 21, gRPC-Java, Protobuf, JUnit 5, PMD (`failOnViolation=true`), and JaCoCo.
+* `pom.xml`: `org.suiren:suiren-starter:1.0.0-SNAPSHOT`, Java 21, gRPC-Java, Protobuf, JUnit 5, PMD (`failOnViolation=true`), and a JaCoCo report execution.
 * `config/pmd/ruleset.xml`: Baseline static analysis rules enforced on every build.
 * `src/main/proto/inventory.proto`: Minimal wire contract (`org.suiren.proto.v1`).
 * `src/main/java/org/suiren/domain/LookupOutcome.java`: Pure Java 21 `sealed interface` with zero gRPC or protobuf imports.

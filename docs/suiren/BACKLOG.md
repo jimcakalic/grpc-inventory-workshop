@@ -1,26 +1,52 @@
 # Suiren Documentation Completion Backlog
 
-Proposed checklist for completing the manuscript and its companion `suiren-starter` incrementally. Items remain open until implemented and verified.
+Editorial completion checklist for the manuscript and its companion `suiren-starter`. All four part expansions and the whole-book build integration are complete; the remaining notes document the scope of validation and known rendering limitations.
 
-## Front matter
+## Part I — From Procedural Java to Wire Contracts
 
-- [ ] Provide a usable clone/archive location and explain the expected red baseline.
+- [x] Measure and record the original per-chapter instructional/exercise counts with a reproducible counting method.
+- [x] Add the unnumbered Part I foundations chapter on local/remote calls, data boundaries, uncertainty, types, and the starter learning path.
+- [x] Provide the public starter clone location and accurately explain its intentionally red Chapter 1 baseline and actual PMD/JaCoCo setup.
+- [x] **Chapter 1:** Expand the lookup trace and map each unchanged contract test to its observable outcome.
+- [x] **Chapter 2:** Explain Protobuf defaults, presence, compatibility, mapping direction, and a worked reservation contract.
+- [x] **Chapter 3:** Explain aggregate ownership, command and memento invariants, SKU validation, and exhaustive switch limits.
+- [x] Update foundations and Chapter 1–3 questions and Appendix B answers; record revised Part I ratios.
 
-## Chapters
+## Part II — Deterministic State & Single-Node Correctness
 
-- [ ] **Chapter 1:** Verify the unary adapter walkthrough against the unchanged contract tests.
-- [ ] **Chapter 2:** Make protobuf extension and adapter directions explicit and runnable.
-- [ ] **Chapter 3:** Validate record invariants and SKU ownership in the aggregate examples.
-- [ ] **Chapter 4:** Add idempotency conflict behavior; correct delivery-guarantee claims.
-- [ ] **Chapter 5:** Specify per-SKU concurrency tests with distinct request keys.
-- [ ] **Chapter 6:** Define snapshot ordering and filesystem durability limitations.
-- [ ] **Chapter 7:** Explain lifecycle ordering, partial startup, and bounded draining.
-- [ ] **Chapter 8:** Introduce module extraction, discovery, ownership, and fencing limits.
-- [ ] **Chapter 9:** Distinguish inbound credits from outbound readiness and bounded queues.
-- [ ] **Chapter 10:** Document concrete correlation, MDC, and bounded-cardinality metrics.
-- [ ] **Chapter 11:** Implement and explain enforceable PMD and JaCoCo gates.
-- [ ] **Chapter 12:** Reconcile the capstone reactor, exercises, diagrams, and end-to-end verification.
+- [x] Add the unnumbered Part II foundations chapter on delivery attempts, idempotency, concurrency, and local recovery.
+- [x] **Chapter 4:** Explain replay/conflict/retention, retry budgets, at-most-once attempt limits, and the current composite-key behavior.
+- [x] **Chapter 5:** Explain per-SKU atomic transitions, visibility, shallow immutability, deterministic tests, and distinct request keys.
+- [x] **Chapter 6:** Define stock-plus-retry snapshot ordering, write-failure behavior, and filesystem durability limits.
+- [x] Update Part II questions, Appendix B reasoning, diagrams, and measured ratios.
 
-## Appendices and build
+## Part III — Distributed Coordination, Streaming & Backpressure
 
-- [ ] Correct answers, fix cross-platform document builds, and validate assets and output formats.
+- [x] Add the unnumbered Part III foundations chapter on lifecycle, ownership/discovery, TTL failure detection, and flow-control directions.
+- [x] **Chapter 7:** Explain phase ordering, partial startup, readiness, admission/drain/flush ordering, and the limits of configured shutdown bounds.
+- [x] **Chapter 8:** Explain the actual resolver/picker paths, topology agreement, TTL staleness, data movement, and fencing limits.
+- [x] **Chapter 9:** Distinguish inbound credits from outbound readiness, describe remaining buffers, and define cancellation/terminal cleanup.
+- [x] Update Part III questions, Appendix B reasoning, diagrams, prompt entries, and measured ratios.
+
+## Part IV — Observability, Quality Gates & Capstone
+
+- [x] Add the unnumbered Part IV foundations chapter on evidence scope, telemetry, and staged migration.
+- [x] **Chapter 10:** Document actual metadata precedence, MDC cleanup, meter IDs/tags, cardinality, and timeout semantics.
+- [x] **Chapter 11:** Distinguish the starter's report-only JaCoCo from the workshop's enforced per-module gates.
+- [x] **Chapter 12:** Reconcile the actual reactor, multiplexed request path, local recovery, SSE updates, and migration route.
+- [x] Update both appendices, Part IV visuals, prompt entries, and all 16 revised ratios.
+
+## Whole-book integration
+
+- [x] Update both explicit build input lists and the main-matter boundaries for the new foundations chapters without redesigning the deferred footer.
+- [x] Check all chapter and figure references, image-prompt entries, the 57-question answer mapping, and all 16 revised instructional/exercise ratios.
+- [x] Reconcile the complete table of contents, book README, appendices, and migration path from the starter to the workshop reactor.
+- [x] Build PDF and DOCX through both entry points and inspect heading order, cover/contents, footer section metadata, and embedded assets.
+
+## Validation notes
+
+- Both Bash and PowerShell build entry points completed for PDF and DOCX. The Bash entry point was run from the repository root.
+- DOCX structure preserves the cover, front-matter, and main-matter sections; heading extraction confirms foundations, numbered chapters, and appendices appear in order.
+- The PDF extraction shows the cover on page 1 and Roman-numbered contents on page 2. A page-by-page visual review of all footer placements was not completed.
+- WeasyPrint reports three unsupported CSS properties. DOCX contains 30 media entries but warns that `rsvg-convert` is unavailable for SVG PNG fallbacks; compatibility with viewers requiring PNG fallback was not visually checked.
+- The counting script reports all 16 chapters within 3:1–4:1; counts are recorded in `EDITORIAL_BALANCE.md`.

@@ -3,97 +3,155 @@
 *Part II: Deterministic State & Single-Node Correctness*
 
 ::: lecture
-## Lecture Notes: Surviving Restarts Without Breaking Encapsulation
+## Learning Objectives
 
-In-memory objects are fast, but RAM is volatile: the moment a server restarts, crashes, or deploys a new version, every in-memory map vanishes. To survive restarts, state must be written to **durable storage** (like disk or a database) and reloaded on startup.
+After this chapter, you should be able to define a coherent shard snapshot, explain the order between a state mutation, persistence, and acknowledgement, distinguish atomic replacement from durable storage, and describe what the current journal does after a write failure.
 
-A naive beginner writes `saveToFile(item.getStock(), item.getOrders())` inside the domain object itself, mixing file I/O directly into business logic. That makes the domain hard to test and tightly coupled to one storage format.
+## Lecture Notes: Mementos, Ordering, and Recovery
 
-### Distilled Flint: Persistence Boundaries
+In-memory objects are fast, but their state does not survive process failure or application termination. If a shard restarts with an empty ledger, a client retry can be evaluated against different state and versions can go backward. Persistence is therefore not “serialize some fields”; it is a boundary that must preserve the state required to continue the same business contract.
 
-1. **Snapshot / Memento:** A complete, immutable copy of an aggregate's state at a point in time, represented as a Java `record`.
-2. **Atomic write (temp-file + rename):** Writing directly over an existing file risks leaving a half-written, corrupted file if the JVM crashes mid-write. Writing to a temporary file first and atomically renaming it prevents partial corruption.
-3. **Repository port:** A narrow interface (`SnapshotStore`) that defines *what* persistence does (`save`, `load`) without exposing *how* (local disk, SQLite, Oracle, S3).
+Do not make `InventoryItem` open a file or know a properties format. The domain owns invariants and immutable snapshots; a persistence collaborator owns encoding, filesystem operations, and startup restore. In this workshop, the existing `InventoryStore` is the domain-facing contract, `PersistentInventoryStore` decorates the in-memory implementation, and `InventorySnapshotJournal` plus `InventorySnapshotPropertiesCodec` own the local file representation. There is no `SnapshotStore` interface in the current repository; do not teach one as though it were already implemented.
 
-### The Object-Oriented Core: Patterns, Principles, and Consequences
+### Distilled Mechanics: What a Snapshot Must Contain
 
-* **Memento Pattern (Gamma et al., 1994):** Capture and restore an object's internal state without violating encapsulation. The aggregate exports an immutable `record` memento and can be reconstructed from one.
-* **Dependency Inversion Principle (DIP) (Martin, 2003):** The domain depends on an abstract `SnapshotStore` interface, while the file-system adapter depends on the domain memento. You can swap disk for a database—or an in-memory fake in unit tests—with zero changes to domain logic.
-* **Single Responsibility Principle (SRP) (Martin, 2003):** Domain objects enforce invariants; persistence adapters serialize and write bytes safely.
-* **Open/Closed Principle (OCP) (Martin, 2003):** Adding a new storage backend means adding a new adapter class, not rewriting the aggregate.
+An `InventorySnapshot` includes SKU, name, available/reserved/allocated quantities, version, and update time. An `InventoryStoreState` groups the sorted product snapshots with retry records. Each retry record retains its internal command key, prior successful snapshot, and original record time. The codec writes a format version and validates product counts, duplicate SKUs, duplicate retry keys, required fields, timestamps, and snapshot invariants when restoring.
 
-### Design Heuristic to Remember
+The pair of product state and retry history matters. If stock returns as eight units but the record for a successful two-unit reservation is missing, replay can reserve another two. If the record is restored with a new timestamp, an old key can receive a new retention window that it never had. The persisted state must preserve both values and the original time boundary. A snapshot is an immutable memento, not a mutable object graph or a license to expose setters.
 
-> Separate *what state must survive* (the immutable memento) from *how bytes reach disk* (the repository adapter).
+### Worked Commit Timeline in the Current Store
 
-### Failure Modes in the Wild
+The current persistent wrapper uses one `ReentrantLock` for mutation ordering. A successful call proceeds as follows:
 
-| Mistake | Named Principle or Smell Violated | What Happens in Production | Better Discipline |
+1. `PersistentInventoryStore` acquires its commit lock and checks whether a prior journal failure has disabled writes.
+2. The in-memory delegate applies the operation to its ledger and records an eligible successful idempotency snapshot.
+3. Still under the lock, the wrapper exports product snapshots and unexpired retry records as one `InventoryStoreState`.
+4. `InventorySnapshotJournal` creates parent directories and a temporary file beside the target, writes the complete properties representation, and calls `FileChannel.force(true)` on that temporary file.
+5. It calls `Files.move` with `ATOMIC_MOVE` and `REPLACE_EXISTING`; only after the wrapper returns does the mutation method return its success to the RPC adapter.
+
+The lock gives one process an ordered sequence: a later mutation cannot write its snapshot before an earlier mutation finishes its write. This is a conservative and understandable commit protocol, but it serializes mutations to unrelated SKUs and holds a global lock during file I/O. If persistence were moved to an asynchronous writer, the design would need ordered sequence numbers, a serialized commit queue, or another protocol so a late older snapshot cannot replace a newer one. “Keep I/O out of locks” is a useful default, not permission to discard commit ordering.
+
+![Figure 6.1: The workshop's persistent store snapshots product and retry state through a local journal.](../figures/ch06-atomic-snapshot.svg)
+
+### Process Failure, Atomic Move, and Storage Durability
+
+Writing directly over the only snapshot file can expose a truncated file if application termination interrupts the write. A temporary file in the same parent directory avoids modifying the visible target until the new bytes are ready. `FileChannel.force(true)` requests that file content and metadata be forced; Java SE documents a guarantee when the file is on a local storage device. The journal then requests atomic replacement.
+
+`ATOMIC_MOVE` is not a universal promise. Java SE specifies that the provider either performs an atomic filesystem operation or throws `AtomicMoveNotSupportedException`; with `ATOMIC_MOVE`, other move options are ignored, and behavior when the destination exists is implementation-specific. The current code does not fall back to a non-atomic copy. Keeping the temp file beside the target makes a same-file-store move more likely, but does not prove a provider supports it.
+
+Even when the move is atomic to observers, that statement concerns the namespace transition, not every power-loss scenario. The code forces the temporary file but does not separately force the parent directory entry after the move. Java's portable API therefore does not justify a blanket guarantee for every filesystem, controller, remote volume, or sudden power loss. State what was tested: a local restart/replay against the configured filesystem, not universal hardware durability.
+
+![Figure 6.2: Temporary-file replacement preserves the previous visible snapshot until a supported atomic move.](../figures/ch06-atomic-rename.svg)
+
+### Worked Recovery Example: Stock and Retry Time
+
+Assume the journal initially contains `SKU-42` with 10 available, 0 reserved, 0 allocated, version 0. A reservation of two units changes the snapshot to 8 available, 2 reserved, version 1. The tracker then records the internal command key, that resulting snapshot, and a record time `t₁`. One complete `InventoryStoreState` therefore contains both the version-1 product snapshot and its retry record; it is not two separately acknowledged files.
+
+If the shard is restarted at `t₁ + 4 minutes`, the codec restores the product and the original timestamp. A retry with the same internal key is a `Duplicate` result and does not change version or quantities. The default retention window ends at `t₁ + 5 minutes`; after it expires, the old retry record is not restored or is removed on lookup, and a later identical request may execute as a new mutation if the current stock and version permit it. The original timestamp—not restart time—defines this boundary. This example demonstrates restart replay for one journal owner, not that another host can take ownership safely.
+
+### Snapshot Format and Startup Validation
+
+The current properties codec starts with `format=1` and explicit counts for products and idempotency records. Each product entry stores SKU, name, three stock balances, version, and update time; each retry entry stores its internal key, record time, and prior snapshot. Indices make the repeated fields explicit instead of relying on a serialized Java object graph. The decoder rejects a missing required property, unsupported format, negative or excessive counts, duplicate SKU, duplicate internal key, malformed number, malformed timestamp, and memento invariant violation.
+
+This is validation, not a general schema migration framework. A future format 2 needs a deliberate reader or migration path for format 1 before deployment. Extra unknown properties are not a substitute for version compatibility, and the one-million entry limit bounds decoded collection sizes but is not a complete limit on the bytes accepted by `Properties.load`. Tests should cover each declared rejection and the exact supported upgrade path rather than assuming any file edit can be repaired automatically.
+
+### Failure Stage Matrix
+
+| Failure point | Visible journal target | In-memory delegate | What a later process can restore |
 | :--- | :--- | :--- | :--- |
-| File I/O inside `InventoryItem` | **SRP**, **DIP** | Unit tests require real disk files; storage changes break domain code | Isolate persistence behind a `SnapshotStore` interface |
-| Overwriting snapshot file directly | Durability / Atomicity | Crash mid-write leaves truncated, unreadable file | Write to temp file and move/rename atomically |
-| Losing idempotency records on restart | **Idempotency** invariant | Retries after restart double-deduct stock | Include idempotency state in the persisted memento |
+| Before a temporary file is fully written | Prior target remains | Mutation already ran | Prior committed state; the client may not know whether the new mutation took effect before termination |
+| After the temp file is forced but before move | Prior target remains; a pending temp may be left behind | Mutation already ran | Prior committed state; startup reads the target, not the pending temp |
+| After successful move but before the RPC reply arrives | New complete target is visible | Mutation ran | New state and eligible retry record, if the file system exposes the moved file after restart |
+| Provider rejects `ATOMIC_MOVE` | Code reports a persistence failure and does not fall back | Mutation already ran | The prior target is expected to remain for a rejected operation; the running store is poisoned and does not roll back its delegate |
 
-### Architecture Seam Sketch
+The table separates three states that are often collapsed: what the caller observed, what the in-memory process changed, and what the journal can restore. For example, “the client timed out” cannot tell whether the move happened. The idempotency record resolves a later retry only if it was included in the replacement snapshot and the same store owner is used. If a durable commit fails while the process remains live, the current wrapper rejects later mutations, but `inspect` and `list` can still read the delegate's uncommitted state. That behavior is why the exercise asks separately about next writes and reads.
 
+### Acknowledgement and Write Failure
 
-![Figure 6.1: Atomic temp-file-to-rename snapshot persistence behind the SnapshotStore port.](../figures/ch06-atomic-snapshot.svg)
-```text
-[ InventoryItem ] --(export immutable memento)--> [ SnapshotStore interface ] <-- [ FileSnapshotStore ]
-                                                                                    (temp file -> atomic rename)
-```
+The wrapper acknowledges a successful changed mutation only after its synchronous journal write returns. A write failure is surfaced as `IllegalStateException`; the wrapper remembers the failure and later mutations and `flush()` fail closed. However, the delegate mutation happened before the write. The wrapper does not roll that in-memory change back, and its current `inspect` and `list` methods do not check the failure flag. The live process may therefore expose a state that was not committed to the journal even though the mutating RPC received an error. This is not a transaction spanning memory and disk.
 
-### Distilled Mechanics: Crash-Safe Persistence
+A stronger design could stage a candidate state, persist it before publishing it, or restore the last committed memento and make all reads unavailable after an uncertain write. Each choice changes latency and concurrency. The current test verifies that later writes fail after a persistence error; it does not prove rollback or that reads are fenced. A chapter exercise should name this limitation and test the policy it proposes.
 
-If a process crashes halfway through writing directly over `inventory.snap`, the operating system leaves behind a truncated, corrupted file—losing both stock balances and the idempotency ledger.
+### Restart and Ownership Limits
 
-![Figure 6.2: In-place overwrite crash vs. atomic temp-file rename.](../figures/ch06-atomic-rename.svg)
+`PersistentInventoryStore` loads the journal in its constructor before the store is exposed to RPC handlers. Valid state restores products and retry timestamps; expired retry records are filtered against the original timestamps. Unsupported format versions, malformed values, duplicate keys, or duplicate SKUs fail restoration rather than silently constructing partial state. The journal is local and intended for one shard process. Two active owners writing the same path can overwrite one another; a shared volume is not a fencing protocol. A local file also does not replicate state to another host or prove automatic failover.
 
-Writing the full immutable `record` memento to a sibling temp file, flushing it to disk, and calling `Files.move(..., ATOMIC_MOVE, REPLACE_EXISTING)` ensures the filesystem switches from the old complete file to the new complete file in a single step.
+The default profile remains in-memory. Durable mode is opt-in through `grpc.inventory.persistence.enabled` and should use a shard-specific path. Persisting a snapshot can support restart recovery when the same state is available, but if the disk or node is lost, the state is lost too unless another replication mechanism exists.
 
-### Check Your Intuition
-*(Answers and reasoning appear in Appendix B.)*
-1. Why must the idempotency ledger be saved inside the snapshot alongside the stock counts?
-2. How does the **Memento pattern** let you persist an aggregate without adding public setters?
-3. What happens if the JVM crashes halfway through writing directly to `inventory.snap`?
+### Trade-Offs and Limits
+
+Whole-state snapshots are simple to inspect and restore, but their write cost grows with product and retry-record count. A journal or database can reduce write amplification, but then log truncation, replay ordering, schema evolution, and compaction become additional correctness obligations. Synchronous writes make the acknowledgement boundary easier to explain and increase latency. A local snapshot is suitable for a teaching demonstration of restart recovery; it is not a distributed consensus log.
+
+### Recap
+
+- Persist products, versions, and retry records together, including original retry timestamps.
+- Capture a coherent memento and preserve mutation/write order before acknowledging success.
+- The workshop writes a forced sibling temp file and requests atomic move; provider support and power-loss guarantees are qualified.
+- Persistence failure occurs after in-memory mutation in the current wrapper; it is not rollback, and reads are not fenced by the failure flag.
+- Local storage supports single-owner restart recovery, not replication or automatic cross-host failover.
 
 ### Further Reading & References
-* Gamma, E., Helm, R., Johnson, R., & Vlissides, J. (1994). *Design Patterns: Elements of Reusable Object-Oriented Software*. Addison-Wesley. (Memento.)
-* Martin, R. C. (2003). *Agile Software Development, Principles, Patterns, and Practices*. Pearson. (SRP, OCP, DIP.)
+* Oracle. (n.d.). *Files (Java SE 21)*. <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/file/Files.html>
+* Oracle. (n.d.). *FileChannel (Java SE 21)*. <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/channels/FileChannel.html>
+* Gamma, E., Helm, R., Johnson, R., & Vlissides, J. (1994). *Design Patterns: Elements of Reusable Object-Oriented Software*. Addison-Wesley.
+* Martin, R. C. (2003). *Agile Software Development, Principles, Patterns, and Practices*. Pearson.
 :::
 
+## Check Your Intuition
+*(Answers and reasoning appear in Appendix B.)*
+
+1. Why must inventory and retry records be restored from one coherent snapshot?
+2. How does a memento preserve state without adding public setters to the aggregate?
+3. What does `ATOMIC_MOVE` say about replacement, and what does it not prove about power-loss durability?
+4. After the current wrapper's journal write fails, what may the live process still expose, and what do later mutations do?
+
 ## Cleanroom Brief
-Persist and restore aggregate state across process restarts using immutable `record` mementos and an atomic repository seam.
+
+Persist and restore product balances, reserved/allocated quantities, versions, and retry history while keeping file encoding outside the domain aggregate. State the single-owner and filesystem assumptions in the exercise report.
 
 ## Invariants
-- Restarting the server restores exact stock balances and idempotency history.
-- A simulated crash during save never corrupts the last good snapshot.
+
+- A successful durable mutation is acknowledged only after the complete state snapshot write returns.
+- Restart restores product state, versions, and original retry timestamps from one state memento.
+- A failed replacement does not intentionally overwrite the prior visible target; provider-specific atomic move support is an explicit prerequisite.
+- No exercise claims rollback, power-loss durability, replication, or failover unless its implementation and test establish that scope.
 
 ## Portable Prompt Contract
 ```text
-Task: Implement durable snapshot save and restore behind a `SnapshotStore` interface using immutable record mementos.
+Task: Implement or analyze a local inventory snapshot boundary using immutable state mementos.
 
 Invariants:
-- Restarting the server restores exact stock balances and idempotency history.
-- A simulated crash during save never corrupts the last good snapshot.
+- Product balances, versions, and retry records are captured and restored together.
+- Retry expiry uses the original recorded timestamp.
+- A persistence failure has an explicit, tested read and write policy.
 
 Constraints:
-- Java 21, Spring Boot 4.2.1, explicit @Configuration / SmartLifecycle wiring.
-- Immutable record mementos, sealed outcomes, "Ask, Don't Tell".
-- Zero Lombok, zero reflection, zero *Utils/*Helper/*Common classes.
-- Do not modify grading tests to make them pass.
+- Java 21, explicit store/journal responsibilities, immutable records, no reflection or Lombok.
+- Keep storage encoding outside the domain aggregate.
+- Qualify ATOMIC_MOVE support, filesystem durability, single-owner assumptions, and the difference between restart recovery and replication.
 
 Verification:
-- Run `mvn -B -fae clean verify` and report test, PMD, and JaCoCo status.
+- Test restart/replay, expiry, malformed state, write failure, and the actual post-failure read policy.
 ```
 
+## Applied Exercise: Audit the Commit Boundary
+
+Draw the current sequence from delegate mutation through retry-record update, state export, temporary-file write, `force(true)`, move, and RPC acknowledgement. Mark which work occurs while `PersistentInventoryStore` holds its global commit lock. Then propose one alternative that moves slow I/O outside that lock and specify the ordering mechanism needed to prevent an older snapshot from replacing a newer one.
+
+## Applied Exercise: State the Recovery Claim
+
+Design a restart test with an initial product, a successful reservation, and an immediate retry after constructing a new store from the same journal. Assert stock, reserved quantity, version, and duplicate behavior. Add a second test with a write failure and assert both the next mutation result and what `inspect`/`list` return. Do not call the first test cross-host failover or the second test rollback unless those behaviors are implemented.
+
 ## Prompt Clinic (Common Trap)
-LLMs often add Java reflection or Jackson `@JsonProperty` annotations directly onto domain aggregates instead of mapping cleanly inside the adapter.
+
+Adding a serializer annotation to a domain object does not define a coherent commit boundary. Likewise, a successful `Files.move` call is not a portable statement that every filesystem metadata update will survive every power-loss event.
 
 ## Tiered Hints
-1. Keep serialization annotations out of the domain module.
-2. Write to a sibling temp file, flush, and use `Files.move(..., ATOMIC_MOVE, REPLACE_EXISTING)`.
-3. Test restart recovery by creating a fresh aggregate instance from the loaded memento.
+
+1. Treat product and retry records as one versioned `InventoryStoreState` memento.
+2. Keep the temporary file beside the target, force the file, request `ATOMIC_MOVE`, and handle unsupported replacement explicitly rather than silently downgrading.
+3. Mutation-before-write failure can leave memory and disk divergent; choose rollback, staged publication, or read-unavailable behavior and test it.
 
 ## Verification Gate
-Run `mvn -B -fae clean verify` and confirm all tests pass, PMD reports zero violations, and JaCoCo meets the repository thresholds.
+
+Run the journal and persistent-store tests, including a real temporary-directory restart. Run `mvn -B -fae clean verify` when the implementation is complete. Report actual filesystem, PMD, and JaCoCo evidence without broadening a local restart test into a distributed durability claim.

@@ -9,7 +9,7 @@
   </defs>
   <rect x="1" y="1" width="758" height="238" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
   <text x="24" y="28" font-size="14" font-weight="700" fill="#1e293b">Figure 7.2: Idempotent Shutdown Guarded by AtomicBoolean</text>
-  <text x="24" y="46" font-size="11" fill="#475569">Multiple teardown callers (container stop, shutdown hook, test close) safely close once</text>
+  <text x="24" y="46" font-size="11" fill="#475569">A duplicate stop can no-op; this guard does not serialize partial start/stop races</text>
   <line x1="24" y1="56" x2="736" y2="56" stroke="#cbd5e1" stroke-width="1"/>
   <rect x="24" y="76" width="158" height="46" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
   <text x="103.0" y="98" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">Container Stop</text>
@@ -23,8 +23,8 @@
   <text x="361.0" y="140" text-anchor="middle" font-size="9.5" fill="#475569">Only ONE caller proceeds</text><line x1="466" y1="110" x2="536" y2="102" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
   <text x="501.0" y="99.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">true</text><line x1="466" y1="148" x2="536" y2="158" stroke="#9a3412" stroke-width="1.8" marker-end="url(#arrow-ember)"/>
   <text x="501.0" y="146.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#9a3412">false</text><rect x="540" y="76" width="194" height="46" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
-  <text x="637.0" y="98" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">Deregister + Drain</text>
-  <text x="637.0" y="115" text-anchor="middle" font-size="10" fill="#475569">awaitTermination()</text><rect x="540" y="134" width="194" height="46" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
-  <text x="637.0" y="156" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">No-op (Safe Return)</text>
-  <text x="637.0" y="173" text-anchor="middle" font-size="10" fill="#475569">prevents double-close</text>
+  <text x="637.0" y="98" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">Drain + Flush</text>
+  <text x="637.0" y="115" text-anchor="middle" font-size="10" fill="#475569">admission closes first</text><rect x="540" y="134" width="194" height="46" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+  <text x="637.0" y="156" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">Deregister + Stop</text>
+  <text x="637.0" y="173" text-anchor="middle" font-size="10" fill="#475569">transport terminates last</text>
 </svg>

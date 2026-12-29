@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="470" viewBox="0 0 1040 470" role="img" aria-labelledby="title description">
+  <title id="title">Inventory state, idempotency outcome, and durable snapshot share a commit boundary</title>
+  <desc id="description">A logical reservation request passes through one shard owner that atomically changes stock and records a command fingerprint and outcome. In durable mode a complete snapshot is written to a sibling temporary file, forced, and atomically moved when supported before acknowledgement. A repeated command replays the outcome; a changed payload should conflict.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0 L10,4 L0,8 Z" fill="#9a3412" />
+    </marker>
+    <style>
+      .title { font: 700 20px Arial, sans-serif; fill: #1e293b; }
+      .text { font: 15px Arial, sans-serif; fill: #334155; }
+      .box { fill: #f8fafc; stroke: #64748b; stroke-width: 2; rx: 12; }
+      .commit { fill: #fff7ed; stroke: #c2410c; stroke-width: 2; rx: 12; }
+      .path { fill: none; stroke: #9a3412; stroke-width: 3; marker-end: url(#arrow); }
+      .return { fill: none; stroke: #475569; stroke-width: 2.5; stroke-dasharray: 8 6; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect width="1040" height="470" fill="#ffffff" />
+  <text x="35" y="42" class="title">One logical command, one defined commit boundary</text>
+
+  <rect x="35" y="90" width="190" height="105" class="box" />
+  <text x="58" y="120" class="title">Client request</text>
+  <text x="58" y="148" class="text">K1 · SKU-42 · qty 2</text>
+  <text x="58" y="173" class="text">same key + payload on retry</text>
+
+  <rect x="270" y="72" width="420" height="145" class="commit" />
+  <text x="295" y="104" class="title">Single shard owner</text>
+  <text x="295" y="132" class="text">Check key scope and command fingerprint</text>
+  <text x="295" y="157" class="text">Atomically transition stock 10 → 8</text>
+  <text x="295" y="184" class="text">Record original outcome and commit time</text>
+  <path d="M226 142 L268 142" class="path" />
+
+  <rect x="735" y="72" width="270" height="145" class="box" />
+  <text x="760" y="104" class="title">Durable mode</text>
+  <text x="760" y="132" class="text">Complete state → sibling temp file</text>
+  <text x="760" y="157" class="text">force file contents → atomic move*</text>
+  <text x="760" y="184" class="text">acknowledge only after write returns</text>
+  <path d="M691 142 L733 142" class="path" />
+
+  <rect x="135" y="275" width="330" height="100" class="box" />
+  <text x="160" y="308" class="title">Reply may be lost</text>
+  <text x="160" y="338" class="text">Client times out; server state may be committed.</text>
+  <text x="160" y="360" class="text">Timeout does not identify which event occurred.</text>
+
+  <rect x="575" y="275" width="360" height="100" class="commit" />
+  <text x="600" y="308" class="title">Retry decision</text>
+  <text x="600" y="338" class="text">Exact fingerprint → replay saved outcome</text>
+  <text x="600" y="360" class="text">Changed payload → conflict (desired contract)</text>
+  <path d="M465 325 L573 325" class="return" />
+
+  <text x="35" y="425" class="text">* Atomic move support and power-loss durability depend on the provider and storage; this local journal is not replication or fencing.</text>
+</svg>

@@ -34,3 +34,38 @@ function Div(el)
   end
   return el
 end
+
+function Pandoc(document)
+  if FORMAT ~= "html5" then
+    return document
+  end
+
+  local partOneFoundationsIndex = nil
+  for index, block in ipairs(document.blocks) do
+    if block.t == "Header" and block.level == 1
+       and pandoc.utils.stringify(block.content):match("^Part I Foundations:") then
+      partOneFoundationsIndex = index
+      break
+    end
+  end
+
+  if partOneFoundationsIndex == nil then
+    return document
+  end
+
+  local frontMatter = pandoc.Blocks({})
+  local mainMatter = pandoc.Blocks({})
+  for index, block in ipairs(document.blocks) do
+    if index < partOneFoundationsIndex then
+      frontMatter:insert(block)
+    else
+      mainMatter:insert(block)
+    end
+  end
+
+  local sections = pandoc.Blocks({})
+  sections:insert(pandoc.Div(frontMatter, pandoc.Attr("", { "front-matter" })))
+  sections:insert(pandoc.Div(mainMatter, pandoc.Attr("", { "main-matter" })))
+  document.blocks = sections
+  return document
+end

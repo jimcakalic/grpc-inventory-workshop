@@ -1,3 +1,9 @@
 # Appendix A: Authoring & Tooling Transparency
 
-This manuscript was drafted and refined with AI assistance under human architectural direction. Every design rule, invariant, and build gate is verified by Maven, JUnit 5, PMD, and JaCoCo.
+This manuscript was drafted and refined with AI assistance under human editorial and architectural direction. The author remains responsible for examples, claims, references, and exercises; readers should inspect the cited source and reproduce any consequential result.
+
+Automated checks establish only their configured scope. JUnit establishes the outcomes asserted for its test inputs and schedules. PMD reports on the rules and sources selected by its ruleset. JaCoCo reports execution of instrumented classes, instructions, and branches; a passing threshold does not prove that assertions express the right invariant. A clean Maven build is repeatable build evidence, not a proof of distributed correctness.
+
+The two repositories described in this book have different gates. A fresh `suiren-starter` checkout intentionally fails its Chapter 1 lookup contract tests because `GrpcInventoryClient.lookupStock` is unimplemented; its PMD check is configured to fail on violations, and its JaCoCo setup produces a report without a numeric coverage check. The separate `grpc-inventory-workshop` reactor has PMD and JaCoCo enforcement across its handwritten modules, with generated Protobuf code excluded. Do not copy the workshop's green-build claims to the untouched starter baseline.
+
+Examples labeled as proposals or exercises may describe stronger behavior than the current workshop implementation. Local persistence tests do not establish cross-host recovery, a heartbeat TTL does not establish fencing, metadata propagation does not create tracing spans, and passing coverage does not demonstrate every failure path. The text identifies those boundaries where known; the final operational result depends on the code version, configuration, and environment actually used.

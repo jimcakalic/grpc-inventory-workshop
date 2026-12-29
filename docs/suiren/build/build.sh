@@ -29,6 +29,7 @@ fi
 
 PANDOC_WINDOWS_NATIVE=false
 WEASYPRINT_WINDOWS_NATIVE=false
+PYTHON_WINDOWS_NATIVE=false
 PATH_CONVERTER=()
 case "${OSTYPE:-}" in
   msys*|cygwin*|mingw*)
@@ -82,21 +83,53 @@ if [[ "$TARGET" == "all" || "$TARGET" == "pdf" ]]; then
   esac
 fi
 
+PYTHON_BIN=""
+if [[ "$TARGET" == "all" || "$TARGET" == "docx" ]]; then
+  if command -v python3 >/dev/null 2>&1; then
+    PYTHON_BIN="$(command -v python3)"
+  elif command -v python >/dev/null 2>&1; then
+    PYTHON_BIN="$(command -v python)"
+  else
+    printf 'Python 3 was not found on PATH; it is required to add DOCX page footers.\n' >&2
+    exit 1
+  fi
+
+  case "$PYTHON_BIN" in
+    *.exe|*.EXE)
+      PYTHON_WINDOWS_NATIVE=true
+      if [[ ${#PATH_CONVERTER[@]} -eq 0 ]]; then
+        if command -v wslpath >/dev/null 2>&1; then
+          PATH_CONVERTER=(wslpath -w)
+        elif command -v cygpath >/dev/null 2>&1; then
+          PATH_CONVERTER=(cygpath -w)
+        else
+          printf 'wslpath or cygpath is required when Bash invokes native Windows Python.\n' >&2
+          exit 1
+        fi
+      fi
+      ;;
+  esac
+fi
+
 FILES=(
   "$ROOT/manuscript/00-title-page.md"
   "$ROOT/manuscript/00-preface.md"
   "$ROOT/manuscript/00-technical-requirements.md"
   "$ROOT/manuscript/00-intro-agents-and-objects.md"
   "$ROOT/manuscript/00-how-to-use-this-book.md"
+  "$ROOT/manuscript/00-part-i-foundations.md"
   "$ROOT/manuscript/01-chapter-01.md"
   "$ROOT/manuscript/02-chapter-02.md"
   "$ROOT/manuscript/03-chapter-03.md"
+  "$ROOT/manuscript/03a-part-ii-foundations.md"
   "$ROOT/manuscript/04-chapter-04.md"
   "$ROOT/manuscript/05-chapter-05.md"
   "$ROOT/manuscript/06-chapter-06.md"
+  "$ROOT/manuscript/06a-part-iii-foundations.md"
   "$ROOT/manuscript/07-chapter-07.md"
   "$ROOT/manuscript/08-chapter-08.md"
   "$ROOT/manuscript/09-chapter-09.md"
+  "$ROOT/manuscript/09a-part-iv-foundations.md"
   "$ROOT/manuscript/10-chapter-10.md"
   "$ROOT/manuscript/11-chapter-11.md"
   "$ROOT/manuscript/12-chapter-12.md"
@@ -107,6 +140,7 @@ FILES=(
 FILTER="$ROOT/filters/suiren-filter.lua"
 METADATA="$ROOT/build/metadata.yaml"
 CSS="$ROOT/styles/suiren-pdf.css"
+DOCX_FOOTER_SCRIPT="$ROOT/build/apply-docx-footer.py"
 
 for FILE in "${FILES[@]}" "$FILTER" "$METADATA"; do
   if [[ ! -f "$FILE" ]]; then
@@ -114,6 +148,11 @@ for FILE in "${FILES[@]}" "$FILTER" "$METADATA"; do
     exit 1
   fi
 done
+
+if [[ "$TARGET" == "all" || "$TARGET" == "docx" ]] && [[ ! -f "$DOCX_FOOTER_SCRIPT" ]]; then
+  printf 'Required DOCX footer script is missing: %s\n' "$DOCX_FOOTER_SCRIPT" >&2
+  exit 1
+fi
 
 if [[ "$TARGET" == "all" || "$TARGET" == "pdf" ]] && [[ ! -f "$CSS" ]]; then
   printf 'Required PDF stylesheet is missing: %s\n' "$CSS" >&2
@@ -132,6 +171,14 @@ to_pandoc_path() {
 
 to_weasyprint_path() {
   if [[ "$WEASYPRINT_WINDOWS_NATIVE" == true ]]; then
+    "${PATH_CONVERTER[@]}" "$1"
+  else
+    printf '%s\n' "$1"
+  fi
+}
+
+to_python_path() {
+  if [[ "$PYTHON_WINDOWS_NATIVE" == true ]]; then
     "${PATH_CONVERTER[@]}" "$1"
   else
     printf '%s\n' "$1"
@@ -203,6 +250,9 @@ if [[ "$TARGET" == "all" || "$TARGET" == "docx" ]]; then
     --toc-depth=2 \
     "${EXTRA_ARGS[@]}" \
     -o "$PANDOC_DOCX"
+  PYTHON_SCRIPT="$(to_python_path "$DOCX_FOOTER_SCRIPT")"
+  PYTHON_DOCX="$(to_python_path "$DIST/suiren.docx")"
+  "$PYTHON_BIN" "$PYTHON_SCRIPT" "$PYTHON_DOCX"
   if [[ ! -s "$DIST/suiren.docx" ]]; then
     printf 'Pandoc did not produce the expected DOCX: %s\n' "$DIST/suiren.docx" >&2
     exit 1

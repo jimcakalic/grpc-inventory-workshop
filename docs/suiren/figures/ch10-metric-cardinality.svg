@@ -14,8 +14,8 @@
   <rect x="24" y="76" width="336" height="120" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
   <text x="192.0" y="98" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">High-Cardinality Tag (BAD)</text>
   <text x="192.0" y="115" text-anchor="middle" font-size="10" fill="#475569">tag: idempotency_key=&lt;UUID&gt;</text>
-  <text x="192.0" y="130" text-anchor="middle" font-size="9.5" fill="#475569">1,000,000 calls = 1,000,000 series -> OOM</text><rect x="400" y="76" width="336" height="120" rx="6" fill="#fff7ed" stroke="#9a3412" stroke-width="1.8"/>
+  <text x="192.0" y="130" text-anchor="middle" font-size="9.5" fill="#475569">one unique series per call; backend cost varies</text><rect x="400" y="76" width="336" height="120" rx="6" fill="#fff7ed" stroke="#9a3412" stroke-width="1.8"/>
   <text x="568.0" y="98" text-anchor="middle" font-size="11.5" font-weight="700" fill="#7c2d12">Low-Cardinality Tag (GOOD)</text>
-  <text x="568.0" y="115" text-anchor="middle" font-size="10" fill="#475569">tags: outcome={OK,FAIL}, shard={0,1}</text>
-  <text x="568.0" y="130" text-anchor="middle" font-size="9.5" fill="#475569">2 * 2 = 4 series total | UUID goes in logs</text><text x="380" y="220" text-anchor="middle" font-size="10.5" fill="#475569">Use metrics for aggregate trends; use structured logs with correlationId for single-request debugging.</text>
+  <text x="568.0" y="115" text-anchor="middle" font-size="10" fill="#475569">tags: method (bounded), status (finite)</text>
+  <text x="568.0" y="130" text-anchor="middle" font-size="9.5" fill="#475569">overflow series is shared | UUID goes in logs</text><text x="380" y="220" text-anchor="middle" font-size="10.5" fill="#475569">Use metrics for aggregate trends; use structured logs with correlationId for single-request debugging.</text>
 </svg>

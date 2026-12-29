@@ -8,24 +8,25 @@
     </marker>
   </defs>
   <rect x="1" y="1" width="758" height="228" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
-  <text x="24" y="28" font-size="14" font-weight="700" fill="#1e293b">Figure 12.1: Complete Resilient Inventory Mesh</text>
-  <text x="24" y="46" font-size="11" fill="#475569">Acyclic module boundaries combining every cleanroom discipline end-to-end</text>
+  <text x="24" y="28" font-size="14" font-weight="700" fill="#1e293b">Figure 12.1: Workshop Runtime Request and Discovery Path</text>
+  <text x="24" y="46" font-size="11" fill="#475569">Service modules share generic transport; inventory state remains owned by the server</text>
   <line x1="24" y1="56" x2="736" y2="56" stroke="#cbd5e1" stroke-width="1"/>
   <rect x="24" y="92" width="152" height="72" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
   <text x="100.0" y="118" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">inventory-client</text>
-  <text x="100.0" y="136" text-anchor="middle" font-size="10.5" fill="#475569">idempotent cmds</text>
-  <text x="100.0" y="151" text-anchor="middle" font-size="10" fill="#475569">correlation ID</text><line x1="176" y1="128" x2="224" y2="128" stroke="#9a3412" stroke-width="1.8" marker-end="url(#arrow-ember)"/>
+  <text x="100.0" y="136" text-anchor="middle" font-size="10.5" fill="#475569">sessions + dashboard</text>
+  <text x="100.0" y="151" text-anchor="middle" font-size="10" fill="#475569">frame correlation</text><line x1="176" y1="128" x2="224" y2="128" stroke="#9a3412" stroke-width="1.8" marker-end="url(#arrow-ember)"/>
   <text x="200.0" y="121.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#9a3412">route</text><rect x="228" y="70" width="174" height="52" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
-  <text x="315.0" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">ShardRouter</text>
-  <text x="315.0" y="114" text-anchor="middle" font-size="10.5" fill="#475569">deterministic strategy</text><rect x="228" y="136" width="174" height="52" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+  <text x="315.0" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">common-grpc</text>
+  <text x="315.0" y="114" text-anchor="middle" font-size="10.5" fill="#475569">resolver + shard picker</text><rect x="228" y="136" width="174" height="52" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
   <text x="315.0" y="162" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">registry</text>
-  <text x="315.0" y="180" text-anchor="middle" font-size="10.5" fill="#475569">TTL heartbeats</text><line x1="402" y1="128" x2="456" y2="128" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="315.0" y="180" text-anchor="middle" font-size="10.5" fill="#475569">endpoint watch</text><line x1="402" y1="128" x2="456" y2="128" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
   <text x="429.0" y="121.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">gRPC</text><rect x="460" y="74" width="134" height="108" rx="6" fill="#fff7ed" stroke="#9a3412" stroke-width="1.8"/>
   <text x="527.0" y="100" text-anchor="middle" font-size="12" font-weight="700" fill="#7c2d12">inventory-server</text>
-  <text x="527.0" y="118" text-anchor="middle" font-size="10.5" fill="#475569">ACL + Monitor</text>
-  <text x="527.0" y="133" text-anchor="middle" font-size="10" fill="#475569">SmartLifecycle</text><line x1="594" y1="128" x2="634" y2="128" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
-  <text x="614.0" y="121.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">atomic</text><rect x="638" y="92" width="98" height="72" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
-  <text x="687.0" y="118" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">Snapshot</text>
-  <text x="687.0" y="136" text-anchor="middle" font-size="10.5" fill="#475569">Store</text>
-  <text x="687.0" y="151" text-anchor="middle" font-size="10" fill="#475569">durable</text>
+  <text x="527.0" y="118" text-anchor="middle" font-size="10.5" fill="#475569">stream + domain</text>
+  <text x="527.0" y="133" text-anchor="middle" font-size="10" fill="#475569">mutation adapter</text><line x1="594" y1="128" x2="634" y2="128" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="614.0" y="121.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">state</text><rect x="638" y="92" width="98" height="72" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+  <text x="687.0" y="118" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b">InventoryStore</text>
+  <text x="687.0" y="136" text-anchor="middle" font-size="9.5" fill="#475569">memory / persistent</text>
+  <text x="687.0" y="151" text-anchor="middle" font-size="9" fill="#475569">local journal opt-in</text>
+  <text x="24" y="212" font-size="10" fill="#475569">Runtime path (not POM edges): proto holds contracts; grpc-transport provides shared client/server plumbing.</text>
 </svg>

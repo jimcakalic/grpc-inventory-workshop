@@ -3,13 +3,17 @@
 *Part I: From Procedural Java to Wire Contracts*
 
 ::: lecture
+## Learning Objectives
+
+After this chapter, you should be able to trace a blocking lookup across the gRPC stack, explain what a deadline does and does not prove, and map each unchanged starter contract case to a domain outcome without allowing transport types to escape the adapter.
+
 ## Lecture Notes: Local Calls, Buffering, TCP/gRPC Mechanics, and Boundary Discipline
 
 In your first Java course, you learned to break a program into methods. Calling `checkStock("SKU-42")` feels instant and reliable: Java pushes arguments onto the current thread's call stack, runs the code inside the same JVM process, and either hands back a return value or throws an exception. Both caller and callee share the same memory, the same clock, and the same fate.
 
 A distributed system breaks every one of those assumptions. When a **client** calls a **server** across a network, it makes a **Remote Procedure Call (RPC)**. In **gRPC**, that call looks like a normal Java method in your editor, but underneath it crosses three distinct layers: your Java/Protobuf message, an **HTTP/2** stream, and a **TCP** network socket—with **operating-system buffers** sitting between every handoff.
 
-### Distilled Flint: Buffering, TCP, HTTP/2, and gRPC Primer
+### Foundations Primer: Buffering, TCP, HTTP/2, and gRPC
 
 Before you can reason about gRPC timeouts or retries, you need to understand how **buffers** change delivery guarantees:
 
@@ -27,12 +31,24 @@ Before you can reason about gRPC timeouts or retries, you need to understand how
 
 ![Figure 1.4: Life of a unary gRPC request across client/server buffers and layers.](../figures/ch01-request-sequence.svg)
 
+### Worked Lookup Trace: `SKU-42`
+
+Start with the call site and follow one concrete lookup. In the completed Chapter 1 implementation, `GrpcInventoryClient.lookupStock("SKU-42")` validates its input, builds a `LookupStockRequest`, and invokes a blocking stub. The blocking call does not mean the network is synchronous in the same way as a local Java method: the caller's thread waits while gRPC serializes the request and hands it to the channel. The channel owns connection management and can carry many HTTP/2 RPC streams over one TCP connection.
+
+The request passes through several queues. A successful write into a client-side buffer only means the next layer accepted bytes. TCP acknowledges byte ranges; it does not acknowledge the inventory method's business result. The server runtime later reads a complete HTTP/2 message, decodes the protobuf request, and schedules the generated service method. The handler then reads inventory and returns a protobuf reply. The client adapter can construct a `LookupOutcome` only after that reply is delivered and decoded.
+
+The three starter tests make this path concrete. The first server is seeded with `SKU-42 -> 7` and the test expects `Found("SKU-42", 7)`. The second server is reachable but has no matching SKU, so it returns a normal reply that maps to `NotFound`. The third test creates a channel for a name with no server; it expects an `Unavailable` outcome. The tests deliberately do not require a TCP socket, and the third only asserts the outcome type rather than a particular status string. They validate mapping behavior, not real-network buffering or a particular two-second deadline.
+
 Because **buffers decouple sending from executing**, all three failure windows in Figure 1.2 look identical from the client's deadline timer:
 * **Window A (before arrival):** DNS failure, refused connection, or dropped packets never filled the server receive buffer.
 * **Window B (during execution):** Bytes entered the server buffer, and the handler is still queued or running when the client's timer fires.
 * **Window C (reply lost):** The server already executed and committed, and the response frames were lost or delayed in transit.
 
 For a **read-only** lookup like `LookupStock`, retrying after `DEADLINE_EXCEEDED` is safe. For a **state-changing write** like `ReserveStock` (Chapter 2 and Chapter 4), buffer/reply ambiguity is why blind retries require an **idempotency key**.
+
+### Trade-Offs and Limits
+
+A blocking stub is appropriate for the starter because it makes the three adapter outcomes easy to see. In a server, each blocked call consumes a thread while it waits, so the surrounding concurrency policy must bound work; a deadline limits the wait but does not tell the application whether remote work completed. The two-second deadline in the walkthrough is an explicit design choice, not a value asserted by the contract tests. Similarly, rejecting `null` or blank SKU values is useful boundary validation, but those three tests do not establish that policy. Keep the distinction between a test contract and an additional design decision visible.
 
 ### The Object-Oriented Core: Patterns, Principles, and Consequences
 
@@ -58,6 +74,8 @@ Open `src/main/java/org/suiren/client/GrpcInventoryClient.java` and complete the
    * Otherwise, return `new LookupOutcome.NotFound(reply.getSku())`.
 5. **Catch `StatusRuntimeException` explicitly:** Map it to `new LookupOutcome.Unavailable(ex.getStatus().getCode().name())` (never return `null`).
 
+The mapping is directional. A reply with `found=true` becomes `Found`; a reply with `found=false` becomes `NotFound`; a gRPC status becomes `Unavailable`. Do not put `StatusRuntimeException` into `LookupOutcome` or make a domain object inspect a generated protobuf message. The adapter is the one place that understands both vocabularies.
+
 ```java
 // Illustrative Chapter 1 pattern (org.suiren.client)
 LookupStockRequest request = LookupStockRequest.newBuilder()
@@ -76,12 +94,20 @@ try {
 }
 ```
 
+### Recap
+
+- Buffer acceptance and TCP acknowledgement do not establish that business code ran.
+- A deadline describes the caller's wait budget, not the server's final state.
+- The three starter tests distinguish two successful replies from an unreachable-server status.
+- Translate transport and protobuf observations once, at the client adapter boundary.
+
 ### Check Your Intuition
 *(Answers and reasoning appear in Appendix B.)*
 1. If a client hits `DEADLINE_EXCEEDED`, can you assume the server never received the request? Explain using buffers and the three failure windows.
 2. Why does a TCP ACK not guarantee that a gRPC call completed?
 3. Which principle is violated when business code catches `StatusRuntimeException` directly?
-4. Why is `LookupOutcome.Unavailable` safer than returning `null`?
+4. Which failure information does `LookupOutcome.Unavailable` preserve that `null` loses, and what must a caller still do with it?
+5. For each starter contract test, state whether the adapter receives a reply or a gRPC status and which `LookupOutcome` it must return. Which test does not assert an exact status code?
 
 ### Further Reading & References
 * Gamma, E., Helm, R., Johnson, R., & Vlissides, J. (1994). *Design Patterns: Elements of Reusable Object-Oriented Software*. Addison-Wesley.
@@ -94,9 +120,15 @@ try {
 ## Cleanroom Brief
 Implement `lookupStock(String sku)` in `org.suiren.client.GrpcInventoryClient` so all three contract tests in `UnaryLookupContractTest` pass.
 
+Before changing the method, write down the input, transport observation, and expected outcome for each existing test. Keep the test file unchanged. Treat the two-second deadline and blank-SKU rejection as implementation policies to reason about; do not claim that the three contract tests assert either one.
+
 ## Invariants
 - A remote call may time out, return a status error, or fail to connect without throwing a domain exception.
 - Generated protobuf stubs stay inside `org.suiren.client` and never leak into `org.suiren.domain`.
 
+## Applied Exercise: Build a Failure Trace Table
+
+Compare a reachable server returning `found=false`, an unreachable server, and a server that has a reply ready only after the client deadline. For each case, write the client-visible event, the adapter's outcome, and what remains unknown about server execution. Identify which two cases may both appear as a status to the client and why a status must not be rewritten as `NotFound`.
+
 ## Verification Gate
-Run `mvn -B -fae clean verify` and confirm all three tests pass, PMD reports zero violations, and JaCoCo generates its report.
+On a fresh checkout, the test phase is expected to fail because `lookupStock` throws `UnsupportedOperationException`. After implementing the adapter, run `mvn -B -fae clean verify`: confirm all three unchanged tests pass and PMD reports zero violations. The starter generates a JaCoCo report but does not enforce a numeric coverage threshold.

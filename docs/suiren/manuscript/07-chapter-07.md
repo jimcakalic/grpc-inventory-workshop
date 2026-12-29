@@ -3,94 +3,145 @@
 *Part III: Distributed Coordination, Streaming & Backpressure*
 
 ::: lecture
-## Lecture Notes: Startup Order, Shutdown Order, and `SmartLifecycle`
+## Learning Objectives
 
-Starting a distributed Java service is not just calling `main()`. A server opens listening ports, registers with a discovery service, starts background threads, and serves live client requests. Shutting it down abruptly with `kill -9` drops in-flight reservations, leaves stale registry entries pointing at a dead port, and forces clients to time out.
+After this chapter, you should be able to derive startup and shutdown order from `SmartLifecycle` phases, explain the shard's actual admission/drain/flush/deregister/transport sequence, calculate how independent time bounds compose, and identify what a boolean guard does not solve during partial startup or concurrent stop.
 
-### Distilled Flint: Graceful Shutdown Basics
+## Lecture Notes: Lifecycle as an Ordered Protocol
 
-1. **Startup order (dependencies first):** Open storage -> start the gRPC server listening on a port -> register with the service registry -> advertise readiness.
-2. **Shutdown order (reverse of startup):** Deregister from the registry -> stop accepting new calls -> wait briefly for in-flight calls to finish -> shut down the gRPC server and channels -> flush final snapshots.
-3. **Spring `SmartLifecycle`:** Spring Boot's explicit hook for components that start and stop in deterministic `phase` order without fragile `@PostConstruct` / `@PreDestroy` guesswork.
+Lifecycle methods coordinate resources that have different owners. The inventory store is constructed before the transport starts; the gRPC server binds before the registration stream advertises the shard. Shutdown must stop admitting state changes before it persists and removes the endpoint. These are observable protocol transitions, not incidental calls in `close()`.
 
-### The Object-Oriented Core: Patterns, Principles, and Consequences
+### Distilled Mechanics: Spring Phases and Resource Dependencies
 
-* **Single Responsibility Principle (SRP):** Lifecycle orchestration lives in explicit `@Configuration` and `SmartLifecycle` beans, not hidden inside static singletons or domain objects.
-* **Explicit Over Magic:** Avoid hidden reflection or implicit startup side effects in constructors. Constructing an object should be fast and cheap; starting sockets belongs in `start()`.
-* **Resource Acquisition Is Managed:** Every resource opened in `start()` has a deterministic, idempotent cleanup path in `stop()`.
+Spring's `SmartLifecycle` extends `Phased`. Lower phase values start first; stop occurs in the reverse order. A dependent component should therefore use a higher phase than the component it needs. Explicit `depends-on` relationships take precedence over phase ordering, and components with equal phase values do not have a guaranteed relative order. In the workshop, `InventoryGrpcServerLifecycle` delegates to a transport lifecycle at phase 0, and `RegistryRegistrationLifecycle` reports phase 10. The listener binds first; registration starts afterward and sends an immediate heartbeat.
 
-### Design Heuristic to Remember
+This phase rule is not “start every resource in a constructor, then undo the constructor.” A constructor wires collaborators and validates configuration. `start()` acquires owned runtime resources and must unwind partial acquisition if a later operation fails. `stop()` closes those resources in the dependency-safe order. A component that cannot restart after `stop()` must say so; this registration lifecycle is one-shot because its `stopping` flag is not reset.
 
-> Construct objects without side effects, start them from the bottom up (storage before sockets before registry), and stop them in exact reverse order.
+### Worked Timeline: The Shard's Real Stop Path
 
-### Failure Modes in the Wild
+During Spring shutdown, the phase-10 registration lifecycle stops before the phase-0 gRPC server. Its `stop()` method first flips `running` false, which drops the registration-based readiness indicator. It then invokes `InventoryShardDrain.prepareForDeregistration`: close shared mutation admission, wait up to the configured drain duration for admitted mutations, and flush the store. Only after that does it complete the heartbeat request stream. The registry evicts the endpoint on completion and pushes an updated snapshot. Spring then stops the server lifecycle, which closes admission again defensively and asks gRPC to shut down gracefully.
 
-| Mistake | Named Principle or Smell Violated | What Happens in Production | Better Discipline |
-| :--- | :--- | :--- | :--- |
-| Registering before the gRPC port is bound | Startup race | Clients route traffic to a port that refuses connections | Start gRPC server in an earlier `phase` than registration |
-| Opening sockets inside a constructor | Side-effecting constructor | Unit tests hang or bind conflicting ports | Move I/O startup into `SmartLifecycle.start()` |
-| Stopping channel without awaiting termination | Abrupt shutdown | In-flight requests fail mid-commit | Call `shutdown()` then `awaitTermination(...)` |
+![Figure 7.1: The actual listener phase, registration phase, and shard stop sequence.](../figures/ch07-smart-lifecycle.svg)
 
-### Architecture Seam Sketch
+The client sends `onCompleted()` on its registration observer but does not wait for a deregistration acknowledgement before its `stop(callback)` returns. It then calls `shutdownNow()` on the heartbeat scheduler without awaiting its termination. There is also a callback race to account for: `sendHeartbeat` checks `running` and later calls `onNext`, while `stop` can complete the same observer from another thread. Because gRPC `StreamObserver` calls are not guaranteed thread-safe, a heartbeat that passed the check may overlap `onCompleted`. A robust design would serialize both operations through one stream owner and define when the stop callback may run; current code should not be described as waiting for the heartbeat task or acknowledgement to finish.
 
+### Read the Waits as Separate Contracts
 
-![Figure 7.1: SmartLifecycle bottom-up startup and exact reverse-order graceful shutdown.](../figures/ch07-smart-lifecycle.svg)
-```text
-Start:   [1. Storage] ---> [2. gRPC Server] ---> [3. Registry Heartbeat]
-Stop:    [3. Deregister] ---> [2. Drain & Close Server] ---> [1. Flush Storage]
-```
+Each wait has a different subject. `InventoryShardDrain` waits for the mutation-admission counter to reach zero; it does not wait for arbitrary reads or the registry watch to converge. The persistence flush waits for the store's synchronous file operation. `InventoryGrpcServerShutdown` waits for the gRPC server, first gracefully and then after the forced fallback. Its executor is kept alive until transport termination is confirmed. These are separate resource owners and the same configured duration does not make them one atomic deadline.
 
-### Distilled Mechanics: Why `stop()` Must Be Idempotent
+| Stage | What is awaited | On timeout or failure |
+| :--- | :--- | :--- |
+| Mutation drain | Admitted mutation count reaches zero | Log that the first bound expired, then proceed to `flush()` |
+| Persistent flush | Store's commit lock and journal operation complete | The current journal call has no separate timeout; failure is contained, but a stalled write can delay the stop thread |
+| gRPC graceful shutdown | Active server calls and transport termination | Request forced shutdown and wait again |
+| Executor termination | After the server is terminated, wait for the executor to close; on timeout, call `shutdownNow()` and wait again | The executor can remain alive after the forced bound and produce a warning |
+| Spring stop callback | The lifecycle method has completed its own synchronous work | It is not a registry acknowledgement and does not prove clients applied a watch update |
 
-During shutdown, more than one path can invoke cleanup: Spring's `SmartLifecycle`, a `try-with-resources` block in tests, or an error handler during partial startup. Without a guard, closing a server or channel twice can throw unexpected exceptions or corrupt teardown ordering.
+With the default 5-second setting, the mutation drain takes one bound. The server may then use a 5-second graceful wait and a second 5-second forced wait. If it terminates after that fallback, executor shutdown can add its own 5-second graceful wait and 5-second forced wait: up to 25 seconds of configured waits, before registration completion, callbacks, and process-exit time. If the server still has not terminated after the forced server wait, the lifecycle returns after the nominal 15-second drain/server path and deliberately leaves the executor available. Since the journal flush is not time-bounded, neither figure is a hard total-stop deadline. An operational termination grace should exceed the intended path, while the implementation needs a persistence timeout or cancellable/ordered writer before it can claim a strict total bound.
 
-![Figure 7.2: Idempotent shutdown guarded by AtomicBoolean.](../figures/ch07-idempotent-stop.svg)
+This also explains why “flush after the wait” is not equivalent to “flush within the wait.” The drain's `await` can return false at five seconds, but `PersistentInventoryStore.flush()` then attempts to acquire `commitLock`. If a mutation is holding that lock during `FileChannel.force(true)` or `Files.move`, the stop thread waits for that write. A test that blocks the mutation and verifies the drain timeout should also assert whether it expects the subsequent flush to block; otherwise it only proves the admission wait, not the whole stop duration.
 
-Guarding `stop()` with `AtomicBoolean.compareAndSet(true, false)` guarantees that **only the first caller** executes deregistration, `awaitTermination(...)`, and final snapshot flushing; any subsequent call returns safely as a no-op.
+### Readiness and Partial Startup
 
-### Check Your Intuition
-*(Answers and reasoning appear in Appendix B.)*
-1. Why should a server deregister from the registry *before* closing its gRPC listening socket?
-2. What makes a constructor that starts background threads hard to unit-test?
-3. Why does `stop()` need to be safe even if called twice?
+Readiness should be withdrawn before new mutations are admitted to a shard that is draining. The current health contributor checks the gRPC lifecycle and `RegistryRegistrationLifecycle.isRunning()`. That registration flag means its heartbeat scheduler is active; a reconnect loop can keep it true while the registry has not accepted the latest heartbeat. Readiness is therefore a lifecycle signal, not proof of registry membership or end-to-end reachability. If the deployment needs confirmed registration, it needs an acknowledgement-backed readiness state and a policy for registry outages.
+
+On startup, a bind failure must leave no registered endpoint and must release any executor or partially built server the lifecycle owns. A registry connection failure after binding is a different case: the listener can remain active while registration backs off. Tests should exercise both transitions. On shutdown, a registry stream completion removes the endpoint promptly, but clients may hold a prior resolver snapshot or an already-open channel; the admission gate protects writes until the listener itself stops.
+
+Treat every start step as a resource acquisition with a matching failure path. The Spring store beans are constructed before the transport lifecycle starts; the server lifecycle then creates its application executor and gRPC server, and the registration lifecycle owns its heartbeat scheduler and request observer. If TLS material validation fails, the context should fail before binding. If server creation or bind fails, the server lifecycle must close the executor it created and must not proceed to registration. If registration cannot connect after bind, the current client uses retry backoff and remains a live lifecycle component; it does not unwind the listener automatically. These are different failure policies and should be tested independently.
+
+`SmartLifecycle.stop(Runnable callback)` gives the container a completion signal for a component. The component may perform synchronous cleanup and then run the callback, or start asynchronous cleanup and call it only when owned resources reach the defined end state. The inventory registration lifecycle performs drain, flush, stream completion, and scheduler shutdown on the stopping thread, then returns; it does not await the scheduler's termination or a registry acknowledgement. A delayed flush can therefore delay the Spring stop callback, while the callback itself does not prove registry convergence. A production design should state which conditions the callback means rather than treating it as “all peers have stopped.”
+
+For a deterministic partial-start test, inject a failing bind or a collaborator that rejects the second acquisition. Assert the first acquired resource is closed exactly once, no registration is advertised, readiness remains down, and a later stop call is harmless. For a stop test, block an admitted mutation with a latch, initiate shutdown on a separate test executor, verify a later mutation is rejected, then release the admitted operation and assert the ordering through persistence and transport termination. Use bounded latch waits; do not make a test hang until the build timeout.
+
+### Why `AtomicBoolean` Is Not a Lifecycle State Machine
+
+An atomic flag can make duplicate `stop()` calls idempotent, but it does not serialize all resource acquisition with cleanup. If `start()` sets `running` and has not yet stored its scheduler while `stop()` sees `running`, the stop path may miss the not-yet-assigned resource. If start and stop overlap around server construction, an outer flag can report stopped while the underlying server becomes active. Spring normally sequences lifecycle phases; direct calls, partial-start errors, and tests still need explicit ownership rules.
+
+Model the lifecycle as serialized states such as `NEW`, `STARTING`, `RUNNING`, `STOPPING`, and `STOPPED`, or guard resource assignment and teardown with a lifecycle lock. Acquire resources into local variables, publish them only after successful start, and close every partially acquired resource on failure. Complete Spring's stop callback only after the component's owned cleanup has reached its defined terminal state. If restart is unsupported, reject it clearly instead of resetting a flag without rebuilding all collaborators.
+
+![Figure 7.2: A stop flag makes duplicate cleanup harmless but does not serialize partial start/stop races.](../figures/ch07-idempotent-stop.svg)
+
+### Failure Modes and Design Responses
+
+| Mistake | Result | More precise discipline |
+| :--- | :--- | :--- |
+| Register before the listener binds | Clients can receive an endpoint that refuses connections | Give the listener a lower phase than registration and unwind failed binds |
+| Deregister before closing mutation admission | A client with a stale view can still send a new write | Close the shared admission gate before waiting and completing registration |
+| Treat `isRunning()` as registry acknowledgement | Health can remain up while reconnect is pending | Track acknowledged membership if readiness requires it |
+| Treat the drain timeout as a total shutdown deadline | A synchronous `flush()` can wait on the persistent commit lock beyond the admission bound | Bound persistence waits separately or label the full stop as potentially unbounded |
+| Spend the full transport bound and then give no time to the orchestrator | In-flight callbacks may be terminated as soon as the container grace expires | Budget the drain, graceful wait, forced wait, and exit margin together |
+| Use an `AtomicBoolean` as the only resource guard | Concurrent partial start and stop can leak or revive resources | Serialize lifecycle transitions and test failure cleanup |
+
+### Trade-Offs and Limits
+
+Waiting longer can improve the chance that admitted work finishes, but extends deployment time and can exceed the orchestrator's kill deadline. A short wait makes rollout responsive but increases the likelihood of an incomplete operation; persistent ordering then determines what a retry can recover. Registry removal is fast but cannot instantly update every resolver. Readiness controls new routing only after the control plane observes it; the server must still reject new writes locally during drain.
+
+### Recap
+
+- Phase 0 binds the listener before phase 10 registration; stop is the reverse dependency order.
+- The shard closes mutation admission, waits, flushes, completes registration, then terminates gRPC.
+- Configured waits can total 25 seconds if both server and executor need forced waits; synchronous persistence flush can exceed that path if its commit lock is held by a stalled write.
+- Current readiness tracks lifecycle activity, not an accepted registry acknowledgement.
+- An atomic flag prevents some duplicate cleanup, not all partial-start or concurrent stop races.
 
 ### Further Reading & References
-* Spring Framework Authors. (n.d.). *Lifecycle Callbacks (`SmartLifecycle`)*. <https://docs.spring.io/spring-framework/reference/core/beans/factory-nature.html#beans-factory-lifecycle-processor>
-* gRPC Authors. (n.d.). *Graceful Shutdown in gRPC*. <https://grpc.io/docs/guides/performance/>
+* Spring Framework. (n.d.). *SmartLifecycle Javadoc*. <https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/context/SmartLifecycle.html>
+* gRPC-Java. (n.d.). *Server Javadoc*. <https://grpc.github.io/grpc-java/javadoc/io/grpc/Server.html>
 :::
 
+## Check Your Intuition
+*(Answers and reasoning appear in Appendix B.)*
+
+1. Why does this shard close mutation admission and flush before completing its registry stream, even though its gRPC listener is still bound?
+2. What does the health contributor actually learn from `RegistryRegistrationLifecycle.isRunning()`?
+3. If the drain and transport each wait five seconds, how long must the process termination budget account for before adding exit margin?
+4. Which race is not prevented by `AtomicBoolean.compareAndSet` alone?
+
 ## Cleanroom Brief
-Wire server and client resources using explicit `@Configuration` and `SmartLifecycle` phases so startup and shutdown are deterministic and leak-free.
+
+Specify a lifecycle protocol for the listener, registry registration, mutation admission, persistence boundary, and owned executor. Keep construction side-effect free and label every readiness transition and shutdown bound.
 
 ## Invariants
-- Servers bind and listen before registering availability.
-- Shutdown drains in-flight calls and leaves zero dangling channels or non-daemon threads.
+
+- The listener binds before the shard is advertised.
+- Mutation admission closes before the registry stream is completed.
+- Admitted mutations receive a bounded opportunity to finish before persistence flush and server termination.
+- A stop callback is not reported complete while owned transport callbacks still require the application executor.
+- Restart and partial-start behavior are explicit rather than inferred from an atomic flag.
 
 ## Portable Prompt Contract
 ```text
-Task: Wire gRPC server, channel, and lifecycle hooks using explicit `@Configuration` and `SmartLifecycle` phases.
+Task: Design or verify an explicit Spring SmartLifecycle sequence for an inventory shard and its registry heartbeat.
 
 Invariants:
-- Servers bind and listen before registering availability.
-- Shutdown drains in-flight calls and leaves zero dangling channels or non-daemon threads.
+- The listener binds before registration is advertised.
+- Mutation admission closes before the store flush and registry stream completion.
+- Drain, graceful server, forced server, and container waits are accounted for separately; identify that current synchronous flush is not separately time-bounded.
+- Partial startup releases every resource it acquired; stop is idempotent without claiming restart support.
 
 Constraints:
-- Java 21, Spring Boot 4.2.1, explicit @Configuration / SmartLifecycle wiring.
-- Immutable record mementos, sealed outcomes, "Ask, Don't Tell".
-- Zero Lombok, zero reflection, zero *Utils/*Helper/*Common classes.
-- Do not modify grading tests to make them pass.
+- Java 21, constructor wiring, explicit lifecycle phases, no hidden constructor I/O.
+- Do not infer accepted membership from a running heartbeat scheduler.
+- Do not rely on an AtomicBoolean alone to serialize resource ownership.
 
 Verification:
-- Run `mvn -B -fae clean verify` and report test, PMD, and JaCoCo status.
+- Test startup failure, registry outage, drain timeout, flush failure, repeated stop, and interruption with bounded waits.
 ```
 
+## Applied Exercise: Calculate the Shutdown Budget
+
+Use the configured 5-second mutation drain and the transport's server and executor waits. Draw the sequential path when the server terminates gracefully, when it needs forced termination and the executor also needs a forced stop, and when the server remains unconfirmed and its executor is retained. Calculate the maximum timed-wait path (25 seconds), then mark the separate unbounded risk where a persistent store flush waits for the commit lock held by a slow file write. Choose a Kubernetes termination grace that exceeds the intended timed path with margin, and state why it cannot bound that storage stall today. Explain which endpoint is withdrawn at each stage; do not treat the health endpoint response as proof that all resolvers refreshed.
+
 ## Prompt Clinic (Common Trap)
-LLMs often spawn raw `Thread` instances inside constructors or rely on `Runtime.getRuntime().addShutdownHook` instead of Spring's `SmartLifecycle`.
+
+An `AtomicBoolean` makes duplicate entry into one stop path easier to guard; it does not make `start()` and `stop()` a serialized transaction. Avoid allocating a scheduler or server after the stop path has already inspected the fields it owns.
 
 ## Tiered Hints
-1. Implement `SmartLifecycle` with explicit `getPhase()` values documenting ordering.
-2. Guard `start()` and `stop()` with an `AtomicBoolean` so repeated calls are harmless.
-3. Verify shutdown waits briefly via `awaitTermination` before forcing `shutdownNow()`.
+
+1. Draw resource dependencies before assigning numeric phases; lower phases start first and stop last.
+2. Close mutation admission and wait before completing the registry request stream; then stop the listener and only afterward close its executor.
+3. Keep separate timers for mutation drain, gRPC graceful termination, forced termination, and container grace.
 
 ## Verification Gate
-Run `mvn -B -fae clean verify` and confirm all tests pass, PMD reports zero violations, and JaCoCo meets the repository thresholds.
+
+Run the focused lifecycle tests for phase order, partial-start cleanup, flush failure, bounded waits, repeated stop, and interruption. Run `mvn -B -fae clean verify` when the implementation changes; report what the probes and tests do not establish about resolver convergence or owner fencing.

@@ -2,36 +2,77 @@
 @page {
   size: letter;
   margin: 0.85in 0.85in 0.9in 0.85in;
-  @top-left {
-    content: "SUIREN";
+}
+
+@page frontmatter:left {
+  @bottom-left {
+    content: counter(page, lower-roman) " | " string(section-title);
+    border-top: 0.5pt solid #4b5563;
+    padding-top: 5pt;
     font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
     font-size: 8pt;
-    letter-spacing: 0.14em;
-    color: #6b7280;
-  }
-  @top-right {
-    content: "The Discipline of Resilient, Object-Oriented Distributed Java";
-    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-    font-size: 8pt;
-    color: #6b7280;
-  }
-  @bottom-center {
-    content: counter(page);
-    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-    font-size: 9pt;
     color: #4b5563;
   }
 }
 
-@page :first {
-  @top-left { content: none; }
-  @top-right { content: none; }
-  @bottom-center { content: none; }
+@page frontmatter:right {
+  @bottom-right {
+    content: counter(page, lower-roman);
+    border-top: 0.5pt solid #4b5563;
+    padding-top: 5pt;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 8pt;
+    color: #4b5563;
+    text-align: right;
+  }
 }
 
-@page toc {
-  @top-left { content: "CONTENTS"; }
-  @top-right { content: "SUIREN"; }
+@page :nth(1 of mainmatter) {
+  counter-reset: page 0;
+}
+
+@page mainmatter:left {
+  @bottom-left {
+    content: counter(page) " | " string(section-title);
+    border-top: 0.5pt solid #4b5563;
+    padding-top: 5pt;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 8pt;
+    color: #4b5563;
+  }
+}
+
+@page mainmatter:right {
+  @bottom-right {
+    content: counter(page);
+    border-top: 0.5pt solid #4b5563;
+    padding-top: 5pt;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 8pt;
+    color: #4b5563;
+    text-align: right;
+  }
+}
+
+@page :first {
+  counter-reset: page 0;
+  @bottom-left { content: none; border: 0; }
+  @bottom-right { content: none; border: 0; }
+}
+
+.front-matter,
+#TOC,
+nav#TOC {
+  page: frontmatter;
+}
+
+.main-matter {
+  page: mainmatter;
+  break-before: page;
+}
+
+.main-matter > h1:first-child {
+  page-break-before: auto;
 }
 
 body {
@@ -44,7 +85,8 @@ body {
 
 /* Dedicated Contents Page & Two-Column Subheading TOC */
 #TOC, nav#TOC, .contents-page {
-  page: toc;
+  page: frontmatter;
+  string-set: section-title "Contents";
   page-break-before: always;
   page-break-after: always;
   font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
@@ -124,6 +166,7 @@ h1 {
   padding-bottom: 4pt;
   margin-top: 24pt;
   page-break-before: always;
+  string-set: section-title content();
 }
 
 #title-block-header .title {
@@ -132,6 +175,7 @@ h1 {
   border: 0;
   page-break-before: auto;
   text-align: center;
+  string-set: none;
 }
 
 #title-block-header .title img {

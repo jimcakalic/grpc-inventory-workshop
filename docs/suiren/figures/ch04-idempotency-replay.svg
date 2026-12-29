@@ -8,8 +8,8 @@
     </marker>
   </defs>
   <rect x="1" y="1" width="758" height="228" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
-  <text x="24" y="28" font-size="14" font-weight="700" fill="#1e293b">Figure 4.1: Deterministic Idempotency Replay</text>
-  <text x="24" y="46" font-size="11" fill="#475569">Same key + same payload replays the original outcome without double-deducting stock</text>
+  <text x="24" y="28" font-size="14" font-weight="700" fill="#1e293b">Figure 4.1: Proposed Exact-Retry Replay Contract</text>
+  <text x="24" y="46" font-size="11" fill="#475569">A matching scoped key and payload return the stored result without a second stock transition</text>
   <line x1="24" y1="56" x2="736" y2="56" stroke="#cbd5e1" stroke-width="1"/>
   <rect x="26" y="76" width="165" height="50" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
   <text x="108.5" y="102" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">1st: Reserve(K1, 2)</text>
