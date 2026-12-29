@@ -21,7 +21,7 @@
   <text x="311.0" y="151" text-anchor="middle" font-size="10" fill="#475569">Decorator</text><line x1="394" y1="128" x2="440" y2="128" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
   <text x="417.0" y="121.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">HTTP/2</text><rect x="444" y="92" width="166" height="72" rx="6" fill="#fff7ed" stroke="#9a3412" stroke-width="1.8"/>
   <text x="527.0" y="118" text-anchor="middle" font-size="12" font-weight="700" fill="#7c2d12">ServerInterceptor</text>
-  <text x="527.0" y="136" text-anchor="middle" font-size="10.5" fill="#475569">times & logs</text>
+  <text x="527.0" y="136" text-anchor="middle" font-size="10.5" fill="#475569">times &amp; logs</text>
   <text x="527.0" y="151" text-anchor="middle" font-size="10" fill="#475569">Decorator</text><line x1="610" y1="128" x2="646" y2="128" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
   <text x="628.0" y="121.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">call</text><rect x="650" y="92" width="86" height="72" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
   <text x="693.0" y="118" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">Service</text>

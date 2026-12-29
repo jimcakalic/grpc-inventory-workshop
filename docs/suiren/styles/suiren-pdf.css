@@ -26,6 +26,7 @@
 @page :first {
   @top-left { content: none; }
   @top-right { content: none; }
+  @bottom-center { content: none; }
 }
 
 @page toc {
@@ -123,6 +124,22 @@ h1 {
   padding-bottom: 4pt;
   margin-top: 24pt;
   page-break-before: always;
+}
+
+#title-block-header .title {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  page-break-before: auto;
+  text-align: center;
+}
+
+#title-block-header .title img {
+  display: block;
+  width: 6.5in;
+  height: auto;
+  max-width: 100%;
+  margin: 0 auto;
 }
 
 h2 {

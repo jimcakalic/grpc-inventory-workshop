@@ -16,10 +16,10 @@
   <text x="122.0" y="118" text-anchor="middle" font-size="10.5" fill="#475569">load snapshots</text><line x1="212" y1="102" x2="266" y2="102" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
   <text x="239.0" y="95.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">then</text><rect x="270" y="74" width="180" height="56" rx="6" fill="#fff7ed" stroke="#9a3412" stroke-width="1.8"/>
   <text x="360.0" y="100" text-anchor="middle" font-size="12" font-weight="700" fill="#7c2d12">Phase 2: gRPC Server</text>
-  <text x="360.0" y="118" text-anchor="middle" font-size="10.5" fill="#475569">bind & listen</text><line x1="450" y1="102" x2="504" y2="102" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="360.0" y="118" text-anchor="middle" font-size="10.5" fill="#475569">bind &amp; listen</text><line x1="450" y1="102" x2="504" y2="102" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
   <text x="477.0" y="95.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">then</text><rect x="508" y="74" width="210" height="56" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
   <text x="613.0" y="100" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">Phase 3: Registry</text>
-  <text x="613.0" y="118" text-anchor="middle" font-size="10.5" fill="#475569">register & heartbeat</text><rect x="32" y="152" width="180" height="56" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+  <text x="613.0" y="118" text-anchor="middle" font-size="10.5" fill="#475569">register &amp; heartbeat</text><rect x="32" y="152" width="180" height="56" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
   <text x="122.0" y="178" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">Phase 3: Deregister</text>
   <text x="122.0" y="196" text-anchor="middle" font-size="10.5" fill="#475569">stop new traffic</text><line x1="212" y1="180" x2="266" y2="180" stroke="#9a3412" stroke-width="1.8" marker-end="url(#arrow-ember)"/>
   <text x="239.0" y="173.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#9a3412">then</text><rect x="270" y="152" width="180" height="56" rx="6" fill="#fff7ed" stroke="#9a3412" stroke-width="1.8"/>

@@ -13,16 +13,22 @@ This package contains the complete manuscript scaffold, chapter drafts, Pandoc L
 ## Building DOCX and PDF
 
 ### Prerequisites
-- **Pandoc** (3.x recommended)
-- **WeasyPrint** (for HTML/CSS-to-PDF rendering)
+- **Pandoc** (3.x recommended) for both output formats.
+- **WeasyPrint** on `PATH` for PDF; DOCX-only builds do not require it.
+- **rsvg-convert** on Pandoc's `PATH` for DOCX PNG fallbacks. Without it, Pandoc warns and embeds SVG images without PNG fallbacks; check compatibility with your DOCX viewer.
 
-### Windows (PowerShell)
+The Bash script resolves inputs and outputs relative to itself and accepts `all` (the default), `pdf`, or `docx`. Outputs are written to `docs/suiren/dist/`. On Git Bash or WSL with native Windows Pandoc, it converts paths using `cygpath` or `wslpath`. WeasyPrint may report unsupported stylesheet properties; review the PDF before publication.
+
+Both formats place `figures/suiren-cover.png` before the generated contents; the manuscript's designed title page remains inside the book.
+
+### Windows (PowerShell, from the repository root)
 ```powershell
-.\build\build.ps1 -Target all
+.\docs\suiren\build\build.ps1 -Target all
 ```
 
-### Linux / macOS (Bash)
+### Bash (from the repository root)
 ```bash
-chmod +x build/build.sh
-./build/build.sh all
+bash docs/suiren/build/build.sh
+bash docs/suiren/build/build.sh docx
+bash docs/suiren/build/build.sh pdf
 ```
