@@ -6,20 +6,112 @@
 
 @page frontmatter:left {
   @bottom-left {
-    content: counter(page, lower-roman) " | " string(section-title);
+    content: counter(page, lower-roman);
     border-top: 0.5pt solid #4b5563;
-    padding-top: 5pt;
+    padding: 0;
+    margin: 0;
+    width: 50%;
+    vertical-align: top;
+    line-height: 1;
     font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
     font-size: 8pt;
     color: #4b5563;
+    text-align: left;
+  }
+  @bottom-right {
+    content: string(section-title, first-except);
+    border-top: 0.5pt solid #4b5563;
+    padding: 0;
+    margin: 0;
+    width: 50%;
+    vertical-align: top;
+    line-height: 1;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 8pt;
+    color: #4b5563;
+    text-align: right;
   }
 }
 
 @page frontmatter:right {
+  @bottom-left {
+    content: string(section-title, first-except);
+    border-top: 0.5pt solid #4b5563;
+    padding: 0;
+    margin: 0;
+    width: 50%;
+    vertical-align: top;
+    line-height: 1;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 8pt;
+    color: #4b5563;
+    text-align: left;
+  }
   @bottom-right {
     content: counter(page, lower-roman);
     border-top: 0.5pt solid #4b5563;
-    padding-top: 5pt;
+    padding: 0;
+    margin: 0;
+    width: 50%;
+    vertical-align: top;
+    line-height: 1;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 8pt;
+    color: #4b5563;
+    text-align: right;
+  }
+}
+
+@page mainmatter:left {
+  @bottom-left {
+    content: counter(page);
+    border-top: 0.5pt solid #4b5563;
+    padding: 0;
+    margin: 0;
+    width: 50%;
+    vertical-align: top;
+    line-height: 1;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 8pt;
+    color: #4b5563;
+  }
+  @bottom-right {
+    content: string(section-title, first-except);
+    border-top: 0.5pt solid #4b5563;
+    padding: 0;
+    margin: 0;
+    width: 50%;
+    vertical-align: top;
+    line-height: 1;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 8pt;
+    color: #4b5563;
+    text-align: right;
+  }
+}
+
+@page mainmatter:right {
+  @bottom-left {
+    content: string(section-title, first-except);
+    border-top: 0.5pt solid #4b5563;
+    padding: 0;
+    margin: 0;
+    width: 50%;
+    vertical-align: top;
+    line-height: 1;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 8pt;
+    color: #4b5563;
+    text-align: left;
+  }
+  @bottom-right {
+    content: counter(page);
+    border-top: 0.5pt solid #4b5563;
+    padding: 0;
+    margin: 0;
+    width: 50%;
+    vertical-align: top;
+    line-height: 1;
     font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
     font-size: 8pt;
     color: #4b5563;
@@ -28,36 +120,18 @@
 }
 
 @page :nth(1 of mainmatter) {
-  counter-reset: page 0;
-}
-
-@page mainmatter:left {
-  @bottom-left {
-    content: counter(page) " | " string(section-title);
-    border-top: 0.5pt solid #4b5563;
-    padding-top: 5pt;
-    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-    font-size: 8pt;
-    color: #4b5563;
-  }
-}
-
-@page mainmatter:right {
-  @bottom-right {
-    content: counter(page);
-    border-top: 0.5pt solid #4b5563;
-    padding-top: 5pt;
-    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-    font-size: 8pt;
-    color: #4b5563;
-    text-align: right;
-  }
+  counter-reset: page 1;
 }
 
 @page :first {
   counter-reset: page 0;
-  @bottom-left { content: none; border: 0; }
-  @bottom-right { content: none; border: 0; }
+  @bottom-left { content: none; border: 0; padding: 0; }
+  @bottom-right { content: none; border: 0; padding: 0; }
+}
+
+@page :nth(1 of frontmatter) {
+  @bottom-left { content: none; border: 0; padding: 0; }
+  @bottom-right { content: none; border: 0; padding: 0; }
 }
 
 .front-matter,
@@ -68,7 +142,7 @@ nav#TOC {
 
 .main-matter {
   page: mainmatter;
-  break-before: page;
+  break-before: right;
 }
 
 .main-matter > h1:first-child {
@@ -231,6 +305,19 @@ pre {
   break-inside: avoid;
 }
 
+/* Keep a numbered implementation step with its code, while allowing long listings to paginate. */
+.lecture ol > li > p:first-child {
+  break-after: avoid;
+}
+
+.lecture ol > li > p:first-child + .sourceCode {
+  break-before: avoid;
+}
+
+.lecture ol > li > .sourceCode pre {
+  break-inside: auto;
+}
+
 /* Pedagogy Callout Blocks */
 .callout {
   border-left: 3.5px solid #9a3412;
@@ -253,6 +340,51 @@ pre {
 .callout-gate {
   border-left-color: #374151;
   background-color: #f3f4f6;
+}
+
+/* Learning objectives and review sections are boxed without enclosing lecture prose. */
+.section-callout {
+  border-left: 4px solid #6b7280;
+  background-color: #f3f4f6;
+  color: #1f2937;
+  padding: 9pt 12pt;
+  margin: 12pt 0 16pt;
+  break-inside: auto;
+}
+
+.section-callout > :first-child {
+  margin-top: 0;
+}
+
+.section-callout > :last-child {
+  margin-bottom: 0;
+}
+
+.section-callout > h2,
+.section-callout > h3 {
+  color: #1f2937;
+  margin-top: 0;
+  margin-bottom: 8pt;
+}
+
+.section-callout-intuition {
+  border-left-color: #b45309;
+  background-color: #fffbeb;
+}
+
+.section-callout-intuition > h2,
+.section-callout-intuition > h3 {
+  color: #92400e;
+}
+
+.section-callout-verification-gate {
+  border-left-color: #9a3412;
+  background-color: #fff7ed;
+}
+
+.section-callout-verification-gate > h2,
+.section-callout-verification-gate > h3 {
+  color: #7c2d12;
 }
 
 blockquote {
@@ -349,19 +481,6 @@ h1.book-title {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #1f2937;
-}
-/* Lecture Notes Callout */
-.callout-lecture {
-  border-left: 4px solid #334155;
-  background-color: #f8fafc;
-  padding: 10pt 14pt;
-  margin: 12pt 0 16pt 0;
-  break-inside: auto;
-}
-
-.callout-lecture h2 {
-  margin-top: 0;
-  color: #1e293b;
 }
 /* Embedded SVG / PNG Figures */
 figure {

@@ -167,6 +167,7 @@ The threshold is a floor for future changes, not permission to stop testing once
 
 ### Check Your Intuition
 *(Answers and reasoning appear in Appendix B.)*
+
 1. If a client hits `DEADLINE_EXCEEDED`, can you assume the server never received the request? Explain using buffers and the three failure windows.
 2. Why does a TCP ACK not guarantee that a gRPC call completed?
 3. Which principle is violated when business code catches `StatusRuntimeException` directly?

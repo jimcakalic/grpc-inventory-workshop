@@ -141,6 +141,7 @@ An aggregate can look verbose beside a mutable bean with setters, but the extra 
 
 ### Check Your Intuition
 *(Answers and reasoning appear in Appendix B.)*
+
 1. How does removing `setStock(int)` protect invariants when an AI coding agent edits a caller?
 2. Which code smell appears when a `ReservationService` reads `item.getStock()`, subtracts `qty`, and calls `item.setStock(...)`?
 3. When does a sealed `ReservationOutcome` let the compiler detect a missing result case, and why does that not force every caller to handle it?

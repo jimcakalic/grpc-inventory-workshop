@@ -1,6 +1,6 @@
 -- Pandoc Lua filter for Suiren book package
 -- 1. Converts fenced code blocks with `listing="..."` into numbered .listing wrappers.
--- 2. Maps Div blocks (`prompt-contract`, `clinic`, `invariant`, `brief`, `hints`, `gate`) to styled callouts.
+-- 2. Maps selected Div blocks (`prompt-contract`, `clinic`, `invariant`, `brief`, `hints`, `gate`) to styled callouts.
 -- 3. Ensures heading identifiers are preserved for clickable internal links.
 
 local listing_counter = 0
@@ -26,7 +26,7 @@ function Div(el)
   if #classes > 0 then
     local primary = classes[1]
     if primary == "prompt-contract" or primary == "clinic" or primary == "invariant"
-       or primary == "lecture" or primary == "brief" or primary == "hints" or primary == "gate" then
+       or primary == "brief" or primary == "hints" or primary == "gate" then
       el.classes:insert("callout")
       el.classes:insert("callout-" .. primary)
       return el
@@ -35,10 +35,68 @@ function Div(el)
   return el
 end
 
+local section_callouts = {
+  ["Learning Objectives"] = "objectives",
+  ["Recap"] = "recap",
+  ["Check Your Intuition"] = "intuition",
+  ["Verification Gate"] = "verification-gate"
+}
+
+local transform_section_blocks
+local transform_nested_block
+
+transform_nested_block = function(block)
+  if block.t == "Div" or block.t == "BlockQuote" then
+    block.content = transform_section_blocks(block.content)
+  elseif block.t == "BulletList" or block.t == "OrderedList" then
+    for index, item in ipairs(block.content) do
+      block.content[index] = transform_section_blocks(item)
+    end
+  end
+  return block
+end
+
+transform_section_blocks = function(blocks)
+  local transformed = pandoc.Blocks({})
+  local index = 1
+  while index <= #blocks do
+    local block = blocks[index]
+    local section_class = nil
+    if block.t == "Header" then
+      local heading = pandoc.utils.stringify(block.content):gsub("^%s*(.-)%s*$", "%1")
+      section_class = section_callouts[heading]
+    end
+
+    if section_class then
+      local section = pandoc.Blocks({ block })
+      local heading_level = block.level
+      index = index + 1
+      while index <= #blocks do
+        local following = blocks[index]
+        if following.t == "Header" and following.level <= heading_level then
+          break
+        end
+        section:insert(transform_nested_block(following))
+        index = index + 1
+      end
+      transformed:insert(pandoc.Div(
+        section,
+        pandoc.Attr("", { "section-callout", "section-callout-" .. section_class })
+      ))
+    else
+      transformed:insert(transform_nested_block(block))
+      index = index + 1
+    end
+  end
+  return transformed
+end
+
 function Pandoc(document)
   if FORMAT ~= "html5" then
     return document
   end
+
+  document.blocks = transform_section_blocks(document.blocks)
 
   local partOneFoundationsIndex = nil
   for index, block in ipairs(document.blocks) do

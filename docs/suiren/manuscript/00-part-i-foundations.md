@@ -21,7 +21,7 @@ This does not make local methods automatically correct: they can block, violate 
 
 An RPC looks similar in source code but has a different execution path. A client creates a request value, serializes it, and asks a transport to send bytes. Those bytes may wait in user-space queues, HTTP/2 flow-control windows, a socket send buffer, network devices, and the server's receive buffer before application code sees them. The server decodes a message, invokes a handler, and independently serializes a response. Each handoff can be delayed or fail.
 
-![Figure P1.1: A local method call shares a process stack; an RPC crosses serialization, HTTP/2, TCP, and operating-system buffers.](../figures/part1-foundations-call-boundary.svg)
+![Figure P1.1: A local method call shares a process stack; an RPC crosses serialization, HTTP/2, TCP, and operating-system buffers.](../figures/part1-foundations-call-boundary.png)
 
 ## Worked Scenario: One Stock Lookup
 

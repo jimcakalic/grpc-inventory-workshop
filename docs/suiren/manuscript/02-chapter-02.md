@@ -41,83 +41,83 @@ The reply's `accepted` boolean is intentionally a small teaching contract, not a
 
 1. **Extend `src/main/proto/inventory.proto`** with `ReserveStock`:
 
-```proto
-rpc ReserveStock (ReserveStockRequest) returns (ReserveStockReply);
+   ```proto
+   rpc ReserveStock (ReserveStockRequest) returns (ReserveStockReply);
 
-message ReserveStockRequest {
-  string idempotency_key = 1;
-  string sku = 2;
-  int32 quantity = 3;
-}
+   message ReserveStockRequest {
+     string idempotency_key = 1;
+     string sku = 2;
+     int32 quantity = 3;
+   }
 
-message ReserveStockReply {
-  bool accepted = 1;
-  int32 remaining_quantity = 2;
-  string rejection_reason = 3;
-}
-```
+   message ReserveStockReply {
+     bool accepted = 1;
+     int32 remaining_quantity = 2;
+     string rejection_reason = 3;
+   }
+   ```
 
 2. **Create a pure domain command record** in `org.suiren.domain`:
 
-```java
-package org.suiren.domain;
+   ```java
+   package org.suiren.domain;
 
-public record ReserveCommand(String idempotencyKey, String sku, int quantity) {
-    public ReserveCommand {
-        if (idempotencyKey == null || idempotencyKey.isBlank()) {
-            throw new IllegalArgumentException("idempotencyKey must not be blank");
-        }
-        if (sku == null || sku.isBlank()) {
-            throw new IllegalArgumentException("sku must not be blank");
-        }
-        if (quantity <= 0) {
-            throw new IllegalArgumentException("quantity must be positive");
-        }
-    }
-}
-```
+   public record ReserveCommand(String idempotencyKey, String sku, int quantity) {
+       public ReserveCommand {
+           if (idempotencyKey == null || idempotencyKey.isBlank()) {
+               throw new IllegalArgumentException("idempotencyKey must not be blank");
+           }
+           if (sku == null || sku.isBlank()) {
+               throw new IllegalArgumentException("sku must not be blank");
+           }
+           if (quantity <= 0) {
+               throw new IllegalArgumentException("quantity must be positive");
+           }
+       }
+   }
+   ```
 
 3. **Map at the boundary.** The following fragments are illustrative adapter code, not methods present in the cleanroom starter. The client maps its domain command to a generated request; a later server adapter maps that request back to a validated command and maps the aggregate outcome to a reply:
 
-```java
-private ReserveStockRequest requestFor(ReserveCommand command) {
-    return ReserveStockRequest.newBuilder()
-            .setIdempotencyKey(command.idempotencyKey())
-            .setSku(command.sku())
-            .setQuantity(command.quantity())
-            .build();
-}
+   ```java
+   private ReserveStockRequest requestFor(ReserveCommand command) {
+       return ReserveStockRequest.newBuilder()
+               .setIdempotencyKey(command.idempotencyKey())
+               .setSku(command.sku())
+               .setQuantity(command.quantity())
+               .build();
+   }
 
-private ReservationOutcome outcomeFor(ReserveCommand command, ReserveStockReply reply) {
-    if (reply.getAccepted()) {
-        return new ReservationOutcome.Reserved(command.sku(), reply.getRemainingQuantity());
-    }
-    return new ReservationOutcome.InsufficientStock(
-            command.sku(), reply.getRemainingQuantity(), command.quantity());
-}
+   private ReservationOutcome outcomeFor(ReserveCommand command, ReserveStockReply reply) {
+       if (reply.getAccepted()) {
+           return new ReservationOutcome.Reserved(command.sku(), reply.getRemainingQuantity());
+       }
+       return new ReservationOutcome.InsufficientStock(
+               command.sku(), reply.getRemainingQuantity(), command.quantity());
+   }
 
-private ReserveCommand commandFor(ReserveStockRequest request) {
-    return new ReserveCommand(request.getIdempotencyKey(), request.getSku(), request.getQuantity());
-}
+   private ReserveCommand commandFor(ReserveStockRequest request) {
+       return new ReserveCommand(request.getIdempotencyKey(), request.getSku(), request.getQuantity());
+   }
 
-private ReserveStockReply replyFor(ReservationOutcome outcome) {
-    return switch (outcome) {
-        case ReservationOutcome.Reserved reserved -> ReserveStockReply.newBuilder()
-                .setAccepted(true)
-                .setRemainingQuantity(reserved.remainingQuantity())
-                .build();
-        case ReservationOutcome.InsufficientStock rejected -> ReserveStockReply.newBuilder()
-                .setAccepted(false)
-                .setRemainingQuantity(rejected.availableQuantity())
-                .setRejectionReason("insufficient stock")
-                .build();
-    };
-}
-```
+   private ReserveStockReply replyFor(ReservationOutcome outcome) {
+       return switch (outcome) {
+           case ReservationOutcome.Reserved reserved -> ReserveStockReply.newBuilder()
+                   .setAccepted(true)
+                   .setRemainingQuantity(reserved.remainingQuantity())
+                   .build();
+           case ReservationOutcome.InsufficientStock rejected -> ReserveStockReply.newBuilder()
+                   .setAccepted(false)
+                   .setRemainingQuantity(rejected.availableQuantity())
+                   .setRejectionReason("insufficient stock")
+                   .build();
+       };
+   }
+   ```
 
-The domain command and outcome above are introduced across Chapters 2–3; the request/reply classes are generated only after the schema is extended. A production adapter also needs to translate invalid request values into an appropriate gRPC status rather than allowing an unchecked exception to escape. Do not copy these fragments into `org.suiren.domain`.
+   The domain command and outcome above are introduced across Chapters 2–3; the request/reply classes are generated only after the schema is extended. A production adapter also needs to translate invalid request values into an appropriate gRPC status rather than allowing an unchecked exception to escape. Do not copy these fragments into `org.suiren.domain`.
 
-In this deliberately small schema, the client can interpret `accepted=false` as insufficient stock and combine the reply's remaining quantity with the command it sent. That is only sound because the example defines no other rejection. If validation errors, conflicts, or other outcomes are added, model them explicitly in the reply or use gRPC error details rather than mapping every `false` to `InsufficientStock`.
+   In this deliberately small schema, the client can interpret `accepted=false` as insufficient stock and combine the reply's remaining quantity with the command it sent. That is only sound because the example defines no other rejection. If validation errors, conflicts, or other outcomes are added, model them explicitly in the reply or use gRPC error details rather than mapping every `false` to `InsufficientStock`.
 
 4. **Keep the mapping one-way at each seam:** `org.suiren.domain` must have zero `org.suiren.proto.v1.*` imports; client and server adapters may depend on both sides to translate.
 5. **Run `mvn -B -fae clean verify`** after completing the exercise to confirm protobuf generation, compilation, and PMD checks pass.
@@ -144,6 +144,7 @@ An ACL adds mapping code and another type at each boundary. For a tiny service, 
 
 ### Check Your Intuition
 *(Answers and reasoning appear in Appendix B.)*
+
 1. Why is reusing tag `= 3` worse than renaming a local variable?
 2. Which code smell appears when domain classes import `org.suiren.proto.v1.*` directly?
 3. Why validate `idempotency_key` at the adapter edge instead of deep inside business logic?
