@@ -75,3 +75,7 @@
   - AI-assisted authorship, human responsibility, and the scoped limits of automated tests, PMD, JaCoCo, and live drills.
 - **Appendix B: Check Your Intuition — Answer Key & Reasoning**
   - Concise reasoning for the four foundations chapters and all numbered chapter questions, with implementation limits called out explicitly.
+- **Appendix C: Principles and Practices**
+  - An alphabetized reference that revisits the design and distributed-systems ideas taught in the chapters, with inventory examples, trade-offs, and chapter/bibliography cross-references.
+- **Appendix D: Annotated Bibliography**
+  - An alphabetized guide to the works and technical documentation cited throughout the manuscript, explaining applicability and limits while retaining the chapter-level citations.

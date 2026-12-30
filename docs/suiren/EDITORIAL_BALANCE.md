@@ -48,7 +48,7 @@ Measured after all four foundations chapters and Chapters 1–12 expansions. Fou
 | 9 — Bidirectional Streaming and Backpressure | 429 / 232 | 1,588 | 498 | 3.19:1 |
 | Part IV Foundations — Evidence, Operations, and Limits | New | 1,377 | 389 | 3.54:1 |
 | 10 — Observability: Logs, Metrics, and Trace Context | 377 / 273 | 1,686 | 483 | 3.49:1 |
-| 11 — Automated Architecture Gates (PMD, JaCoCo, and Tests) | 343 / 271 | 1,396 | 452 | 3.09:1 |
+| 11 — Automated Architecture Gates (PMD, JaCoCo, and Tests) | 343 / 271 | 1,587 | 452 | 3.51:1 |
 | 12 — Capstone: Integrating the Resilient Inventory Mesh | 353 / 277 | 1,965 | 593 | 3.31:1 |
 
 All 16 chapters now have revised counts. The numeric target is checked alongside technical accuracy and teaching quality; it is not a substitute for either.

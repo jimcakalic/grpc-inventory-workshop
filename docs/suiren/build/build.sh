@@ -135,6 +135,8 @@ FILES=(
   "$ROOT/manuscript/12-chapter-12.md"
   "$ROOT/manuscript/13-appendix-a-authoring-transparency.md"
   "$ROOT/manuscript/14-appendix-b-answer-key.md"
+  "$ROOT/manuscript/15-appendix-c-principles-and-practices.md"
+  "$ROOT/manuscript/16-appendix-d-annotated-bibliography.md"
 )
 
 FILTER="$ROOT/filters/suiren-filter.lua"

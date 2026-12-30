@@ -31,7 +31,9 @@ $Files = @(
     "$Root\manuscript\11-chapter-11.md",
     "$Root\manuscript\12-chapter-12.md",
     "$Root\manuscript\13-appendix-a-authoring-transparency.md",
-    "$Root\manuscript\14-appendix-b-answer-key.md"
+    "$Root\manuscript\14-appendix-b-answer-key.md",
+    "$Root\manuscript\15-appendix-c-principles-and-practices.md",
+    "$Root\manuscript\16-appendix-d-annotated-bibliography.md"
 )
 
 $Filter = "$Root\filters\suiren-filter.lua"

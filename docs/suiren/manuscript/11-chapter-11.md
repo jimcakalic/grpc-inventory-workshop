@@ -27,6 +27,12 @@ The same principle applies to exceptions and concurrency. A test that only asser
 
 ![Figure 11.2: Executed lines can still lack meaningful behavioral assertions.](../figures/ch11-coverage-vs-assertions.svg)
 
+### Reading Complexity Signals
+
+Cyclomatic complexity measures independent paths in a control-flow graph: a simple reservation method with one decision between sufficient and insufficient stock has two. Additional decisions give a reviewer more paths to understand and give an agent more possibilities to consider and test. Cognitive complexity instead uses a heuristic that also penalizes nesting, seeking to flag control flow that may be harder to follow. The measures answer different questions; neither counts every execution, measures comprehension directly, or proves that stock remains valid. See [McCabe's paper](https://doi.org/10.1109/TSE.1976.233837) and [Campbell's specification](https://www.sonarsource.com/docs/CognitiveComplexity.pdf), annotated in Appendix D.
+
+If a warning points to a method that validates a wire message, decides stock availability, and formats a reply, inspect whether those responsibilities belong at different boundaries. Moving translation to the adapter can clarify the stock decision and make focused tests easier to interpret. Do not divide a coherent method into trivial helpers merely to lower a score. A tool reports these signals only when the relevant metric or rule is configured; consult its version and ruleset rather than assuming the starter or workshop enforces every metric described here. Appendix C defines both complexity measures and LCOM4 in more detail.
+
 ### Starter Configuration Versus Workshop Reactor
 
 Do not copy the workshop's gate claim into the public starter's README. The public starter is one Maven module with group/artifact `org.suiren:suiren-starter:1.0.0-SNAPSHOT`. Its original PMD plugin has `failOnViolation=true`; JaCoCo prepares the agent and runs `report` at `verify`, but the original POM has no `check` execution or numeric threshold. On a fresh checkout, the three unchanged lookup tests fail first with `UnsupportedOperationException`. Since the test phase fails, the build does not reach a successful verify result or a passing JaCoCo report. In Chapter 1 you implement the lookup, add meaningful tests, and configure a measured instruction-coverage floor in your own copy. That learner-selected floor is not the published baseline or the workshop's three thresholds.
@@ -69,7 +75,9 @@ Strict coverage thresholds can encourage tests for small value types and may be 
 - A green gate is scoped evidence; retain meaningful assertions and review uncovered cases.
 
 ### Further Reading & References
+* Campbell, G. A. (2023). *Cognitive Complexity: A New Way of Measuring Understandability*, version 1.7. <https://www.sonarsource.com/docs/CognitiveComplexity.pdf>
 * JaCoCo Authors. (n.d.). *JaCoCo Documentation*. <https://www.jacoco.org/jacoco/trunk/doc/>
+* McCabe, T. J. (1976). “A Complexity Measure.” *IEEE Transactions on Software Engineering*, SE-2(4), 308–320. <https://doi.org/10.1109/TSE.1976.233837>
 * PMD Authors. (n.d.). *PMD Documentation*. <https://pmd.github.io/pmd/>
 :::
 

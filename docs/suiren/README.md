@@ -5,7 +5,7 @@ This package contains the complete manuscript scaffold, chapter drafts, Pandoc L
 ## Package Contents
 
 - `outline.md` — Reference outline (kept separate from the manuscript build stream so the PDF gets a dedicated **Contents** page).
-- `manuscript/` — Front matter, all four unnumbered part-foundations chapters, numbered Chapters 1–12, and both appendices.
+- `manuscript/` — Front matter, all four unnumbered part-foundations chapters, numbered Chapters 1–12, and Appendices A–D.
 - `EDITORIAL_BALANCE.md` and `build/chapter-balance.py` — the counting rules, recorded baseline, and reproducible per-chapter instructional/exercise ratio report.
 - `filters/suiren-filter.lua` — Pandoc Lua filter that turns `listing="..."` code blocks into numbered `.listing` wrappers and maps pedagogy divs (`prompt-contract`, `clinic`, `gate`) to styled callouts.
 - `build/` — Cross-platform build scripts and metadata; `apply-docx-footer.py` adds the DOCX page-number sections and alternating footer fields.
