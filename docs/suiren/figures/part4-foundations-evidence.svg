@@ -4,7 +4,7 @@
   <defs>
     <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#9a3412" /></marker>
     <style>
-      .head { font: 700 20px Arial, sans-serif; fill: #1e293b; }
+      .head { font-family: Arial, sans-serif; font-size: 20px; font-weight: 700; fill: #1e293b; }
       .text { font: 15px Arial, sans-serif; fill: #334155; }
       .small { font: 13px Arial, sans-serif; fill: #475569; }
       .box { fill: #f8fafc; stroke: #64748b; stroke-width: 2; rx: 12; }

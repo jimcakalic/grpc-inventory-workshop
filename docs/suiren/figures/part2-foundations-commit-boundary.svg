@@ -6,7 +6,7 @@
       <path d="M0,0 L10,4 L0,8 Z" fill="#9a3412" />
     </marker>
     <style>
-      .title { font: 700 20px Arial, sans-serif; fill: #1e293b; }
+      .title { font-family: Arial, sans-serif; font-size: 20px; font-weight: 700; fill: #1e293b; }
       .text { font: 15px Arial, sans-serif; fill: #334155; }
       .box { fill: #f8fafc; stroke: #64748b; stroke-width: 2; rx: 12; }
       .commit { fill: #fff7ed; stroke: #c2410c; stroke-width: 2; rx: 12; }

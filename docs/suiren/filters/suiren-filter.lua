@@ -6,6 +6,17 @@
 local listing_counter = 0
 
 function CodeBlock(el)
+  if FORMAT == "html5" then
+    for index, class in ipairs(el.classes) do
+      if class == "proto" then
+        el.classes[index] = "protobuf"
+      end
+    end
+    if not el.classes:includes("numberLines") then
+      el.classes:insert("numberLines")
+    end
+  end
+
   local caption = el.attributes["listing"]
   if caption and caption ~= "" then
     listing_counter = listing_counter + 1

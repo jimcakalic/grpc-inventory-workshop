@@ -25,3 +25,4 @@
 ## 4. Documentation Standards
 - Provide `package-info.java` files for every Java package.
 - Write thorough Javadocs on every interface, class, record, and public method explaining architectural intent, thread-safety guarantees, and gRPC lifecycle behavior.
+- **Code Blocks:** All fenced code blocks in Suiren documentation must render with left-gutter line numbers (`numberLines` / CSS `source-line` counters), a vertical divider rule, and IntelliJ Light Theme print styling via WeasyPrint.

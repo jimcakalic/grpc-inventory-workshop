@@ -49,6 +49,7 @@ if ($Target -in @("all", "pdf")) {
             --metadata-file="$Root\build\metadata.yaml" `
             --resource-path="$Root;$Root\manuscript;$Root\figures" `
             --lua-filter="$Filter" `
+            --syntax-highlighting=pygments `
             --to=html5 `
             --css="styles/suiren-pdf.css" `
             --table-of-contents `

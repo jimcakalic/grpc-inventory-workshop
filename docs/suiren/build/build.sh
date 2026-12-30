@@ -219,6 +219,7 @@ if [[ "$TARGET" == "all" || "$TARGET" == "pdf" ]]; then
     --metadata-file="$PANDOC_METADATA" \
     --resource-path="$RESOURCE_PATH" \
     --lua-filter="$PANDOC_FILTER" \
+    --syntax-highlighting=pygments \
     --to=html5 \
     --css=styles/suiren-pdf.css \
     --table-of-contents \
