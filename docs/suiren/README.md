@@ -23,7 +23,7 @@ The Bash script resolves inputs and outputs relative to itself and accepts `all`
 
 Both formats place `figures/suiren-cover.png` before the generated contents; the manuscript's designed title page remains inside the book.
 
-The cover has no footer. Front matter uses lowercase Roman page numbers, and Part I Foundations restarts at Arabic page 1; later chapters continue that numbering. Page numbers sit at the outside edge and the current section title at the inside edge on continuation pages; chapter and section opening pages retain the number but omit the title. The thin footer rule spans the text width, with no extra gap before its text, and running headers are omitted.
+The cover has no footer. Front matter uses lowercase Roman page numbers, and Part I Foundations restarts at Arabic page 1; later chapters continue that numbering. Odd-page continuation footers place the bold section title, separator, and page number together at the right edge; even-page footers place the page number, separator, and bold section title together at the left edge. Chapter and section opening pages retain the number but omit the title. A thin full-width rule has a small gap before the bold footer text, and running headers are omitted.
 
 ### Windows (PowerShell, from the repository root)
 ```powershell

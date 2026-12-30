@@ -35,6 +35,7 @@ def paragraph_text(paragraph):
 
 def add_run_properties(run):
     properties = ET.SubElement(run, word_tag("rPr"))
+    ET.SubElement(properties, word_tag("b"))
     color = ET.SubElement(properties, word_tag("color"))
     color.set(word_tag("val"), "4B5563")
     size = ET.SubElement(properties, word_tag("sz"))
@@ -70,13 +71,8 @@ def add_text(paragraph, text):
     run = ET.SubElement(paragraph, word_tag("r"))
     add_run_properties(run)
     value = ET.SubElement(run, word_tag("t"))
+    value.set(f"{{{XML_NS}}}space", "preserve")
     value.text = text
-
-
-def add_tab(paragraph):
-    run = ET.SubElement(paragraph, word_tag("r"))
-    add_run_properties(run)
-    ET.SubElement(run, word_tag("tab"))
 
 
 def create_footer(kind, text_width):
@@ -91,7 +87,7 @@ def create_footer(kind, text_width):
     top = ET.SubElement(border, word_tag("top"))
     top.set(word_tag("val"), "single")
     top.set(word_tag("sz"), "4")
-    top.set(word_tag("space"), "0")
+    top.set(word_tag("space"), "3")
     top.set(word_tag("color"), "4B5563")
     tabs = ET.SubElement(properties, word_tag("tabs"))
     right_tab = ET.SubElement(tabs, word_tag("tab"))
@@ -107,14 +103,14 @@ def create_footer(kind, text_width):
     indentation.set(word_tag("right"), "0")
 
     justification = ET.SubElement(properties, word_tag("jc"))
-    justification.set(word_tag("val"), "right" if kind == "first" else "left")
+    justification.set(word_tag("val"), "right" if kind in {"odd", "first"} else "left")
     if kind == "even":
         add_field(paragraph, "PAGE", "i")
-        add_text(paragraph, " | ")
+        add_text(paragraph, "  |  ")
         add_field(paragraph, "STYLEREF 1", "Section title")
     elif kind == "odd":
         add_field(paragraph, "STYLEREF 1", "Section title")
-        add_tab(paragraph)
+        add_text(paragraph, "  |  ")
         add_field(paragraph, "PAGE", "1")
     elif kind == "first":
         add_field(paragraph, "PAGE", "1")
@@ -301,6 +297,12 @@ def validate_package(package):
     even_footer = ET.fromstring(package["word/footerEven.xml"])
     first_footer = ET.fromstring(package["word/footerFirst.xml"])
     cover_footer = ET.fromstring(package["word/footerCover.xml"])
+    odd_alignment = odd_footer.find(f".//{word_tag('pPr')}/{word_tag('jc')}")
+    even_alignment = even_footer.find(f".//{word_tag('pPr')}/{word_tag('jc')}")
+    if odd_alignment is None or odd_alignment.get(word_tag("val")) != "right":
+        raise ValueError("The odd-page footer must be aligned to the right edge.")
+    if even_alignment is None or even_alignment.get(word_tag("val")) != "left":
+        raise ValueError("The even-page footer must be aligned to the left edge.")
     odd_fields = [node.text.strip() for node in odd_footer.iter(word_tag("instrText"))]
     even_fields = [node.text.strip() for node in even_footer.iter(word_tag("instrText"))]
     first_fields = [node.text.strip() for node in first_footer.iter(word_tag("instrText"))]
@@ -308,14 +310,21 @@ def validate_package(package):
         raise ValueError("The odd/even footers do not contain the expected page and section fields.")
     if first_fields != ["PAGE"]:
         raise ValueError("Section-opening footers must show the page number without a title.")
-    if " | " not in "".join(node.text or "" for node in even_footer.iter(word_tag("t"))):
+    if "  |  " not in "".join(node.text or "" for node in even_footer.iter(word_tag("t"))):
         raise ValueError("The even-page footer is missing its section-title separator.")
+    if "  |  " not in "".join(node.text or "" for node in odd_footer.iter(word_tag("t"))):
+        raise ValueError("The odd-page footer is missing its section-title separator.")
     if first_footer.find(f".//{word_tag('pBdr')}") is None:
         raise ValueError("Section-opening footers must retain the full-width rule.")
     for footer in (odd_footer, even_footer, first_footer):
         border = footer.find(f".//{word_tag('pBdr')}/{word_tag('top')}")
-        if border is None or border.get(word_tag("space")) != "0":
-            raise ValueError("Numbered footers must use a rule with no extra text gap.")
+        if border is None or border.get(word_tag("space")) != "3":
+            raise ValueError("Numbered footers must use a rule with a small text gap.")
+        if any(
+            run.find(f"{word_tag('rPr')}/{word_tag('b')}") is None
+            for run in footer.iter(word_tag("r"))
+        ):
+            raise ValueError("Footer text and page-number fields must be bold.")
     if list(cover_footer.iter(word_tag("fldChar"))) or cover_footer.find(f".//{word_tag('pBdr')}") is not None:
         raise ValueError("The cover footer must not display a page number or rule.")
 
