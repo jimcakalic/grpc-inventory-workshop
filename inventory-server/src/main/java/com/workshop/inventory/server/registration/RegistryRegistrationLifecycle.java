@@ -110,8 +110,8 @@ public final class RegistryRegistrationLifecycle implements SmartLifecycle {
     @Override
     public void stop() {
         if (running.get() && stopping.compareAndSet(false, true)) {
-            shardDrain.prepareForDeregistration();
             running.set(false);
+            shardDrain.prepareForDeregistration();
             Optional.ofNullable(heartbeatTask).ifPresent(task -> task.cancel(false));
             reconnectPending.set(false);
             Optional.ofNullable(reconnectTask.getAndSet(null)).ifPresent(task -> task.cancel(false));

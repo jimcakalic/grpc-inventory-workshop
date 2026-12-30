@@ -38,6 +38,12 @@ management:
   endpoint:
     chaosmonkey:
       access: unrestricted
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,grpcLifecycle
 
 chaos:
   monkey:

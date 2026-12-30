@@ -12,11 +12,16 @@ import io.grpc.ServerInterceptor;
 import io.grpc.Status;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 
 /**
  * Extracts safe inbound correlation context and binds/restores it around every server RPC callback.
  */
 public final class GrpcServerTelemetryInterceptor implements ServerInterceptor {
+
+    private static final Logger LOG = LoggerFactory.getLogger(GrpcServerTelemetryInterceptor.class);
 
     private final TelemetryContextFactory contextFactory;
     private final GrpcTransportMetrics metrics;
@@ -100,7 +105,15 @@ public final class GrpcServerTelemetryInterceptor implements ServerInterceptor {
                 @Override
                 public void onMessage(final Q message) {
                     measurement.recordRequest();
-                    invoke(scope, measurement, () -> super.onMessage(message));
+                    invoke(scope, measurement, () -> {
+                        if (LOG.isDebugEnabled()) {
+                            LOG.debug("gRPC request callback method={} correlationId={} traceparent={}",
+                                    methodName(call),
+                                    MDC.get(RpcTelemetryContext.MDC_CORRELATION),
+                                    MDC.get(RpcTelemetryContext.MDC_TRACEPARENT));
+                        }
+                        super.onMessage(message);
+                    });
                 }
 
                 @Override

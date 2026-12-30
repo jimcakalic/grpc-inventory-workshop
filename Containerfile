@@ -1,5 +1,5 @@
 # Multi-stage build for Podman Desktop / Kubernetes
-FROM eclipse-temurin:21-jdk-alpine AS builder
+FROM maven:3.9.16-eclipse-temurin-21-noble AS builder
 WORKDIR /workspace
 
 COPY pom.xml .
@@ -9,6 +9,7 @@ COPY common-grpc/pom.xml common-grpc/pom.xml
 COPY registry/pom.xml registry/pom.xml
 COPY inventory-server/pom.xml inventory-server/pom.xml
 COPY inventory-client/pom.xml inventory-client/pom.xml
+COPY config/pmd-ruleset.xml config/pmd-ruleset.xml
 
 COPY proto/src proto/src
 COPY grpc-transport/src grpc-transport/src
@@ -17,13 +18,15 @@ COPY registry/src registry/src
 COPY inventory-server/src inventory-server/src
 COPY inventory-client/src inventory-client/src
 
-RUN apk add --no-cache maven && mvn clean package -DskipTests
+RUN mvn -B -DskipTests package
 
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
+RUN addgroup -S workshop && adduser -S workshop -G workshop && mkdir -p /data && chown workshop:workshop /data
 
 ARG MODULE_NAME=inventory-server
-COPY --from=builder /workspace/${MODULE_NAME}/target/*.jar /app/service.jar
+COPY --from=builder --chown=workshop:workshop /workspace/${MODULE_NAME}/target/*.jar /app/service.jar
 
-EXPOSE 8080 8081 8082 8083 8084 8085 8086 9090 9091 19091 19092 19093
+USER workshop
+EXPOSE 8080 8081 8085 9090 9091
 ENTRYPOINT ["java", "-jar", "/app/service.jar"]
