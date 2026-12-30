@@ -19,6 +19,13 @@ Both `build/build.ps1` and `build/build.sh` pass `--resource-path` pointing at t
 
 ## Embedded SVG Diagrams (Included in `figures/`)
 The numbered chapters (`01` through `12`) include publication-ready SVG diagrams in `figures/chXX-*.svg`. Foundations chapters use separately named diagrams where a concept needs to be established before the numbered walkthroughs.
+
+**Introduction: Inventory Service and Polymorphism (`figures/intro-inventory-polymorphism.png` or `.svg`)**
+   * *Prompt:* Side-by-side technical textbook diagram contrasting an `InventoryService` that chooses and depends directly on in-memory and persistent stores with one that depends on an `InventoryStore` interface implemented by both. Distinguish dependency and implementation arrows, and note that application wiring selects the implementation. Label the example illustrative, not part of the fresh starter. Use a white background, restrained slate and contrasting muted accents, and legible text.
+
+**Introduction: Reservation Deadline Ambiguity (`figures/intro-reservation-deadline.png` or `.svg`)**
+   * *Prompt:* Three clearly separated, lettered alternative histories for a reservation RPC: A, the request is delayed or lost before server receipt; B, the server received the request and is still processing when the client deadline expires; C, the reservation succeeded but the reply is delayed or lost. Show client and server endpoints, directional arrows, and short explanatory notes for each. Emphasize that the same client timeout cannot distinguish the histories and that server work may continue after the deadline. Use a white background, restrained slate and ember accents, and legible print-sized text.
+
 6. **Part I Foundations Network Boundary (`figures/part1-foundations-call-boundary.png` or `.svg`)**
    * *Prompt:* Clear technical textbook diagram contrasting a local Java method call on one JVM stack with a remote gRPC request crossing serialization, HTTP/2, TCP, and operating-system buffers before server execution. Include a small deadline callout that says a timeout does not reveal whether the request was applied. Use restrained slate and ember colors, legible labels, white background, no decorative clutter.
 7. **Part II Foundations Commit Boundary (`figures/part2-foundations-commit-boundary.png` or `.svg`)**

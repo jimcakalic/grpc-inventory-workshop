@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="650" viewBox="0 0 1100 650" role="img" aria-labelledby="title description">
+  <title id="title">Inventory storage: conditional selection and polymorphic collaboration</title>
+  <desc id="description">On the left, InventoryService selects and depends on both in-memory and persistent storage implementations. On the right, InventoryService depends on the InventoryStore interface, which both implementations fulfill. Application wiring selects the implementation; the service need not select it for each operation. The example is illustrative, not a description of the fresh starter.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#334155" /></marker>
+    <style>
+      .heading { font-family: Arial, sans-serif; font-size: 25px; font-weight: 700; fill: #1e293b; }
+      .label { font-family: Arial, sans-serif; font-size: 22px; fill: #1e293b; }
+      .small { font-family: Arial, sans-serif; font-size: 19px; fill: #334155; }
+      .caption { font-family: Arial, sans-serif; font-size: 19px; fill: #334155; }
+      .box { fill: #ffffff; stroke: #475569; stroke-width: 2; }
+      .interface { fill: #f0f9f8; stroke: #0f766e; stroke-width: 2; }
+      .dependency { fill: none; stroke: #334155; stroke-width: 2.5; marker-end: url(#arrow); }
+      .implementation { fill: none; stroke: #334155; stroke-width: 2.5; stroke-dasharray: 8 6; marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1100" height="650" fill="#ffffff" />
+  <rect x="15" y="15" width="520" height="65" fill="#fff1f0" />
+  <rect x="565" y="15" width="520" height="65" fill="#ecf8f6" />
+  <text class="heading" x="275" y="56" text-anchor="middle">Conditional selection in the service</text>
+  <text class="heading" x="825" y="56" text-anchor="middle">Polymorphic collaboration</text>
+  <line x1="550" y1="15" x2="550" y2="635" stroke="#cbd5e1" stroke-width="1" />
+
+  <rect class="box" x="135" y="112" width="280" height="95" />
+  <text class="label" x="275" y="150" text-anchor="middle">InventoryService</text>
+  <text class="small" x="275" y="182" text-anchor="middle">chooses a storage type</text>
+  <path class="dependency" d="M235 207 L153 310" />
+  <path class="dependency" d="M315 207 L397 310" />
+  <rect class="box" x="30" y="315" width="245" height="72" />
+  <text class="small" x="152.5" y="347" text-anchor="middle">InMemory</text>
+  <text class="small" x="152.5" y="372" text-anchor="middle">InventoryStore</text>
+  <rect class="box" x="285" y="315" width="245" height="72" />
+  <text class="small" x="407.5" y="347" text-anchor="middle">Persistent</text>
+  <text class="small" x="407.5" y="372" text-anchor="middle">InventoryStore</text>
+  <rect x="30" y="426" width="490" height="112" fill="#fff1f0" />
+  <text class="caption" x="50" y="459">The service knows both implementations.</text>
+  <text class="caption" x="50" y="489">A new type may require changing its selection.</text>
+
+  <rect class="box" x="685" y="112" width="280" height="70" />
+  <text class="label" x="825" y="154" text-anchor="middle">InventoryService</text>
+  <path class="dependency" d="M825 182 L825 241" />
+  <rect class="interface" x="695" y="246" width="260" height="76" />
+  <text class="small" x="825" y="274" text-anchor="middle">interface</text>
+  <text class="label" x="825" y="304" text-anchor="middle">InventoryStore</text>
+  <path class="implementation" d="M702 398 L780 327" />
+  <path class="implementation" d="M948 398 L870 327" />
+  <rect class="box" x="580" y="403" width="245" height="72" />
+  <text class="small" x="702.5" y="435" text-anchor="middle">InMemory</text>
+  <text class="small" x="702.5" y="460" text-anchor="middle">InventoryStore</text>
+  <rect class="box" x="835" y="403" width="245" height="72" />
+  <text class="small" x="957.5" y="435" text-anchor="middle">Persistent</text>
+  <text class="small" x="957.5" y="460" text-anchor="middle">InventoryStore</text>
+  <rect x="580" y="499" width="490" height="76" fill="#ecf8f6" />
+  <text class="caption" x="600" y="529">Application wiring selects an implementation;</text>
+  <text class="caption" x="600" y="557">the service depends on the shared contract.</text>
+
+  <text class="small" x="550" y="617" text-anchor="middle">Solid arrow: depends on   •   Dashed arrow: implements   •   Illustrative example</text>
+</svg>
