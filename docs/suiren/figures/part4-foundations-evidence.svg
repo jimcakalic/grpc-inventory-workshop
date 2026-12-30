@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="430" viewBox="0 0 1000 430" role="img" aria-labelledby="title description">
+  <title id="title">Correlation context, bounded metrics, and verification evidence answer different questions</title>
+  <desc id="description">A request carries correlation and W3C trace metadata through an interceptor into callback-scoped MDC, while metrics use bounded labels. Separate test, PMD, and JaCoCo boxes show distinct evidence scopes. Context propagation does not itself create spans.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#9a3412" /></marker>
+    <style>
+      .head { font-family: Arial, sans-serif; font-size: 20px; font-weight: 700; fill: #1e293b; }
+      .text { font: 15px Arial, sans-serif; fill: #334155; }
+      .small { font: 13px Arial, sans-serif; fill: #475569; }
+      .box { fill: #f8fafc; stroke: #64748b; stroke-width: 2; rx: 12; }
+      .context { fill: #fff7ed; stroke: #c2410c; stroke-width: 2; rx: 12; }
+      .arrow { stroke: #9a3412; stroke-width: 3; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect width="1000" height="430" fill="#ffffff" />
+  <text x="35" y="42" class="head">One request, several bounded evidence paths</text>
+
+  <rect x="35" y="75" width="225" height="112" class="box" />
+  <text x="60" y="110" class="head">Client call</text>
+  <text x="60" y="140" class="small">correlation-id</text>
+  <text x="60" y="163" class="small">traceparent + tracestate</text>
+  <rect x="340" y="75" width="270" height="112" class="context" />
+  <text x="365" y="110" class="head">gRPC interceptor</text>
+  <text x="365" y="140" class="small">validate / inherit / fallback</text>
+  <text x="365" y="163" class="small">bind MDC around callbacks</text>
+  <rect x="690" y="75" width="270" height="112" class="box" />
+  <text x="715" y="110" class="head">Structured log</text>
+  <text x="715" y="140" class="small">correlationId, sku, outcome</text>
+  <text x="715" y="163" class="small">one request's evidence</text>
+  <line x1="262" y1="131" x2="337" y2="131" class="arrow" />
+  <line x1="612" y1="131" x2="687" y2="131" class="arrow" />
+
+  <rect x="35" y="235" width="925" height="76" class="context" />
+  <text x="60" y="267" class="head">Micrometer series: side + bounded method + status/direction</text>
+  <text x="60" y="291" class="small">100 distinct method labels, then __overflow__ · never tag correlation IDs, trace IDs, SKUs, or idempotency keys</text>
+
+  <rect x="35" y="345" width="270" height="54" class="box" />
+  <text x="60" y="378" class="text">JUnit: asserted scenarios</text>
+  <rect x="365" y="345" width="270" height="54" class="box" />
+  <text x="390" y="378" class="text">PMD: configured source rules</text>
+  <rect x="695" y="345" width="265" height="54" class="box" />
+  <text x="720" y="378" class="text">JaCoCo: executed code</text>
+  <text x="35" y="422" class="small">Propagating traceparent does not create spans; passing gates do not prove every invariant or deployment behavior.</text>
+</svg>

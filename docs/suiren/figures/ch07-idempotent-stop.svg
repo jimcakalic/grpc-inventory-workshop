@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 240" width="760" height="240" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-ember" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#9a3412"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="758" height="238" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="24" y="28" font-size="14" font-weight="700" fill="#1e293b">Figure 7.2: Idempotent Shutdown Guarded by AtomicBoolean</text>
+  <text x="24" y="46" font-size="11" fill="#475569">A duplicate stop can no-op; this guard does not serialize partial start/stop races</text>
+  <line x1="24" y1="56" x2="736" y2="56" stroke="#cbd5e1" stroke-width="1"/>
+  <rect x="24" y="76" width="158" height="46" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+  <text x="103.0" y="98" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">Container Stop</text>
+  <text x="103.0" y="115" text-anchor="middle" font-size="10" fill="#475569">calls stop()</text><rect x="24" y="134" width="158" height="46" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+  <text x="103.0" y="156" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">Test Teardown</text>
+  <text x="103.0" y="173" text-anchor="middle" font-size="10" fill="#475569">calls close()</text><line x1="182" y1="99" x2="252" y2="120" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="217.0" y="102.5" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">1st</text><line x1="182" y1="157" x2="252" y2="138" stroke="#9a3412" stroke-width="1.8" marker-end="url(#arrow-ember)"/>
+  <text x="217.0" y="140.5" text-anchor="middle" font-size="9.5" font-weight="600" fill="#9a3412">2nd</text><rect x="256" y="86" width="210" height="88" rx="6" fill="#fff7ed" stroke="#9a3412" stroke-width="1.8"/>
+  <text x="361.0" y="108" text-anchor="middle" font-size="11.5" font-weight="700" fill="#7c2d12">running.compareAndSet</text>
+  <text x="361.0" y="125" text-anchor="middle" font-size="10" fill="#475569">(true, false)</text>
+  <text x="361.0" y="140" text-anchor="middle" font-size="9.5" fill="#475569">Only ONE caller proceeds</text><line x1="466" y1="110" x2="536" y2="102" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="501.0" y="99.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">true</text><line x1="466" y1="148" x2="536" y2="158" stroke="#9a3412" stroke-width="1.8" marker-end="url(#arrow-ember)"/>
+  <text x="501.0" y="146.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#9a3412">false</text><rect x="540" y="76" width="194" height="46" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+  <text x="637.0" y="98" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">Drain + Flush</text>
+  <text x="637.0" y="115" text-anchor="middle" font-size="10" fill="#475569">admission closes first</text><rect x="540" y="134" width="194" height="46" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+  <text x="637.0" y="156" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">Deregister + Stop</text>
+  <text x="637.0" y="173" text-anchor="middle" font-size="10" fill="#475569">transport terminates last</text>
+</svg>

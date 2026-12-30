@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="430" viewBox="0 0 1000 430" role="img" aria-labelledby="title description">
+  <title id="title">Inventory shard startup and shutdown lifecycle</title>
+  <desc id="description">Startup binds the gRPC listener before registry registration. Shutdown reports readiness down, closes mutation admission, waits and flushes, completes the registry stream, then gracefully terminates the gRPC server and its executor.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#9a3412" /></marker>
+    <style>
+      .head { font-family: Arial, sans-serif; font-size: 20px; font-weight: 700; fill: #1e293b; }
+      .text { font: 15px Arial, sans-serif; fill: #334155; }
+      .small { font: 13px Arial, sans-serif; fill: #475569; }
+      .box { fill: #f8fafc; stroke: #64748b; stroke-width: 2; rx: 12; }
+      .stop { fill: #fff7ed; stroke: #c2410c; stroke-width: 2; rx: 12; }
+      .arrow { stroke: #9a3412; stroke-width: 3; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect width="1000" height="430" fill="#ffffff" />
+  <text x="35" y="40" class="head">Start: dependency order (lower Spring phase starts first)</text>
+  <rect x="35" y="65" width="205" height="88" class="box" />
+  <text x="58" y="98" class="head">State ready</text>
+  <text x="58" y="126" class="small">store and admission gate</text>
+  <rect x="300" y="65" width="250" height="88" class="box" />
+  <text x="323" y="98" class="head">gRPC listener</text>
+  <text x="323" y="126" class="small">phase 0 · bind succeeds</text>
+  <rect x="610" y="65" width="250" height="88" class="box" />
+  <text x="633" y="98" class="head">Registry lifecycle</text>
+  <text x="633" y="126" class="small">phase 10 · register + heartbeat</text>
+  <line x1="242" y1="109" x2="297" y2="109" class="arrow" />
+  <line x1="552" y1="109" x2="607" y2="109" class="arrow" />
+
+  <text x="35" y="200" class="head">Stop: readiness down, then admission and dependencies unwind</text>
+  <rect x="35" y="225" width="205" height="96" class="stop" />
+  <text x="55" y="256" class="head">1 · Down</text>
+  <text x="55" y="282" class="small">close mutation admission</text>
+  <text x="55" y="304" class="small">wait within drain bound</text>
+  <rect x="285" y="225" width="205" height="96" class="stop" />
+  <text x="305" y="256" class="head">2 · Flush</text>
+  <text x="305" y="282" class="small">contain persistence error</text>
+  <text x="305" y="304" class="small">still before deregistration</text>
+  <rect x="535" y="225" width="205" height="96" class="stop" />
+  <text x="555" y="256" class="head">3 · Deregister</text>
+  <text x="555" y="282" class="small">complete heartbeat stream</text>
+  <text x="555" y="304" class="small">registry evicts + pushes view</text>
+  <rect x="785" y="225" width="180" height="96" class="stop" />
+  <text x="805" y="256" class="head">4 · Stop</text>
+  <text x="805" y="282" class="small">gRPC graceful wait</text>
+  <text x="805" y="304" class="small">then bounded fallback</text>
+  <line x1="242" y1="273" x2="282" y2="273" class="arrow" />
+  <line x1="492" y1="273" x2="532" y2="273" class="arrow" />
+  <line x1="742" y1="273" x2="782" y2="273" class="arrow" />
+
+  <rect x="35" y="352" width="930" height="48" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5" rx="8" />
+  <text x="55" y="382" class="text">If the drain wait expires, shutdown logs and continues; deregistration and readiness do not prove every client has converged.</text>
+</svg>

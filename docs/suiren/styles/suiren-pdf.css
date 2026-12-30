@@ -1,0 +1,593 @@
+/* Suiren Print Stylesheet (Pandoc + WeasyPrint) */
+@page {
+  size: letter;
+  margin: 0.85in 0.85in 0.9in 0.85in;
+}
+
+@page frontmatter:left {
+  @bottom-left {
+    content: counter(page, lower-roman) string(section-title-left, first-except);
+    border-top: 0.5pt solid #4b5563;
+    padding: 3pt 0 0;
+    margin: 0;
+    width: 100%;
+    vertical-align: top;
+    line-height: 1.15;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 8pt;
+    font-weight: 700;
+    color: #4b5563;
+    text-align: left;
+  }
+}
+
+@page frontmatter:right {
+  @bottom-right {
+    content: string(section-title-right, first-except) counter(page, lower-roman);
+    border-top: 0.5pt solid #4b5563;
+    padding: 3pt 0 0;
+    margin: 0;
+    width: 100%;
+    vertical-align: top;
+    line-height: 1.15;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 8pt;
+    font-weight: 700;
+    color: #4b5563;
+    text-align: right;
+  }
+}
+
+@page mainmatter:left {
+  @bottom-left {
+    content: counter(page) string(section-title-left, first-except);
+    border-top: 0.5pt solid #4b5563;
+    padding: 3pt 0 0;
+    margin: 0;
+    width: 100%;
+    vertical-align: top;
+    line-height: 1.15;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 8pt;
+    font-weight: 700;
+    color: #4b5563;
+    text-align: left;
+  }
+}
+
+@page mainmatter:right {
+  @bottom-right {
+    content: string(section-title-right, first-except) counter(page);
+    border-top: 0.5pt solid #4b5563;
+    padding: 3pt 0 0;
+    margin: 0;
+    width: 100%;
+    vertical-align: top;
+    line-height: 1.15;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 8pt;
+    font-weight: 700;
+    color: #4b5563;
+    text-align: right;
+  }
+}
+
+@page :nth(1 of mainmatter) {
+  counter-reset: page 1;
+}
+
+@page :first {
+  counter-reset: page 0;
+  @bottom-left { content: none; border: 0; padding: 0; }
+  @bottom-right { content: none; border: 0; padding: 0; }
+}
+
+@page :nth(1 of frontmatter) {
+  @bottom-left { content: none; border: 0; padding: 0; }
+  @bottom-right { content: none; border: 0; padding: 0; }
+}
+
+.front-matter,
+#TOC,
+nav#TOC {
+  page: frontmatter;
+}
+
+.main-matter {
+  page: mainmatter;
+  break-before: right;
+}
+
+.main-matter > h1:first-child {
+  page-break-before: auto;
+}
+
+body {
+  font-family: "Georgia", "Cambria", serif;
+  font-size: 10.5pt;
+  line-height: 1.55;
+  color: #1f2937;
+  counter-reset: listing;
+}
+
+/* Dedicated Contents Page & Two-Column Subheading TOC */
+#TOC, nav#TOC, .contents-page {
+  page: frontmatter;
+  string-set: section-title "Contents",
+    section-title-right "Contents  |  ",
+    section-title-left "  |  Contents";
+  page-break-before: always;
+  page-break-after: always;
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 9pt;
+}
+
+#TOC > h2::before, nav#TOC > h2::before {
+  content: "Contents";
+  display: block;
+  font-size: 18pt;
+  font-weight: 700;
+  color: #111827;
+  border-bottom: 2px solid #9a3412;
+  padding-bottom: 4pt;
+  margin-bottom: 12pt;
+}
+
+#TOC > ul, nav#TOC > ul {
+  list-style: none;
+  padding-left: 0;
+  margin: 0;
+}
+
+#TOC > ul > li, nav#TOC > ul > li {
+  margin-bottom: 10pt;
+  break-inside: avoid;
+}
+
+#TOC > ul > li > a, nav#TOC > ul > li > a {
+  display: block;
+  font-weight: 700;
+  font-size: 10pt;
+  color: #7c2d12;
+  text-decoration: none;
+  border-bottom: 1px solid #e5e7eb;
+  padding-bottom: 2pt;
+  margin-bottom: 4pt;
+}
+
+/* Two-column subheading layout with clickable internal links */
+#TOC ul ul, nav#TOC ul ul {
+  list-style: none;
+  padding-left: 0;
+  margin: 0;
+  column-count: 2;
+  column-gap: 18pt;
+}
+
+#TOC ul ul li, nav#TOC ul ul li {
+  break-inside: avoid;
+  margin-bottom: 3pt;
+}
+
+#TOC a, nav#TOC a {
+  color: #1f2937;
+  text-decoration: none;
+}
+
+#TOC a::after, nav#TOC a::after {
+  content: "  " target-counter(attr(href), page);
+  float: right;
+  color: #6b7280;
+  font-size: 8.5pt;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Headings */
+h1, h2, h3, h4 {
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  color: #111827;
+  break-after: avoid;
+}
+
+h1 {
+  font-size: 20pt;
+  border-bottom: 2px solid #9a3412;
+  padding-bottom: 4pt;
+  margin-top: 24pt;
+  page-break-before: always;
+  string-set: section-title content(),
+    section-title-right content() "  |  ",
+    section-title-left "  |  " content();
+}
+
+#title-block-header .title {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  page-break-before: auto;
+  text-align: center;
+  string-set: none;
+}
+
+#title-block-header .title img {
+  display: block;
+  width: 6.5in;
+  height: auto;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+h2 {
+  font-size: 13pt;
+  color: #7c2d12;
+  margin-top: 16pt;
+}
+
+/* Numbered Code Listings */
+.listing {
+  counter-increment: listing;
+  margin: 12pt 0;
+  break-inside: avoid;
+}
+
+.listing-caption {
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 8.5pt;
+  font-weight: 600;
+  color: #7c2d12;
+  margin-bottom: 4pt;
+  break-after: avoid;
+}
+
+.listing-caption::before {
+  content: "Listing " counter(listing) ". ";
+  color: #111827;
+}
+
+code {
+  font-family: "Consolas", "Courier New", monospace;
+  font-size: 9pt;
+  background-color: #f3f4f6;
+  padding: 1pt 3pt;
+  border-radius: 2pt;
+}
+
+pre {
+  background-color: #f9fafb;
+  border-left: 3px solid #9a3412;
+  padding: 10pt 12pt;
+  font-size: 8.5pt;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  break-inside: avoid;
+}
+
+/* Syntax-highlighted listings use a separate counter gutter on every source line. */
+pre.numberSource {
+  counter-reset: source-line 0;
+  background-color: #ffffff;
+  border: 1px solid #d0d7de;
+  border-radius: 2pt;
+  padding: 8pt 10pt;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 8.5pt;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  break-inside: auto;
+  orphans: 3;
+  widows: 3;
+}
+
+pre.numberSource code {
+  display: block;
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  font: inherit;
+  line-height: 1.2;
+  white-space: normal;
+}
+
+pre.numberSource code > span {
+  display: block;
+  counter-increment: source-line;
+  padding-left: 4.1em;
+  text-indent: -4.1em;
+  line-height: 1.2;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+pre.numberSource code > span:empty {
+  height: 1.2em;
+}
+
+/* Pandoc also numbers the line anchor; the custom gutter above is the sole number source. */
+pre.numberSource code > span > a:first-child::before {
+  content: none;
+  display: none;
+}
+
+pre.numberSource code > span::before {
+  content: counter(source-line);
+  display: inline-block;
+  width: 2.5em;
+  text-align: right;
+  padding-right: 0.75em;
+  margin-right: 0.75em;
+  border-right: 1px solid #d0d7de;
+  color: #6e7781;
+  user-select: none;
+}
+
+pre.numberSource a {
+  text-decoration: none;
+  color: inherit;
+}
+
+/* IntelliJ Light-inspired colors override Pandoc's Pygments token defaults for print. */
+.sourceCode {
+  color: #000000;
+}
+
+.sourceCode .kw,
+.sourceCode .cf,
+.sourceCode .im {
+  color: #0000ff;
+  font-weight: 600;
+}
+
+.sourceCode .dt,
+.sourceCode .bu,
+.sourceCode .cn {
+  color: #000080;
+}
+
+.sourceCode .fu {
+  color: #000000;
+}
+
+.sourceCode .st,
+.sourceCode .ch,
+.sourceCode .ss {
+  color: #008000;
+}
+
+.sourceCode .co,
+.sourceCode .do,
+.sourceCode .in,
+.sourceCode .wa {
+  color: #808080;
+  font-style: italic;
+}
+
+.sourceCode .dv,
+.sourceCode .fl,
+.sourceCode .bn {
+  color: #0000ff;
+}
+
+.sourceCode .an,
+.sourceCode .at,
+.sourceCode .pp,
+.sourceCode .ot {
+  color: #808000;
+}
+
+.sourceCode .va {
+  color: #660e7a;
+}
+
+.sourceCode .er,
+.sourceCode .al {
+  color: #cf222e;
+}
+
+/* Keep a numbered implementation step with its code, while allowing long listings to paginate. */
+.lecture ol > li > p:first-child {
+  break-after: avoid;
+}
+
+.lecture ol > li > p:first-child + .sourceCode {
+  break-before: avoid;
+}
+
+.lecture ol > li > .sourceCode pre {
+  break-inside: auto;
+}
+
+/* Pedagogy Callout Blocks */
+.callout {
+  border-left: 3.5px solid #9a3412;
+  background-color: #fff7ed;
+  padding: 9pt 12pt;
+  margin: 12pt 0;
+  break-inside: avoid;
+}
+
+.callout-prompt-contract {
+  border-left-color: #1f2937;
+  background-color: #f9fafb;
+}
+
+.callout-clinic {
+  border-left-color: #b45309;
+  background-color: #fefce8;
+}
+
+.callout-gate {
+  border-left-color: #374151;
+  background-color: #f3f4f6;
+}
+
+/* Learning objectives and review sections are boxed without enclosing lecture prose. */
+.section-callout {
+  border-left: 4px solid #6b7280;
+  background-color: #f3f4f6;
+  color: #1f2937;
+  padding: 9pt 12pt;
+  margin: 12pt 0 16pt;
+  break-inside: auto;
+}
+
+.section-callout > :first-child {
+  margin-top: 0;
+}
+
+.section-callout > :last-child {
+  margin-bottom: 0;
+}
+
+.section-callout > h2,
+.section-callout > h3 {
+  color: #1f2937;
+  margin-top: 0;
+  margin-bottom: 8pt;
+}
+
+.section-callout-intuition {
+  border-left-color: #b45309;
+  background-color: #fffbeb;
+}
+
+.section-callout-intuition > h2,
+.section-callout-intuition > h3 {
+  color: #92400e;
+}
+
+.section-callout-verification-gate {
+  border-left-color: #9a3412;
+  background-color: #fff7ed;
+}
+
+.section-callout-verification-gate > h2,
+.section-callout-verification-gate > h3 {
+  color: #7c2d12;
+}
+
+/* Keep callout list markers aligned with the box text while preserving hanging wraps. */
+.callout ul,
+.callout ol,
+.section-callout ul,
+.section-callout ol {
+  margin-left: 0;
+  padding-left: 1.25em;
+}
+
+blockquote {
+  border-left: 3px solid #6b7280;
+  margin-left: 0;
+  padding-left: 12pt;
+  color: #374151;
+  font-style: italic;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12pt 0;
+  font-size: 9.5pt;
+  break-inside: avoid;
+}
+
+th, td {
+  border: 1px solid #d1d5db;
+  padding: 6pt 8pt;
+  text-align: left;
+}
+
+th {
+  background-color: #1f2937;
+  color: #ffffff;
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+
+caption, .table-caption {
+  caption-side: top;
+  break-after: avoid;
+  font-weight: 600;
+}
+/* Inside Title Page & Traditional Chop Seal (燧人) */
+.title-page {
+  page-break-after: always;
+  text-align: center;
+  padding-top: 2.1in;
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+
+.title-kicker {
+  font-size: 9pt;
+  letter-spacing: 0.18em;
+  color: #6b7280;
+  margin-bottom: 14pt;
+}
+
+h1.book-title {
+  font-size: 42pt;
+  letter-spacing: 0.08em;
+  border-bottom: none;
+  margin: 0 0 10pt 0;
+  padding: 0;
+  page-break-before: auto;
+  color: #111827;
+}
+
+.book-subtitle {
+  font-size: 13.5pt;
+  font-weight: 600;
+  color: #7c2d12;
+  margin-bottom: 6pt;
+}
+
+.book-secondary {
+  font-size: 10.5pt;
+  color: #4b5563;
+  margin-bottom: 28pt;
+}
+
+.chop-seal {
+  display: inline-block;
+  width: 44pt;
+  height: 44pt;
+  line-height: 20pt;
+  border: 2pt solid #9a3412;
+  color: #9a3412;
+  font-family: "Noto Serif CJK SC", "SimSun", "STSong", serif;
+  font-size: 16pt;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 4pt 2pt;
+  margin: 10pt auto 36pt auto;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  border-radius: 2pt;
+}
+
+.book-author {
+  font-size: 12pt;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #1f2937;
+}
+/* Embedded SVG / PNG Figures */
+figure {
+  margin: 14pt auto;
+  text-align: center;
+  break-inside: avoid;
+}
+
+figure img, p > img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 10pt auto 4pt auto;
+}
+
+figcaption {
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 8.5pt;
+  color: #4b5563;
+  font-style: italic;
+  margin-top: 4pt;
+}

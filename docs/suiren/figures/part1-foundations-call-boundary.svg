@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420" viewBox="0 0 960 420" role="img" aria-labelledby="title description">
+  <title id="title">Local method calls and remote procedure calls use different execution paths</title>
+  <desc id="description">A local caller invokes a callee on one process stack. A remote caller serializes a request through HTTP/2, TCP, and operating-system buffers before a server handler can execute and return a reply.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0 L10,4 L0,8 Z" fill="#9a3412" />
+    </marker>
+    <style>
+      .label { font-family: Arial, sans-serif; font-size: 20px; font-weight: 700; fill: #1e293b; }
+      .small { font: 15px Arial, sans-serif; fill: #334155; }
+      .box { fill: #f8fafc; stroke: #64748b; stroke-width: 2; rx: 12; }
+      .layer { fill: #fff7ed; stroke: #c2410c; stroke-width: 2; rx: 10; }
+      .arrow { fill: none; stroke: #9a3412; stroke-width: 3; marker-end: url(#arrow); }
+      .muted { fill: #475569; }
+    </style>
+  </defs>
+  <rect width="960" height="420" fill="#ffffff" />
+  <text x="45" y="42" class="label">Local method call</text>
+  <rect x="35" y="65" width="390" height="230" class="box" />
+  <text x="58" y="96" class="small">One JVM process · one call stack</text>
+  <rect x="65" y="130" width="130" height="70" class="layer" />
+  <text x="92" y="160" class="small">Caller</text>
+  <text x="79" y="182" class="small">Java object</text>
+  <rect x="265" y="130" width="130" height="70" class="layer" />
+  <text x="293" y="160" class="small">Callee</text>
+  <text x="279" y="182" class="small">Java object</text>
+  <path d="M198 150 C220 120, 245 120, 263 150" class="arrow" />
+  <path d="M263 182 C241 212, 218 212, 198 182" class="arrow" />
+  <text x="75" y="245" class="small">Return or exception follows the call stack</text>
+
+  <text x="505" y="42" class="label">Remote procedure call</text>
+  <rect x="495" y="65" width="430" height="230" class="box" />
+  <rect x="515" y="125" width="105" height="75" class="layer" />
+  <text x="534" y="155" class="small">Client</text>
+  <text x="526" y="178" class="small">serialize</text>
+  <rect x="650" y="112" width="125" height="100" class="layer" />
+  <text x="670" y="140" class="small">HTTP/2</text>
+  <text x="668" y="163" class="small">TCP bytes</text>
+  <text x="659" y="188" class="small">OS buffers</text>
+  <rect x="805" y="125" width="100" height="75" class="layer" />
+  <text x="825" y="155" class="small">Server</text>
+  <text x="814" y="178" class="small">handler</text>
+  <path d="M621 145 L648 145" class="arrow" />
+  <path d="M777 145 L803 145" class="arrow" />
+  <path d="M805 184 L779 184" class="arrow" />
+  <path d="M650 184 L622 184" class="arrow" />
+  <text x="526" y="245" class="small">Each handoff can be delayed; transport receipt is not application completion.</text>
+
+  <rect x="35" y="320" width="890" height="65" fill="#fff7ed" stroke="#c2410c" stroke-width="2" rx="12" />
+  <text x="58" y="348" class="label">Deadline expires?</text>
+  <text x="245" y="348" class="small">It may be lost, still running, or committed before its reply is lost.</text>
+  <text x="58" y="372" class="small muted">A timeout describes what the caller observed—not a proof of remote state.</text>
+</svg>
