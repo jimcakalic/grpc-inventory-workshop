@@ -15,6 +15,8 @@ A capstone does not mean that every module belongs in every deployment or that o
 
 The public cleanroom starter is `org.suiren:suiren-starter:1.0.0-SNAPSHOT`, a single Maven module using `org.suiren.*`. Its `.proto` contract is a unary lookup and its `GrpcInventoryClient.lookupStock` is intentionally unimplemented at the starting line. The unchanged contract tests cover `Found`, `NotFound`, and `Unavailable`; they do not contain reservation, stream, discovery, persistence, Spring, or capstone tests.
 
+A separately supplied, unpublished starter preview adds a local Spring runtime, fixed-data server, lookup page, and single-container scaffold; it does not add the workshop's registry, shards, persistence, or streaming dashboard. These preview files are not in the published starter revision pinned in Technical Requirements. Chapters 13–14 explain the preview and the separate workshop examples without making either a prerequisite for the original lookup exercise.
+
 The reference workshop is `com.workshop.grpc:grpc-inventory-workshop`, uses `com.workshop.*`, and has a Maven aggregator plus six artifact modules. It is an architecture and implementation reference, not a package-for-package continuation of the starter. If you expand the standalone Suiren starter, retain `org.suiren` in package declarations and Maven coordinates. If you study the workshop's module boundaries, translate names and dependencies explicitly rather than copying its `com.workshop` classes into the cleanroom domain.
 
 ### Actual Workshop Module Responsibilities
@@ -152,6 +154,8 @@ The browser follows a separate display path. `InventoryDashboardController` expo
 ### Trade-Offs and Limits
 
 Every added boundary costs build configuration, mappings, tests, and operational work. Reuse should extract stable mechanics, not force domain-specific types into a generic module. A successful replay test improves confidence only for the tested retention and storage path. A passing reactor and a live demo are useful evidence, but they do not demonstrate cross-host fencing, arbitrary power-loss durability, uniform network conditions, or production-ready capacity planning.
+
+After establishing a disposable deployment and its normal behavior, a team can test one explicitly scoped resilience hypothesis rather than declaring the mesh resilient from its architecture diagram. For example, compare observed request outcomes and telemetry before, during, and after one shard's controlled delay, while watching a separate shard. The comparison does not imply a particular retry, status, or recovery time, and it does not demonstrate process failure, network partition, fencing, or durable failover. [Chapter 15](15-chapter-15.md) describes the safeguards and the full optional experiment; it does not replace the recovery test above.
 
 ### Recap
 

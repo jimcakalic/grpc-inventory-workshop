@@ -67,6 +67,28 @@ When a test fails, classify the failure before editing: compilation, an assertio
 
 For a PMD finding, first investigate whether the reported code violates a useful rule. Refactor or correct a real violation rather than concealing it. A rule can also report a false positive, or a deliberately retained exception may be justified: record the specific reason and review the decision before using the narrowest applicable suppression. Rerun the configured check and confirm that unrelated findings remain visible. A documented, scoped exception is different from suppressing a real problem simply to make the gate pass. The [PMD suppression guidance](https://pmd.github.io/pmd/pmd_userdocs_suppressing_warnings.html) describes rule-specific alternatives to a broad `@SuppressWarnings("PMD")`.
 
+### Choose the Boundary Before Claiming Evidence
+
+An injected callback test can exercise correlation and a chosen ordering cheaply, without constructing a gRPC call. In `grpc-transport`, `StreamFrameMultiplexerTest` supplies an outbound `Consumer`, a mutable clock, and a mocked scheduler. The expiration test drives the captured callback itself and checks capacity and the timeout counter. That tells us about this multiplexer under the selected ordering; it does not show that a real network delivered a frame or that a server applied a mutation. A fake callback is a controlled stimulus, not an imitation of all scheduler behavior.
+
+An in-process test adds a gRPC client, server, and the service or interceptors explicitly installed in that fixture, but still uses an in-memory transport. For example, `InventoryGrpcServiceTest` constructs an actual in-memory inventory store and service, installs client and server telemetry interceptors, and uses `InProcessServerBuilder` and `InProcessChannelBuilder` with direct executors. `recordsTransportMetersForAnInventoryServiceCallThroughConfiguredInterceptors` sends a `CreateProduct` call and asserts one client and one server call counter, plus one `ok` outcome on each side. The neighboring creation test asserts stock and duplicate behavior. Those assertions are evidence for their constructed service path, not proof that the deployed Spring application, discovery system, network, or Prometheus scrape is configured correctly.
+
+At a different in-process boundary, `GrpcTelemetryInterceptorsTest.propagatesMetadataAndMdcAcrossUnaryAndBidirectionalCallsAndRecordsBoundedSlis` uses a small test service and checks responses, metadata, callback context, RPC meters, and selected active gauges after completion. Its direct executor gives a useful controlled arrangement; it is not representative evidence of all production thread scheduling. Likewise, the two-shard `InventoryClientSessionsTest` discussed in Chapter 9 uses an in-process fake service: it verifies the particular pending futures and response it asserts, not the behavior of two separately deployed inventory servers.
+
+A real-network exercise answers different questions. The checked-in `scripts/container-smoke.ps1` starts a registry, three shards, and a client in containers, uses host `grpcurl` over published loopback ports directly to shard 0, and checks create, replenish, list, shard-0 deregistration, restart and idempotent replay. It checks the resulting available quantity remains 14 after replay. This provides a reproducible container/network path when run successfully; it is a graceful-stop and local-persistence drill, not a bidirectional late-response race, a remote multi-host or Kubernetes failover test, or evidence of replicated storage. The client reaches readiness, but these inventory RPCs are not sent through its shard sessions. The script's Prometheus checks are not a substitute for asserting every metric's meaning under every failure. Record the engine, prerequisites, output, and whether the drill actually passed rather than treating the existence of the script as a result.
+
+**Question:** If an in-process test passes, can we infer that TLS, DNS, HTTP/2 socket behavior, and a remote host are healthy? **Answer:** No: the in-process transport does not exercise those boundaries. A separate appropriately configured network test is needed for each claim; even that only covers its setup and observed run. In particular, do not call the plaintext container smoke drill a TLS test. A green coverage gate is narrower still: it reports executed included bytecode and configured ratios, not transport fidelity or correct assertions.
+
+### Reading a Quality Result as a Chain
+
+For Junior Engineer Guide Lab 5, use Java 21 and Maven 3.9.16, then run the full reactor command below from the workshop root. First record the final reactor summary; for each module, identify whether tests passed and whether PMD and JaCoCo checks were reached and passed. Then inspect that module's `target/site/jacoco/index.html` for the bundle and class counters, and its PMD output/report for the configured rules. A report's existence from an earlier run is not proof of this run; `clean` removes prior build output before verification. A failure during tests cannot be promoted into a passing verify claim merely because a previous report is still available elsewhere.
+
+```bash
+mvn -B -fae clean verify
+```
+
+For a narrower investigation before the full gate, `mvn -B -fae -pl grpc-transport "-Dtest=StreamFrameMultiplexerTest,GrpcTelemetryInterceptorsTest" test` runs the two named transport test classes; `mvn -B -fae -pl inventory-server -am test` runs the server and its reactor prerequisites. These are test-phase commands, not PMD or JaCoCo verification. They provide focused failure localization, while the full verification supplies the configured quality-gate evidence. Report the exact command and outcome for each; a proposed test or an unread report is not a passing result.
+
 ### Trade-Offs and Limits
 
 Strict coverage thresholds can encourage tests for small value types and may be expensive for generated artifacts, so generated code is excluded and hand-written code remains accountable. A single `BUNDLE` percentage can hide one weak class behind another well-tested class; reports should be reviewed per package and class even when the check passes. PMD rules can enforce only what they encode. Contract tests can preserve a stable API while missing new failure modes. Quality gates are guardrails and feedback loops, not formal proofs.
@@ -126,6 +148,10 @@ Verification:
 ## Applied Exercise: Read the Gate Configuration
 
 From the original starter POM, your working-copy POM, and the workshop root POM, make a three-column inventory of test phase, PMD execution, JaCoCo report/check execution, thresholds, and generated-source exclusions. Predict which goals run after the fresh starter's intentionally failing tests. Then choose one behavior (for example, duplicate reservation replay) and write an assertion that proves its state effect rather than merely invoking its code.
+
+## Applied Exercise: Make an Evidence Ledger
+
+Run the focused transport command and the full verification command above when the required toolchain is available. For each, record the command, module, actual result, asserted behavior or gate, and what it cannot establish. Compare the in-process service test with the optional container smoke drill: `pwsh -NoLogo -NoProfile -File .\scripts\container-smoke.ps1 -Engine docker` requires PowerShell 7, Docker, `grpcurl`, and available loopback ports. If the drill is not run, mark its result unobserved, not passed; propose any additional TLS or multi-host test separately.
 
 ## Prompt Clinic (Common Trap)
 

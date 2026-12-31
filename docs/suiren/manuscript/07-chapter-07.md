@@ -17,6 +17,24 @@ Spring's `SmartLifecycle` extends `Phased`. Lower phase values start first; stop
 
 This phase rule is not “start every resource in a constructor, then undo the constructor.” A constructor wires collaborators and validates configuration. `start()` acquires owned runtime resources and must unwind partial acquisition if a later operation fails. `stop()` closes those resources in the dependency-safe order. A component that cannot restart after `stop()` must say so; this registration lifecycle is one-shot because its `stopping` flag is not reset.
 
+### Revisit the Optional Starter Runtime
+
+The separately supplied, unpublished starter preview from Chapter 1 has a much smaller lifecycle than the workshop. The pinned public starter does not contain these files. In that preview, `LocalGrpcConfiguration` builds an unstarted plaintext gRPC server bound to `127.0.0.1:9091`, a channel to the same address, and the learner's `GrpcInventoryClient`. `LocalGrpcLifecycle` owns transport startup and shutdown for that Spring context; `ExampleInventoryService` supplies fixed lookup data. Construction and configuration are distinct from `start()`, which starts the server. An unsuccessful start requests immediate shutdown of both resources. The adapter's learner-owned lookup remains unfinished until Chapter 1 is completed.
+
+Read `LocalGrpcLifecycle.stop()` as a concrete ownership exercise: it marks itself not running, requests server and channel shutdown, and waits with one shared five-second graceful budget. If either has not terminated, it requests forced shutdown and waits with a shared one-second fallback budget. Interruption requests forced shutdown and restores the thread's interrupt flag. A stopped server or channel cannot be restarted by this lifecycle. The waits are bounded attempts, not proof that all callbacks finished or a guarantee of total process-exit time; ordinary Spring bean destruction also requests resource cleanup. This preview has no shard registration, persistence, mutation-admission drain, or registry acknowledgement. Do not import the workshop's richer shutdown promises into it.
+
+This small example answers a practical question before the more complicated timeline: **who is responsible for closing a resource that another object uses?** Spring creates the collaborators, but the explicit lifecycle coordinates their use and stopping. Chapter 14 returns to the same process boundary inside a container. Compare the preview lifecycle with the workshop sequence below rather than assuming that the two implementations provide identical guarantees.
+
+### Why Own the Transport Explicitly?
+
+A Spring integration that configures gRPC for you can reduce repetitive setup and give a team a useful set of defaults. This workshop instead wires the server and channel explicitly so learners can inspect which component starts the listener, which one advertises it, and which one owns shutdown. That visibility costs code and maintenance: the team must configure security, lifecycle order, errors, and dependencies correctly. A managed integration may be a better fit when its documented behavior and extension points meet the application's needs. Neither choice makes discovery or failure handling correct automatically.
+
+At the pinned workshop revision, `InventoryGrpcServerLifecycle` passes the inventory service, settings, and phase 0 to `grpc-transport`'s `GrpcServerLifecycle`. On `start()`, the latter creates an application-owned `Executors.newVirtualThreadPerTaskExecutor()`, supplies it to the Netty gRPC server builder, configures the accepted sockets, and starts the server. On a handled bind or startup failure it requests executor shutdown; during normal stop, the transport shutdown collaborator waits for server termination before closing that executor. The executor handles application tasks supplied by gRPC; do not confuse it with all of Netty's transport event-loop resources. The smaller unpublished starter preview has its own lifecycle and should not be assumed to use the workshop's executor or socket configuration.
+
+Java 21 **virtual threads** are lightweight threads suited to many concurrent tasks that spend time waiting. A bounded platform-thread pool is an alternative with a different scheduling and capacity profile. Virtual threads do not make a single calculation faster, make shared state safe, or remove limits on connections, memory, or downstream systems; blocking behavior and workload still matter. Measure an actual workload before claiming a throughput or latency improvement. In particular, do not treat the number of virtual threads as a substitute for application admission and backpressure.
+
+The workshop also passes `grpc.server.tcp-no-delay` to Netty's `TCP_NODELAY` child option; its inventory server defaults to `true`. Enabling it disables Nagle's algorithm on accepted TCP sockets, which can avoid waiting for additional small writes but may increase packet overhead. This setting does not guarantee one write per packet, remove HTTP/2 flow control, prevent network buffering, or guarantee a response deadline. It is a choice to measure, not proof that the network behaves like a local method call.
+
 ### Worked Timeline: The Shard's Real Stop Path
 
 During Spring shutdown, the phase-10 registration lifecycle stops before the phase-0 gRPC server. Its `stop()` method first flips `running` false, which drops the registration-based readiness indicator. It then invokes `InventoryShardDrain.prepareForDeregistration`: close shared mutation admission, wait up to the configured drain duration for admitted mutations, and flush the store. Only after that does it complete the heartbeat request stream. The registry evicts the endpoint on completion and pushes an updated snapshot. Spring then stops the server lifecycle, which closes admission again defensively and asks gRPC to shut down gracefully.
@@ -108,6 +126,8 @@ mvn -B -fae -pl inventory-server -am -Dtest=InventoryGrpcServerLifecycleTest,Inv
 ### Further Reading & References
 * Spring Framework. (n.d.). *SmartLifecycle Javadoc*. <https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/context/SmartLifecycle.html>
 * gRPC-Java. (n.d.). *Server Javadoc*. <https://grpc.github.io/grpc-java/javadoc/io/grpc/Server.html>
+* Oracle. (Java 21). *Virtual Threads*. <https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html>
+* Oracle. (Java 21). *StandardSocketOptions: TCP_NODELAY*. <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/StandardSocketOptions.html#TCP_NODELAY>
 :::
 
 ## Check Your Intuition
@@ -117,6 +137,7 @@ mvn -B -fae -pl inventory-server -am -Dtest=InventoryGrpcServerLifecycleTest,Inv
 2. What does the health contributor actually learn from `RegistryRegistrationLifecycle.isRunning()`?
 3. If the drain and transport each wait five seconds, how long must the process termination budget account for before adding exit margin?
 4. Which race is not prevented by `AtomicBoolean.compareAndSet` alone?
+5. What do the workshop's virtual-thread executor and `TCP_NODELAY` setting each control, and which limits remain?
 
 ## Cleanroom Brief
 
@@ -152,6 +173,8 @@ Verification:
 ## Applied Exercise: Calculate the Shutdown Budget
 
 Use the configured 5-second mutation drain and the transport's server and executor waits. Draw the sequential path when the server terminates gracefully, when it needs forced termination and the executor also needs a forced stop, and when the server remains unconfirmed and its executor is retained. Calculate the maximum timed-wait path (25 seconds), then mark the separate unbounded risk where a persistent store flush waits for the commit lock held by a slow file write. Choose a Kubernetes termination grace that exceeds the intended timed path with margin, and state why it cannot bound that storage stall today. Explain which endpoint is withdrawn at each stage; do not treat the health endpoint response as proof that all resolvers refreshed.
+
+As a separate source-reading exercise, locate the executor and child socket option in `GrpcServerLifecycle.start()`. Explain who closes the executor, when it must remain available, and one reason a platform-thread pool or managed integration might be chosen instead. State what measurement would support a performance claim; the source configuration alone cannot establish one.
 
 ## Prompt Clinic (Common Trap)
 

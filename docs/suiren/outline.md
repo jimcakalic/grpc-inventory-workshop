@@ -67,6 +67,12 @@
   - What tests, static rules, and coverage counters establish; the starter-versus-reactor configuration difference.
 - **Chapter 12: Capstone: Integrating the Resilient Inventory Mesh**
   - Actual module dependencies, a worked multiplexed reservation frame, timeout/recovery limits, and a staged migration from the one-module starter.
+- **Chapter 13: Server-Rendered Lookup and Live Inventory Snapshots**
+  - Introductory HTTP, server-rendered lookup and htmx; a separate look at the reference workshop's polling and SSE dashboard.
+- **Chapter 14: From a Local Process to a Container**
+  - Images, containers, Podman, Kubernetes workloads, an isolated reference deployment, TLS/mTLS trust and scope-limited recovery evidence.
+- **Chapter 15: Controlled Experiments With Chaos**
+  - Hypotheses, baselines, blast radius, stop conditions, and restoration; an optional isolated workshop experiment with measured outcomes and explicit limits.
 
 ---
 

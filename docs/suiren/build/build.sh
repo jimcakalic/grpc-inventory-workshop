@@ -85,30 +85,28 @@ fi
 
 PYTHON_BIN=""
 if [[ "$TARGET" == "all" || "$TARGET" == "docx" ]]; then
-  if command -v python3 >/dev/null 2>&1; then
+  if command -v python3 >/dev/null 2>&1 && python3 -c 'import sys; sys.exit(sys.version_info.major != 3)' >/dev/null 2>&1; then
     PYTHON_BIN="$(command -v python3)"
-  elif command -v python >/dev/null 2>&1; then
+  elif command -v python >/dev/null 2>&1 && python -c 'import sys; sys.exit(sys.version_info.major != 3)' >/dev/null 2>&1; then
     PYTHON_BIN="$(command -v python)"
   else
     printf 'Python 3 was not found on PATH; it is required to add DOCX page footers.\n' >&2
     exit 1
   fi
 
-  case "$PYTHON_BIN" in
-    *.exe|*.EXE)
-      PYTHON_WINDOWS_NATIVE=true
-      if [[ ${#PATH_CONVERTER[@]} -eq 0 ]]; then
-        if command -v wslpath >/dev/null 2>&1; then
-          PATH_CONVERTER=(wslpath -w)
-        elif command -v cygpath >/dev/null 2>&1; then
-          PATH_CONVERTER=(cygpath -w)
-        else
-          printf 'wslpath or cygpath is required when Bash invokes native Windows Python.\n' >&2
-          exit 1
-        fi
+  if [[ "$("$PYTHON_BIN" -c 'import os; print(os.name)')" == "nt" ]]; then
+    PYTHON_WINDOWS_NATIVE=true
+    if [[ ${#PATH_CONVERTER[@]} -eq 0 ]]; then
+      if command -v wslpath >/dev/null 2>&1; then
+        PATH_CONVERTER=(wslpath -w)
+      elif command -v cygpath >/dev/null 2>&1; then
+        PATH_CONVERTER=(cygpath -w)
+      else
+        printf 'wslpath or cygpath is required when Bash invokes native Windows Python.\n' >&2
+        exit 1
       fi
-      ;;
-  esac
+    fi
+  fi
 fi
 
 FILES=(
@@ -133,6 +131,9 @@ FILES=(
   "$ROOT/manuscript/10-chapter-10.md"
   "$ROOT/manuscript/11-chapter-11.md"
   "$ROOT/manuscript/12-chapter-12.md"
+  "$ROOT/manuscript/13-chapter-13.md"
+  "$ROOT/manuscript/14-chapter-14.md"
+  "$ROOT/manuscript/15-chapter-15.md"
   "$ROOT/manuscript/13-appendix-a-authoring-transparency.md"
   "$ROOT/manuscript/14-appendix-b-answer-key.md"
   "$ROOT/manuscript/15-appendix-c-principles-and-practices.md"

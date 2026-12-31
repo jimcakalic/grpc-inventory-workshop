@@ -49,6 +49,18 @@ The workshop uses `inventory-<shardId>` as a stable logical `instanceId`, and th
 
 Heartbeat traffic by itself does not necessarily send a new watch snapshot. The catalog updates its last-heartbeat time but only broadcasts when endpoint membership or routing fields change. If a heartbeat stream completes, the endpoint is removed and a new snapshot is sent. If the stream is interrupted, the client resolver must reconnect to the registry; the registry's TTL reaper eventually removes an entry that no longer renews. These are control-plane updates. A client with a stale snapshot can still have a ready old subchannel until it processes the update, and an in-flight call is not recalled by a new resolver result.
 
+There are two distinct streams in this account. The shard's **registration heartbeat stream** renews membership: when the registry observes its `onCompleted` or `onError`, `GrpcRegistryService` asks the catalog to evict the bound instance. A silent interruption may not deliver either callback promptly, so the reaper is a separate path. The client's **watch stream** delivers snapshots: if that watch fails or completes, `RegistryNameResolver` reports an error and schedules a reconnect. A heartbeat stream ending does not itself mean the watch stream failed or must reconnect; a connected watch can instead receive the removal snapshot.
+
+#### Evidence Route: From Removal to a New Pick
+
+Use the workshop reference tests as separate observations, not as one end-to-end failover proof. In `registry/src/test/java/com/workshop/grpc/registry/GrpcRegistryServiceTest.java`, `registersHeartbeatsPushesSnapshotsAndEvictsOnStreamClosure` uses an in-process server and channel. Its watcher observes an empty snapshot, then one endpoint, and finally an empty snapshot after the heartbeat stream completes; an identical heartbeat does not add another snapshot. The test drives completion deliberately. It does not measure when a real failed process or a partition becomes detectable.
+
+In the same file, `broadcastsEveryTopologyFieldAndHandlesEmptyOrFailedWatchers` uses a fixed catalog clock and explicitly invokes `evictExpiredEndpoints`; the last watched snapshot is empty. The catalog compares each heartbeat time with `clock.instant().minus(maxAge)` using a strict before comparison: equality is not expired, and a later sweep is needed once the heartbeat is older. The other expiry test calls the reaper but does not itself assert the resulting snapshot. In production, `RegistryGrpcServerLifecycle` schedules sweeps; expiration is not a timer firing exactly on each endpoint's threshold. Scheduler delays, clock behavior, callback delivery, and watch propagation mean the configured timeout is not a guaranteed end-to-end detection deadline.
+
+Continue at `common-grpc/src/test/java/com/workshop/grpc/common/discovery/RegistryNameResolverTest.java`: `streamsSnapshotsAndHandlesRefreshAndShutdown` feeds a snapshot to an in-process watch, observes one resolved address, then drives a watch error and a captured reconnect task. It does not feed that test a removal snapshot. In `common-grpc/src/test/java/com/workshop/grpc/common/routing/ShardAwareLoadBalancerTest.java`, `managesSubchannelsAndRoutesByInstanceShardAndRoundRobin` supplies two ready mocked subchannels, checks instance and SKU picks, then supplies only the first address and verifies the removed subchannel is shut down. Separate picker assertions cover missing instances and missing shards. Together these tests illuminate the handoffs, but they do not prove a running client's whole registry-to-picker removal path, cancellation of an already selected RPC, data transfer, or fencing.
+
+For a reproducible inspection, record the workshop revision and run `mvn -B -fae -pl registry,common-grpc -am test` from its root. Compare each test's input and assertion with the sequence: registry removal, watch delivery, resolver translation, load-balancer update, and a later pick. A stronger test you design would drive a removal snapshot through the resolver into the load balancer, await the resulting state change without fixed sleeps, and assert that a new pick for the missing shard or instance is `UNAVAILABLE`. It should also distinguish a call picked before removal from one picked after the update; neither case establishes that an old writer is fenced.
+
 ### Failure Modes and Design Responses
 
 | Mistake | Result | More precise discipline |
@@ -63,6 +75,14 @@ Heartbeat traffic by itself does not necessarily send a new watch snapshot. The 
 
 Modulo hashing is easy to calculate and reason about for a fixed shard count, but adding or removing a shard can remap many keys. Consistent or rendezvous hashing can reduce remapping, but neither algorithm moves the data or fences an old writer. A registry reduces hard-coded addresses and supports discovery updates, but adds a control-plane dependency and stale-view behavior. A pinned long-lived stream improves per-instance affinity while that instance is ready; after replacement it must reconnect and establish a new session before sending more frames.
 
+### Decision Comparison: Modulo and Rendezvous
+
+Consider a proposed rendezvous, or highest-random-weight, mapping over stable logical shard IDs. For each SKU, assign a deterministic score to each candidate using the SKU and shard ID, and select the highest score; resolve ties with a shared deterministic shard-ID rule. All clients must agree on membership, the score function, encoding, and tie rule. This is not the workshop picker, which uses Java's SKU hash and `floorMod`.
+
+If one shard is added while the existing scores and IDs stay fixed, an individual key either keeps its former winner or moves to the added shard; removing one shard changes only keys that selected it. This is a placement property, not a promise about a particular workload's moved-key count, balanced traffic, or actual bytes transferred. A straightforward selection evaluates every candidate instead of performing one modulo calculation, and agreed membership and stable IDs require operational coordination. The original highest-random-weight discussion likewise assumes a consistent server list; the registry's changing endpoint view is not itself a safe ownership transition.
+
+For either mapping, calculate the old and new owner for each key before moving its product state, version, and unexpired retry records with their original times. A transition must prevent writes from racing the copy: for example, quiesce or fence the old owner, transfer and verify a coherent state, then grant an enforced new ownership epoch and publish the new routing view. The specific mechanism must handle in-flight operations and stale clients, and an unavailable or rejected mutation is safer than accepting it at two owners. The workshop provides neither this transfer protocol nor epoch fencing. Fewer remapped keys, even when observed for a workload, do not by themselves establish less migration work or safe ownership.
+
 ### Recap
 
 - The load balancer chooses a ready endpoint for the shard; the name resolver supplies changing addresses.
@@ -75,6 +95,7 @@ Modulo hashing is easy to calculate and reason about for a fixed shard count, bu
 * gRPC-Java. (n.d.). *NameResolver Javadoc*. <https://grpc.github.io/grpc-java/javadoc/io/grpc/NameResolver.html>
 * gRPC-Java. (n.d.). *LoadBalancer Javadoc*. <https://grpc.github.io/grpc-java/javadoc/io/grpc/LoadBalancer.html>
 * Kleppmann, M. (2017). *Designing Data-Intensive Applications*. O'Reilly Media.
+* Thaler, D. G., & Ravishankar, C. V. (1998). *Using Name-Based Mappings to Increase Hit Rates*. <https://www.microsoft.com/en-us/research/wp-content/uploads/2017/02/HRW98.pdf>
 :::
 
 ## Check Your Intuition
@@ -117,6 +138,23 @@ Verification:
 ## Applied Exercise: Audit the Ownership Change
 
 Take three sample SKUs under `N = 3` and calculate their logical shards with `Math.floorMod`. Recalculate them under `N = 4` and list the keys that moved. For one moved SKU, specify how its product snapshot, version, and retry records reach the new owner; how clients learn the new topology; and what prevents the old owner from accepting a concurrent write. Identify the steps the current workshop does not implement.
+
+For endpoint removal, which reference test observes a watch snapshot after stream completion, and which separately checks subchannel shutdown? What extra observation would connect those tests without claiming that removal fences an old writer?
+
+## Applied Exercise: Compare Placement Decisions
+
+Use `SKU-42` and `SKU-43` from the worked example. Compare the workshop's modulo mapping as shards `{0, 1, 2}` become `{0, 1, 2, 3}` with the **proposed** rendezvous rule above. For this exercise only, suppose the deterministic score rankings, highest first, are:
+
+| SKU | Fixed ranking of candidate shard IDs |
+| :--- | :--- |
+| `SKU-42` | `3`, `2`, `0`, `1` |
+| `SKU-43` | `0`, `3`, `2`, `1` |
+
+These are illustrative rankings, not measured hash outputs or evidence about the wider keyspace. For the old topology, ignore shard `3`; for the new topology, include it.
+
+1. List the old and new owner of each SKU under each rule. Which keys move in this fixture, and what can and cannot be concluded about other keys or workloads?
+2. For each moved key, what state must migrate, and what prevents a stale client or old owner from writing during the transition? Which parts does the workshop actually provide?
+3. Choose a rule for a system expecting membership changes. Discuss remapping, selection and coordination costs, and evidence you would collect before adopting it.
 
 ## Prompt Clinic (Common Trap)
 

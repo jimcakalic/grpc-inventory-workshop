@@ -26,6 +26,16 @@ There are four translations around one call, not one universal mapper. On the cl
 
 The reply's `accepted` boolean is intentionally a small teaching contract, not a complete production API. It can represent success versus rejection, but a rejection string is less robust than typed error details or a versioned result oneof. For this cleanroom exercise, keep the schema small and make the mapping explicit; the later idempotency chapter will add a conflict outcome and discuss why a reused key with a different payload is not the same as insufficient stock.
 
+### Choosing a Representation: Binary Protobuf and JSON
+
+The protocol decision in Chapter 1 is related to, but distinct from, a message's representation. This exercise chooses a `.proto` schema and Protobuf's binary encoding for the gRPC request. Its declared fields and generated Java types give both ends a shared vocabulary, and field numbers support the compatible-evolution practices discussed below. Generation adds a build tool, generated sources, and schema governance to the workflow; readable field names in the schema do not make a captured binary payload as convenient to inspect as ordinary text.
+
+A resource-oriented HTTP API could instead exchange a JSON object containing the same reservation intent: `{"idempotencyKey":"order-17","sku":"SKU-42","quantity":3}`. This is a hypothetical representation, not an endpoint in the starter. JSON is human-readable and widely supported in browsers and HTTP tools. A team may specify its JSON contract in documentation or a machine-readable schema and generate clients, but it must still decide how to validate types, missing values, extra properties, and business rules. Readability alone does not ensure the server understands the same reservation as the client.
+
+Binary Protobuf and JSON have different evolution rules, so do not transfer the field-number rules blindly between them. Binary Protobuf identifies fields by number; a JSON representation uses field names, making a rename potentially visible to consumers. [ProtoJSON](https://protobuf.dev/programming-guides/json/) is the specified JSON representation of Protobuf messages, not a promise that every JSON API has identical rules: its default parser rejects unknown fields, although an implementation may offer an option to ignore them. Its treatment of defaults and presence also depends on the schema and serializer options. Test the actual encoders, consumers, and rollout combinations; translating through JSON can lose binary unknown fields.
+
+For an internal Java-to-Java service that already needs the book's gRPC streaming exercises, one maintained Protobuf contract can be a useful choice. For a public catalog consumed directly by browsers and simple HTTP clients, a carefully specified JSON representation may lower adoption and diagnostic costs. The better choice depends on consumers, compatibility policy, tooling, privacy, and measured payload and performance needs; neither a schema nor compact bytes prove that a reservation is valid or durable. In either design, the ACL remains an independent decision: it costs mapping code but prevents the wire model from becoming the domain's only vocabulary.
+
 ### The Object-Oriented Core: Patterns, Principles, and Consequences
 
 * **Anti-Corruption Layer (ACL) (Evans, 2003):** Keeps wire-format quirks out of the domain model.
@@ -166,11 +176,13 @@ An ACL adds mapping code and another type at each boundary. For a tiny service, 
 2. Which code smell appears when domain classes import `org.suiren.proto.v1.*` directly?
 3. Why validate `idempotency_key` at the adapter edge instead of deep inside business logic?
 4. Which adapter maps a domain command to a request, and which adapter maps an inbound request to a domain command?
+5. A team proposes renaming a reservation field and exchanging the message as JSON as well as binary Protobuf. Why must it test both representations and their consumers?
 
 ### Further Reading & References
 * Evans, E. (2003). *Domain-Driven Design: Tackling Complexity in the Heart of Software*. Addison-Wesley.
 * Fowler, M. (2018). *Refactoring: Improving the Design of Existing Code* (2nd ed.). Addison-Wesley.
 * Protocol Buffers Authors. (n.d.). *Language Guide (proto3)*. <https://protobuf.dev/programming-guides/proto3/>
+* Protocol Buffers Authors. (n.d.). *ProtoJSON Format*. <https://protobuf.dev/programming-guides/json/>
 :::
 
 ## Cleanroom Brief

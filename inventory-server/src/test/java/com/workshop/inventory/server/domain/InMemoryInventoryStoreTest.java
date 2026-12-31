@@ -143,6 +143,22 @@ class InMemoryInventoryStoreTest {
     }
 
     @Test
+    void leavesSnapshotUnchangedWhenReservationUsesStaleVersion() {
+        store.createProduct("create", "SKU-501", "Gadget", 10);
+        assertInstanceOf(InventoryMutationOutcome.Applied.class, store.reserve("SKU-501", 4, "first", 1L));
+
+        final InventorySnapshot before = store.inspect("SKU-501").orElseThrow();
+        assertEquals(6, before.availableQuantity());
+        assertEquals(4, before.reservedQuantity());
+        assertEquals(0, before.allocatedQuantity());
+        assertEquals(2L, before.version());
+
+        final InventoryMutationOutcome outcome = store.reserve("SKU-501", 2, "stale", 1L);
+        assertEquals(new InventoryMutationOutcome.VersionConflict("SKU-501", 1L, 2L), outcome);
+        assertEquals(Optional.of(before), store.inspect("SKU-501"));
+    }
+
+    @Test
     void reportsMissingProductsAndListsByPrefix() {
         assertInstanceOf(InventoryMutationOutcome.ProductNotFound.class, store.reserve("MISSING", 1, "missing", 0L));
         assertInstanceOf(InventoryMutationOutcome.ProductNotFound.class, store.allocate("MISSING", 1, "missing-a", 0L));

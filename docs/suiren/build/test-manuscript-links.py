@@ -15,12 +15,20 @@ MARKDOWN = """\
 # Introduction: Example
 
 [chapter](01-chapter-01.md) [source](16-appendix-d-annotated-bibliography.md#evans-2003)
+[web](13-chapter-13.md) [containers](14-chapter-14.md)
+[experiments](15-chapter-15.md)
 [unknown](outside.md) [web](https://example.org/doc.md) [missing](01-chapter-01.md#absent)
 [existing](#evans-2003)
 
 # Chapter 1: Example
 
 ## Details
+
+# Chapter 13: Web Example
+
+# Chapter 14: Container Example
+
+# Chapter 15: Experiment Example
 
 # Appendix D: Annotated Bibliography
 
@@ -55,6 +63,9 @@ class ManuscriptLinksTest(unittest.TestCase):
         page = HtmlLinks()
         page.feed(self.render("html5").decode())
         self.assertIn("#chapter-1-example", page.links)
+        self.assertIn("#chapter-13-web-example", page.links)
+        self.assertIn("#chapter-14-container-example", page.links)
+        self.assertIn("#chapter-15-experiment-example", page.links)
         self.assertIn("#evans-2003", page.links)
         self.assertIn("chapter-1-example", page.ids)
         self.assertIn("evans-2003", page.ids)
@@ -77,6 +88,9 @@ class ManuscriptLinksTest(unittest.TestCase):
             if bookmarks:
                 heading_bookmarks[text] = bookmarks[0].get(name)
         self.assertIn(heading_bookmarks["Chapter 1: Example"], links)
+        self.assertIn(heading_bookmarks["Chapter 13: Web Example"], links)
+        self.assertIn(heading_bookmarks["Chapter 14: Container Example"], links)
+        self.assertIn(heading_bookmarks["Chapter 15: Experiment Example"], links)
         self.assertIn(heading_bookmarks["Evans, E. (2003)"], links)
         self.assertIn("outside.md", relationships)
         self.assertIn("https://example.org/doc.md", relationships)

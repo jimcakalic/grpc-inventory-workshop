@@ -22,6 +22,16 @@ The aggregate is the consistency boundary for the item's invariant. It checks th
 * **Feature Envy (Fowler, 2018):** Move stock arithmetic out of service/helper classes and into `InventoryItem`.
 * **Memento Pattern (Gamma et al., 1994):** Return an immutable `record` snapshot (`ItemSnapshot`) rather than exposing mutable fields.
 
+### Make Responsibilities Visible
+
+The starter exercise and the separate workshop use a few deliberate conventions to make object responsibilities easier to find and review. They are project choices, not proof that other teams or tools cannot produce good designs.
+
+- **Write constructors and validation explicitly, without Lombok.** In `InventoryItem`, a reader can see that construction rejects a blank SKU and negative stock; `ReserveCommand` validates its own request. Avoiding generated boilerplate keeps this code visible in the source being reviewed, though handwritten code can still contain mistakes. A Java `record` is a language feature, not Lombok: its component accessors are appropriate for the command and snapshot values, while the item retains control of mutation.
+- **Name a collaborator for its responsibility instead of creating a grab bag.** This project avoids `*Utils`, `*Helper`, and `*Common` classes. A proposed `InventoryHelper` that both translates a Protobuf request and subtracts stock has two reasons to change. Keep wire translation in the adapter and the stock decision in `InventoryItem`; introduce a separate collaborator only when it has a coherent responsibility the design actually needs. A short local calculation or standard-library method need not become a new class just to avoid a helper name.
+- **Use meaningful type names, not technical prefixes.** `InventoryStore` states the storage capability; `InMemoryInventoryStore` identifies an implementation. Prefixes such as `IInventoryStore` and `CInMemoryInventoryStore` repeat the Java type category rather than explaining the role. The workshop uses its own `com.workshop.*` packages; these example names do not imply that storage implementations are supplied in the fresh `org.suiren` starter.
+
+These conventions help a human or an AI coding agent locate the decision and its boundaries, but a name, an explicit constructor, or a small class cannot establish correctness on its own. Tests and review must still check rejected inputs, unchanged state, domain independence, and—in later chapters—concurrency and recovery. Follow another codebase's conventions when working there rather than assuming these conventions are universal.
+
 ### Worked Scenario: Reserve Three Units
 
 Start with `InventoryItem("SKU-42", 8)`. A validated `ReserveCommand("order-17", "SKU-42", 3)` belongs to this item and requests a positive amount. The item owns the comparison `3 <= 8`, changes its state once to five, and returns `Reserved("SKU-42", 5)`. The caller does not read eight, subtract three, and set five; that would split the invariant across a caller and the aggregate.
@@ -170,6 +180,7 @@ Record your starter revision and any uncommitted exercise changes alongside the 
 2. Which code smell appears when a `ReservationService` reads `item.getStock()`, subtracts `qty`, and calls `item.setStock(...)`?
 3. When does a sealed `ReservationOutcome` let the compiler detect a missing result case, and why does that not force every caller to handle it?
 4. What must `InventoryItem` do when a valid `ReserveCommand` names a different SKU, and why should stock remain unchanged?
+5. A proposed `InventoryHelper` translates a wire request, subtracts stock, and returns a reply. How would you assign those responsibilities under this project's conventions, and what evidence would you check?
 
 ### Further Reading & References
 * Fowler, M. (2018). *Refactoring: Improving the Design of Existing Code* (2nd ed.). Addison-Wesley.

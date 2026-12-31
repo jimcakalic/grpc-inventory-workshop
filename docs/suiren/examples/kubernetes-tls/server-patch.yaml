@@ -1,0 +1,34 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: inventory-server
+spec:
+  template:
+    spec:
+      containers:
+        - name: inventory-server
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: tls
+            - name: GRPC_TLS_SERVER_CERTIFICATE_CHAIN
+              value: /run/suiren-tls/inventory.crt
+            - name: GRPC_TLS_SERVER_PRIVATE_KEY
+              value: /run/suiren-tls/inventory.key
+            - name: GRPC_TLS_TRUST_CERTIFICATE
+              value: /run/suiren-tls/ca.crt
+            - name: GRPC_TLS_SERVER_MUTUAL_TLS
+              value: "true"
+            - name: GRPC_REGISTRY_TLS_TRUST_CERTIFICATE
+              value: /run/suiren-tls/ca.crt
+            - name: GRPC_REGISTRY_TLS_MUTUAL_TLS
+              value: "true"
+            - name: SPRING_APPLICATION_JSON
+              value: '{"grpc":{"tls":{"registry-client":{"certificate-chain":"/run/suiren-tls/client.crt","private-key":"/run/suiren-tls/client.key"}}}}'
+          volumeMounts:
+            - name: suiren-shard-tls
+              mountPath: /run/suiren-tls
+              readOnly: true
+      volumes:
+        - name: suiren-shard-tls
+          secret:
+            secretName: suiren-shard-tls

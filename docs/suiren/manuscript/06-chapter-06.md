@@ -97,6 +97,20 @@ The default profile remains in-memory. Durable mode is opt-in through `grpc.inve
 
 Whole-state snapshots are simple to inspect and restore, but their write cost grows with product and retry-record count. A journal or database can reduce write amplification, but then log truncation, replay ordering, schema evolution, and compaction become additional correctness obligations. Synchronous writes make the acknowledgement boundary easier to explain and increase latency. A local snapshot is suitable for a teaching demonstration of restart recovery; it is not a distributed consensus log.
 
+### Decision Comparison: One Contract, Different Storage Boundaries
+
+Compare storage choices using the reservation in the recovery example: from 10 available at version 0 to 8 available and 2 reserved at version 1, with the successful retry record and its original time `t₁`. The **target contract** for this comparison is stronger than the current wrapper: a committed reservation makes both the new stock/version and retry record recoverable together; a definite abort leaves both at their prior committed values. An unexpired retry after restart returns the prior outcome without another deduction. Success is acknowledged only after the chosen commit boundary meets the explicitly stated durability and failure assumptions. A lost reply or uncertain commit result is not proof of abort; resolve it against recovered authoritative state before accepting another mutation.
+
+| Choice | Commit, restart, and rollback | Cost and limitation |
+| :--- | :--- | :--- |
+| Current opt-in whole-state snapshot | One exported memento contains stock and eligible retry records, and success follows replacement. Restart reads the target; a failed write poisons later mutations but does not roll back the already changed delegate or fence its reads. | Rewrites the state under a global lock. The separately opened force channel does not establish that earlier stream writes were forced; atomic move and power-loss behavior remain subject to the earlier qualifications. It does not fully meet the target contract. |
+| Proposed transactional database | In one isolated transaction, conditionally update the stock/version and insert the corresponding unique retry key, outcome, and original time; commit both before acknowledgement. A definite abort exposes neither change, while restart and an ambiguous commit require querying the recovered database before retrying. | Adds a database, transaction contention, operations, backup and recovery obligations. Isolation, uniqueness, acknowledgement durability, and storage failure behavior depend on the chosen engine and configuration; a transaction alone does not provide replication or safe failover. |
+| Proposed append-only journal | An ordered, recoverable commit record can represent the stock change and retry outcome together. Recovery applies complete committed records in order, rejects or handles incomplete tails under a specified protocol, and resolves an uncertain commit before serving mutations. | Avoids rewriting the entire state for each change, but needs record framing, integrity checks, ordering, durable commit rules, replay and compaction. A log append alone is not an atomic transaction or a power-loss guarantee. |
+
+For either proposal, concurrency control must prevent two simultaneous uses of the same retry key from both deducting stock; separate independently committed stock and retry writes recreate the original inconsistency. Publishing a mutable in-memory view before commit can also expose an aborted value. A staged snapshot with a tested publish/restore policy could instead pursue the target contract, but would still need a justified filesystem durability protocol. Binary rollback or restoring an older backup is a different operation from aborting an uncommitted transaction: it can discard acknowledged stock changes and retry records unless a tested reconciliation preserves them.
+
+Choose based on workload and failure scope rather than a universal ranking. A small single-owner demonstration may accept the current snapshot's simplicity and stated limits. If write amplification or concurrency becomes a measured problem and the stronger contract is required, evaluate a transactional database or a properly designed journal against operational cost, configured durability, restart tests, and failure injection; neither is implemented by this workshop.
+
 ### Worked Test Fixture: Restart and Retry
 
 In the separate pinned workshop, `inventory-server/src/test/java/com/workshop/inventory/server/domain/PersistentInventoryStoreTest.java` contains `restoresBalancesVersionsAndRetryKeysWithoutDeductingTwice`. Its `@TempDir` supplies an isolated journal; `store(clock, "restart.properties")` creates a fresh delegate and tracker against that path, and the fixed clock keeps the retry inside the five-minute retention window. The fixture creates `SKU-1` with 12 units, reserves four with key `reserve-once` and expected version `1`, then constructs a second store using the same clock and journal. Before reading the assertions, predict the row after each operation:
@@ -169,6 +183,14 @@ Draw the current sequence from delegate mutation through retry-record update, st
 Design a restart test with an initial product, a successful reservation, and an immediate retry after constructing a new store from the same journal. Assert stock, reserved quantity, version, and duplicate behavior. Add a second test with a write failure and assert both the next mutation result and what `inspect`/`list` return. Do not call the first test cross-host failover or the second test rollback unless those behaviors are implemented.
 
 Use the worked restart fixture as a starting point for your own tests. For a design-only route, submit the predicted observations and failure-policy assertions without claiming an executable test.
+
+## Applied Exercise: Choose a Commit Boundary
+
+Use the 10-to-8 reservation and target contract in the decision comparison. Compare the current opt-in snapshot with a proposed transactional database or append-only journal:
+
+1. What must be committed together, and what should an unexpired retry return after restart? Where does the current snapshot fall short of the target?
+2. Contrast a definite abort before commit with a lost reply or uncertain commit. What may reads and later mutations do before the outcome is resolved, and why is restoring an older backup not automatically a safe rollback?
+3. Choose a design for a growing single-owner shard and justify it using write cost, concurrency, operational burden, and a stated durability assumption. Name two tests that would distinguish the chosen design's guarantees from the current restart fixture.
 
 ## Prompt Clinic (Common Trap)
 

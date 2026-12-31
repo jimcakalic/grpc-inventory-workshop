@@ -6,6 +6,10 @@
 4. Use `../EDITORIAL_BALANCE.md` and `../build/chapter-balance.py` to see how instructional and exercise prose are counted; the measure supplements, but does not replace, editorial review.
 5. Consult **Appendix C** after the relevant chapters as an alphabetized refresher, and use **Appendix D** to explore the cited resources further. Neither appendix replaces the chapter explanations, exercises, or citations where each source is introduced.
 
+After the capstone, Chapters 13 and 14 introduce the browser and deployment boundaries. Their starter walkthroughs require the separately supplied, unpublished preview described in Technical Requirements; the pinned published starter does not yet include that scaffold. The workshop examples remain a separate reference path.
+
+Chapter 15 builds on the observability and deployment lessons to teach controlled resilience experiments. Its live drill is optional, uses a disposable workshop rather than the starter, and must not be run against a shared or production environment.
+
 ## Two Repositories, Three Ways to Work
 
 The pinned checkouts and tool requirements are in **Technical Requirements & Environment Setup**. Keep the two directories separate; run Maven from the root of the project you intend to verify.

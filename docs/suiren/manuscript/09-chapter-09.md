@@ -68,6 +68,30 @@ mvn -B -fae -pl grpc-transport -Dtest=StreamFrameMultiplexerTest test
 
 Compare `expiresOverdueFramesAndCleansCapacity`, `failsAllAndSelectedRequestsOnStreamInterruption`, `handlesRemovalRacesAndADeadlineThatExpiresBeforeSchedulerReturns`, `doesNotCountTimeoutWhenCallerAlreadyCompletedTheFuture`, and `updatesSharedFrameMetricsForResponsesAndDeadlineExpiration`. The fixture injects a clock and scheduler callbacks, so the tested expiration and removal order does not depend on sleeping. These are selected interleavings, not a simultaneous four-way race among response, timeout, cancellation, and session failure. The suite demonstrates cleanup and single-winner behavior for the orders it drives; it does not prove a production scheduling guarantee for every ordering.
 
+### Following an Interrupted Shard
+
+Imagine two pending reserve frames, A and B, with different correlation IDs and SKUs routed to different shards. A correlation ID identifies a particular waiting response; the SKU determines the shard, using `Math.floorMod(sku.hashCode(), totalShards)`. `InventoryClientSessions` owns one shared correlation multiplexer and a session for each configured shard. Before writing a frame, the multiplexer registers the request and its future, so an immediate response can find its waiter.
+
+If A's shard stream reports an error, `InventoryClientShardSession` calls its shard-specific failure callback and schedules a reconnect. The session group selects pending requests whose SKU maps to that shard and passes them to `failMatchingInFlight`. Their entries are removed, their timeout tasks are cancelled, and their futures are completed exceptionally with the failure. B is not selected merely because it shares the multiplexer: it can remain pending and complete when its own response arrives. Stopping the entire session group instead uses `failAllInFlight`, which selects every remaining pending request. A reconnect opens a new stream; it does not by itself establish whether an earlier mutation ran or automatically replay that mutation.
+
+The distinction is visible in the existing in-process `InventoryClientSessionsTest.routesBothMutationTypesAndFailsRequestsOnTheInterruptedShard`: a fake service interrupts the stream carrying `SKU-0`, both pending requests for that shard fail, and the pending `SKU-1` request remains incomplete until the test supplies its response. The test also waits for a reconnect. It is a selected in-process scenario, not a proof of isolation for every concurrent interleaving or a test of a remote pod failure. The generic `StreamFrameMultiplexerTest.failsAllAndSelectedRequestsOnStreamInterruption` separately checks a predicate-selected failure followed by failure of all remaining entries; its generic frames do not themselves model shards.
+
+**Question:** What happens if a response for A arrives after A's entry was removed? **Answer:** If the ID has not been reused, `completeInbound` finds no waiter, logs an unmatched-frame warning, and returns `false`; it cannot change the already failed future. `expiresOverdueFramesAndCleansCapacity` demonstrates this unmatched path after a timeout, not after the shard-interruption test above. A callback from a superseded shard stream can instead be discarded by the session's generation check before reaching the multiplexer; `InventoryClientShardSessionTest.ignoresCallbacksFromAStreamSupersededBeforeItStarts` exercises that separate path.
+
+There is an important qualification: the map rejects an ID only while it is in flight. If a caller reuses A's ID for a new pending request and an old response reaches the multiplexer, matching by ID alone cannot distinguish the old response from the new one. Use fresh correlation IDs for attempts rather than relying on an unmatched-response check after reuse. This identity is separate from the idempotency key: a retry can have a fresh correlation ID while preserving the original logical mutation's idempotency identity.
+
+### How the Fake Timer Makes an Ordering Reproducible
+
+The transport test fixture uses a mocked `ScheduledExecutorService`, not a running clockwork scheduler. Its `schedule` answer captures the supplied `Runnable` in an `AtomicReference` and returns a mocked `ScheduledFuture`; the test owns the decision to invoke that callback. `MutableClock.advance` changes the time read by the multiplexer, but advancing the clock does not run the callback by itself. Conversely, invoking the callback before advancing far enough observes time remaining and schedules another callback. This is how `handlesEarlyTimerFireBySchedulingTheRemainingDeadline` checks rescheduling without waiting for real time.
+
+For `expiresOverdueFramesAndCleansCapacity`, read the sequence as a small experiment: admit one request into capacity one; observe that a second is rejected; advance the clock to the deadline; invoke the captured callback; then check exceptional completion, the timeout counter, an unmatched late response, and admission of a new request. The test's `CompletionException` assertion alone does not assert the exact underlying exception type; the production expiration path constructs `FrameTimeoutException`. The capacity assertion observes a newly admitted future, rather than reading a private map size.
+
+The fixture's single reference holds the most recently scheduled callback, so it is not a general queue of every pending timer. `handlesRemovalRacesAndADeadlineThatExpiresBeforeSchedulerReturns` deliberately runs a callback *inside* the mock's `schedule` answer before returning its task handle; it checks that the returned handle is cancelled and the counter increments. The response/selection race in the same test is a controlled reentrant ordering, not a claim that the test launches competing threads. To investigate a different race, capture each needed callback separately and state the order your test actually invokes; a manual callback models that order, not the operating system scheduler.
+
+**Question:** Does a timeout counter tell us that a shard stream failed? **Answer:** No. With shared transport metrics, `grpc.transport.frames.timeouts` counts a timeout only when expiration successfully completes the future exceptionally, while `grpc.transport.frames.active` tracks pending frame admission and removal. The existing metrics test asserts active `1` then `0` for a response, and active `0` plus timeout count `1` after an expiration. It does not assert those metrics for the interrupted-shard scenario. Neither a removed pending entry nor a zero active gauge proves server work was cancelled.
+
+For a *proposed* isolated metrics test, start with a fresh registry, admit one frame on each of two shards, and prevent either deadline from firing. The expected active gauge is `2`; after failing only the first shard it is `1`, with timeout count still `0`. Deliver the unaffected shard's response and expect active `0`, still with no timeout. Delivering an unmatched old response afterward should not decrement the gauge again. These are expectations for a new controlled test, not assertions made by the existing shard-session test.
+
 ### What the Workshop Bounds—and What It Does Not
 
 | Boundary | Workshop behavior | Remaining limit |
@@ -93,6 +117,12 @@ An inbound credit window limits how many messages gRPC delivers to the consumer 
 ### Trade-Offs and Limits
 
 Manual inbound demand gives the application finer control but adds bookkeeping and can stall a stream if it forgets to request more. Readiness-based writing avoids continuously feeding an unready transport but still needs an application queue policy. A fixed in-flight count is simple and deterministic; a byte-weighted limit tracks memory more closely but requires trustworthy size estimates. The right combination depends on message size, consumer latency, and whether dropping or rejecting data is acceptable.
+
+### Choosing the Conversation Before the Mechanism
+
+Consider two hypothetical clients. An occasional administrative lookup needs one current answer and can tolerate setting up an independent call. A busy client must submit multiple commands over time and receive their results independently. A unary call is a plausible first choice for the lookup: each operation has its own lifecycle and deadline, though concurrent calls still need capacity limits. A bidirectional session may fit the second conversation when its independent message directions and session affinity are useful, but it introduces correlation, per-command waiting limits, reconnection, and shared-stream cleanup. Measure the actual workload before claiming a performance advantage.
+
+Neither choice removes uncertainty about a mutation whose reply is lost. For the shared session, define limits on pending correlations, message sizes and any application-owned outbound queue, including what happens at saturation. Check outbound readiness and serialize observer writes if that is part of the chosen design. The existing workshop has the count limit and local timer described above; it does not yet implement all of these proposed outbound bounds. The choice of RPC shape does not itself supply idempotency, cancellation of individual frames, or a full byte budget.
 
 ### Recap
 
@@ -120,6 +150,7 @@ Manual inbound demand gives the application finer control but adds bookkeeping a
 3. Why does `ProductListStream` still need a result-size or pagination policy even though it checks `isReady()`?
 4. What does `maxInFlight` bound in `StreamFrameMultiplexer`, and what work may continue after a frame timeout?
 5. How do a whole-RPC deadline, the local per-frame `Duration`, and `deadline_epoch_ms` differ? What do zero or negative timestamps mean, and what can clock skew or a late mutation change?
+6. Would you start with unary calls or a bidirectional session for an occasional lookup and for independently answered commands sent over time? Explain a cost, a capacity policy, and a failure policy for each choice.
 
 ## Cleanroom Brief
 
@@ -164,6 +195,10 @@ Use the worked test route above as a baseline, then design the additional compet
 ## Applied Exercise: Compare the Three Deadline Scopes
 
 For one reserve frame, compare (a) a native deadline attached to `MultiplexedSession`, (b) the client's local `Duration`, and (c) a caller-supplied positive `deadline_epoch_ms`. Record which component owns each clock, whether the result is a terminal RPC status, an exceptional local future, or a correlated error frame, and whether a mutation already dispatched can continue. Repeat with the protobuf field absent, zero, negative, equal to the server's current time, and positive but evaluated under a skewed server clock. State which cases the current workshop client actually creates and why none of the timeout observations implies rollback.
+
+## Applied Exercise: Trace a Shard Interruption
+
+From the workshop root, run `mvn -B -fae -pl inventory-client -am test` and inspect `InventoryClientSessionsTest.routesBothMutationTypesAndFailsRequestsOnTheInterruptedShard` alongside the generic test route above. Write the outcome of each pending future before and after the test supplies the other shard's response. Then propose, but do not claim exists, a test that delivers an old response after interruption and separately checks the active-frame gauge and timeout counter. State whether the callback reaches the multiplexer or is suppressed as a stale session callback, and use distinct IDs for the old and new attempts.
 
 ## Prompt Clinic (Common Trap)
 

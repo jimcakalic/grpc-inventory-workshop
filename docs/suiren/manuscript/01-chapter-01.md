@@ -39,6 +39,12 @@ The request passes through several queues. The runtime first serializes and leng
 
 The three starter tests make this path concrete. The first server is seeded with `SKU-42 -> 7` and the test expects `Found("SKU-42", 7)`. The second server is reachable but has no matching SKU, so it returns a normal reply that maps to `NotFound`. The third test creates a channel for a name with no server; it expects an `Unavailable` outcome. The tests deliberately do not require a TCP socket, and the third only asserts the outcome type rather than a particular status string. They validate mapping behavior, not real-network buffering or a particular two-second deadline.
 
+### Optional Preview: A Visible Local Lookup
+
+The published starter pinned in Technical Requirements contains the contract tests, not a running application. A separately supplied **unpublished preview** adds a small Spring application and a fixed-data example server. If your instructor has given you that preview, its `org.suiren.runtime` package wires a local server, channel, and `InventoryClient`; `org.suiren.server.ExampleInventoryService` answers `SKU-42` with seven units. This is demonstration data, not a stock store, registry, or production deployment. The ordinary Chapter 1 tests and instructions work with the pinned starter whether or not you have the preview.
+
+In the preview, the browser lookup is an additional observer of your work, not a replacement for the tests. Before you complete the adapter, the page reports that the exercise is pending, even though a direct call to the example server can succeed. After implementing and testing `lookupStock`, run `mvn spring-boot:run` from the preview starter root, open `http://localhost:8080/`, and search for `SKU-42`; the result should report seven units. Stop the process with Ctrl+C. This run command does not run the contract tests; use `mvn -B -fae clean verify` separately. The preview listens on local plaintext gRPC port `9091` and web port `8080`; resolve a port conflict before starting it. Chapter 7 revisits lifecycle ownership, and Chapters 13–14 explain the page and container when those topics are useful.
+
 The foundations scenario identified what a caller can know; here the task is to implement the translation and identify its evidence. Follow the three observations into the adapter:
 
 | Observation at the blocking stub | Adapter decision | What the unchanged starter test establishes |
@@ -59,6 +65,23 @@ For a **read-only** lookup like `LookupStock`, a retry does not repeat a stock m
 ### Trade-Offs and Limits
 
 A blocking stub is appropriate for the starter because it makes the three adapter outcomes easy to see. In a server, each blocked call consumes a thread while it waits, so the surrounding concurrency policy must bound work; a deadline limits the wait but does not tell the application whether remote work completed. The two-second deadline in the walkthrough is an explicit design choice, not a value asserted by the contract tests. Similarly, rejecting `null` or blank SKU values is useful boundary validation, but those three tests do not establish that policy. Keep the distinction between a test contract and an additional design decision visible.
+
+### Why Choose gRPC? Compare an HTTP Resource API
+
+This book chooses gRPC because the inventory exercise needs a named service contract, generated Java client and server types, and later, an opportunity to study unary and streaming calls through one RPC framework. It is a teaching choice, not a claim that every inventory application should use gRPC. Before selecting a technology for a real system, identify its consumers, deployment environment, interaction patterns, and operational constraints.
+
+Imagine a different team building a browser-accessible inventory catalog. A possible resource-oriented HTTP API could accept `GET /inventory/SKU-42` and return a JSON representation such as `{"sku":"SKU-42","availableQuantity":7}` with a `200` response. A documented `404` might mean that the resource was not found. These are **illustrative design choices**, not endpoints supplied by the starter. An HTTP response is an observation at a point in time, not a promise that seven units will still be available when someone places an order. In this alternative, the team must define error responses, authentication, caching and freshness, timeouts, versioning, and mutation semantics just as deliberately as for gRPC.
+
+REST is an **architectural style** with constraints on interactions, including resource identification, representations, stateless requests, and a uniform interface; it is not another name for JSON or every API that uses HTTP. Our brief example is a resource-oriented HTTP/JSON sketch, not evidence that an entire system satisfies all REST constraints. A resource can have other representation formats, and JSON can also be used in non-REST APIs. The original [REST description](https://roy.gbiv.com/pubs/dissertation/rest_arch_style.htm) and [HTTP semantics](https://www.rfc-editor.org/rfc/rfc9110.html) explain these distinctions in more detail.
+
+| Decision | gRPC with Protobuf in this book | A resource-oriented HTTP/JSON alternative |
+| :--- | :--- | :--- |
+| Contract and clients | A `.proto` declares operations and messages; generators produce language-specific types and stubs. The schema and runtime add tooling and a versioning process. | Resources, methods, representations, and statuses form the contract. Humans can often inspect JSON directly; an API description can also support validation and generated clients, but must be kept aligned with behavior. |
+| Interaction | Unary calls fit the initial lookup; the framework also supports client, server, and bidirectional streaming. Long-lived streams require lifecycle, flow-control, and recovery decisions. | Ordinary request/response fits a lookup naturally. Server-sent events or WebSockets can address some live-update needs, with their own protocols and operational choices; a JSON API does not inherently provide gRPC's streaming model. |
+| Browser and diagnostics | Native gRPC needs suitable client and intermediary support. Browser integrations can use [gRPC-Web](https://grpc.io/docs/platforms/web/basics/) and compatible infrastructure; the workshop instead serves a web interface from a separate HTTP adapter. | Browsers and common HTTP tools can consume HTTP/JSON directly. Readable messages aid investigation, but sensitive fields still require access controls and careful logging. |
+| Operations and performance | HTTP/2, generated tooling, proxies, TLS, and trailers need compatible infrastructure and operator knowledge. Binary messages can be compact. | Existing HTTP infrastructure can be convenient, but proxies, caching, authentication, and schema coordination still need configuration. JSON can be larger and easier to inspect; benchmark the actual workload rather than assuming either choice is faster. |
+
+For internal Java services that need streaming and share a maintained schema, the book's gRPC contract is a reasonable starting point. For a public catalog serving browsers and many independent consumers that mainly retrieve resources, an HTTP/JSON API may be easier to adopt and operate. A team can expose both through deliberate adapters if the extra contracts, authorization rules, tests, and versioning costs are worthwhile. A generated client is not a guarantee of compatible business behavior, and neither API style makes the network reliable or a reservation retry safe.
 
 ### The Object-Oriented Core: Patterns, Principles, and Consequences
 
@@ -183,13 +206,17 @@ The threshold is a floor for future changes, not permission to stop testing once
 3. Which principle is violated when business code catches `StatusRuntimeException` directly?
 4. Which failure information does `LookupOutcome.Unavailable` preserve that `null` loses, and what must a caller still do with it?
 5. For each starter contract test, state whether the adapter receives a reply or a gRPC status and which `LookupOutcome` it must return. Which test does not assert an exact status code?
+6. A browser-facing public catalog needs ordinary lookups, while internal inventory services need bidirectional exchanges. Which interface would you consider for each boundary, and what costs and reliability policies remain?
 
 ### Further Reading & References
+* Fielding, R. T. (2000). *Architectural Styles and the Design of Network-based Software Architectures*, Chapter 5. <https://roy.gbiv.com/pubs/dissertation/rest_arch_style.htm>
 * Gamma, E., Helm, R., Johnson, R., & Vlissides, J. (1994). *Design Patterns: Elements of Reusable Object-Oriented Software*. Addison-Wesley.
 * gRPC Authors. (n.d.). *Core concepts, architecture and lifecycle*. <https://grpc.io/docs/what-is-grpc/core-concepts/>
+* gRPC Authors. (n.d.). *gRPC-Web basics*. <https://grpc.io/docs/platforms/web/basics/>
 * gRPC Authors. (n.d.). *Deadlines*. <https://grpc.io/docs/guides/deadlines/>
 * gRPC Authors. (n.d.). *gRPC over HTTP/2*. <https://github.com/grpc/grpc/blob/master/doc/PROTOCOL-HTTP2.md>
 * gRPC Authors. (n.d.). *Performance Best Practices*. <https://grpc.io/docs/guides/performance/>
+* IETF. (2022). *RFC 9110: HTTP Semantics*. <https://www.rfc-editor.org/rfc/rfc9110.html>
 * Martin, R. C. (2003). *Agile Software Development, Principles, Patterns, and Practices*. Pearson.
 * Parnas, D. L. (1972). On the criteria to be used in decomposing systems into modules. *Communications of the ACM*, 15(12), 1053-1058.
 :::

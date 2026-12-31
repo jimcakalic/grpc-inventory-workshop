@@ -31,6 +31,12 @@ For one failed reservation, a structured log may include the correlation ID, SKU
 
 The workshop exposes Prometheus-format meters at `/actuator/prometheus` when the service's Actuator endpoint is configured. Micrometer meter IDs use dot-form names; Prometheus exposition normalizes these into its text format and type-specific suffixes. A scrape is an aggregate snapshot, not a record of every frame. For timeouts, distinguish the gRPC call's terminal status from a per-frame deadline in a multiplexed bidi stream: the frame counter can increment while the enclosing long-lived gRPC stream remains open and later terminates with `OK`.
 
+### From Observation to a Controlled Experiment
+
+Observability can also help a team test a resilience hypothesis. For example, before introducing a bounded delay into one disposable shard, record the workload, client outcomes, per-shard observations, and a baseline time window. Compare the same signals during the intervention and after restoring the original configuration; keep an unaffected shard as a comparison rather than assuming it must behave identically. A counter delta, an application error frame, and a terminal RPC status describe different events, so the experiment must define what each observation means in advance.
+
+A controlled experiment is not a replacement for deterministic tests, production monitoring, or incident analysis. It offers evidence about a particular setup and intervention, not proof of resilience under every failure. [Chapter 15](15-chapter-15.md) develops the hypothesis, safety boundaries, stopping conditions, and restoration procedure before asking you to run an optional local drill.
+
 ### Distilled Mechanics: Exact Transport Meter Families
 
 The reusable transport admits up to 100 distinct method tag values, then aggregates additional values under `__overflow__`. It never tags correlation IDs, trace IDs, SKUs, user keys, or payloads.
@@ -92,6 +98,14 @@ The local per-frame `Duration` is different again. If its scheduler wins, the cl
 
 Bounding the method label set to 100 protects against a dynamic method string producing unlimited series, but it has a cost: after the budget fills, several excess names share `__overflow__`. The overflow series remains observable but does not identify which method produced a sample. Application method names are statically generated in this workshop, so the limiter is defensive protection for the reusable transport rather than a substitute for validating arbitrary user input elsewhere.
 
+### Choosing Evidence for a Reservation Service
+
+Suppose operators need to answer two different questions: “How often does a submitted reservation receive a useful result within its local wait limit?” and “How often do the shared gRPC sessions end unsuccessfully?” A possible *proposed* operation-level indicator is the fraction of terminal reservation attempts whose timely result meets an agreed definition of useful. Define the observation window and terminal-attempt denominator, timeout and rejection treatment, retry counting, and treatment of attempts still pending at the window boundary before interpreting the ratio. If the desired unit is a logical reservation rather than an attempt, deduplication and observations across attempts require a separate design. The existing frame timeout counter alone supplies neither this denominator nor all success and failure outcomes; new, tested instrumentation would be needed. It also cannot tell whether timed-out server work later committed.
+
+Separately, the existing `grpc.transport.rpc.outcomes` counter can describe terminal statuses of instrumented sessions. Its RPC denominator and long-lived stream lifecycle differ from frame attempts; dividing frame timeouts by session terminations would not give a meaningful reservation success rate. An RPC ending `OK` also does not establish that every application frame succeeded. Choose the observation boundary before comparing numbers, and decide how to treat missing data and sessions still open at the end of a reporting window.
+
+For diagnosis, record an appropriately protected correlation ID, operation outcome, and relevant timing in structured logs under an explicit privacy and retention policy; do not use request identifiers or SKUs as metric tags. A tracing integration could create and export spans and use a documented sampling policy, for example sampling ordinary requests while separately evaluating how to retain evidence of errors. Sampling, volume, privacy, and backend costs affect what can later be investigated. The workshop currently propagates trace context but does not create, sample, or export those spans, so this is a design option rather than an existing trace system.
+
 ### Recap
 
 - The metadata keys are `correlation-id`, `traceparent`, and `tracestate`; MDC keys are `correlationId` and `traceparent`.
@@ -108,6 +122,7 @@ Bounding the method label set to 100 protects against a dynamic method string pr
 2. What is the difference between a metric and a structured log line when debugging a single failed reservation?
 3. Why should unique UUIDs stay out of metric labels?
 4. Does forwarding `traceparent` create a distributed trace, and what are the MDC keys actually named?
+5. How would you separately observe reservation attempts and long-lived session outcomes, and what logging and tracing decisions would help investigate a failure without putting identifiers in metric tags?
 
 ## Cleanroom Brief
 

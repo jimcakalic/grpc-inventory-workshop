@@ -38,6 +38,24 @@ Idempotency adds another coordination dimension. `IdempotencyTracker` uses 64 st
 
 The call order is deliberate. `InventoryStockMutator` first builds a canonical internal string from movement, URL-safe Base64 SKU, quantity, expected version, and URL-safe Base64 caller key. `executeOnce` acquires the stripe for that key. On a new key, its supplier calls `ledger.compute(sku, ...)`; on a matching successful retry, it returns the saved `Duplicate` result without entering the map computation again. Two distinct commands for the same SKU can hold different stripes, but `compute` serializes their mapping function for that SKU. Distinct SKUs may update concurrently, although retry-key stripe collisions and the map's internal coordination can cause contention.
 
+#### Worked Trace: A Stale Version at the Boundary
+
+Consider a **new**, valid reservation command for a product currently at version 3. Its expected version is 2. Inside `ledger.compute`, `applyMovement` compares the positive expected version with the snapshot it actually reads. The versions differ, so it leaves that snapshot in the map and records a `VersionConflict` containing the expected and actual versions. An expected version of `0` disables this particular comparison; it does not disable stock validation or supply a concurrency guarantee. A matching unexpired successful retry follows the earlier replay path, before this computation, so do not treat this example as the behavior of every repeated command.
+
+The mapping function must return the value to retain in the map, not the domain decision. The workshop uses a local `AtomicReference<InventoryMutationOutcome>` as a holder for that separate decision: the callback sets it, returns the old or replacement snapshot, and the supplier reads the outcome after `compute` returns. The holder is not the reason the stock transition is atomic; the map computation supplies the single-key transition boundary. A design with a different result-carrying mechanism could meet the same contract.
+
+At the gRPC boundary, `InventoryMutationOutcomeMapper` maps this `VersionConflict` to `ABORTED`. For a unary operation, `InventoryMutationDispatcher.respondUnary` reports the status through `onError`; in the bidirectional multiplexed operation, `InventoryMultiplexedStream` places the status code in the correlated frame's `ErrorDetail`. That frame error is not itself a terminal status for the whole stream. `ABORTED` also does not tell a caller to repeat a mutation blindly: a caller needs to reread or reconcile and decide whether its intent remains valid under the version and idempotency contract.
+
+In the pinned workshop, `InMemoryInventoryStoreTest.reservesAllocatesReleasesAndChecksVersions` checks that a stale command produces `VersionConflict`; `InventoryMutationOutcomeMapperTest.mapsEveryMutationOutcomeToStatusAndProductMementos` checks the mapping. `InventoryGrpcServiceTest.createsReplaysReleasesAndListsProducts` observes `ABORTED` for a stale **unary release**, while `InventoryMultiplexedStreamTest.countsOneAbortedFailureForTheMultiplexedFrameInsteadOfItsNestedCommand` checks the status in a reserve frame and associated failure count. These are separate assertions at different boundaries; they are not a real-network test or proof of every concurrent schedule. From the pinned workshop root, run:
+
+```powershell
+mvn -B -fae -pl inventory-server -am test '-Dtest=InMemoryInventoryStoreTest,InventoryMutationOutcomeMapperTest,InventoryGrpcServiceTest,InventoryMultiplexedStreamTest' '-Dsurefire.failIfNoSpecifiedTests=false'
+```
+
+For stronger state evidence, add your own test that takes a snapshot before a stale command and compares availability, reservations, and version afterward. Do not describe that proposed assertion as one of the assertions already made by the listed stale-version store test.
+
+The workshop's newer working tree also contains `InMemoryInventoryStoreTest.leavesSnapshotUnchangedWhenReservationUsesStaleVersion`, which is **not** in the pinned revision. It creates ten units, reserves four at version 1, and captures a snapshot with six available, four reserved, zero allocated, and version 2. A new reservation with a different key and stale expected version 1 returns `VersionConflict(1, 2)`. Comparing the complete snapshot before and after the rejection checks all record components, including quantities and version. Run the same command above in a checkout containing that test to observe this additional assertion; the pinned checkout runs the original tests only. This is a deterministic single-threaded state check, not evidence for every concurrent interleaving, retry, or recovery scenario.
+
 The mapping function must remain short and local. It reads one immutable snapshot, checks the version and available balance, and returns a replacement snapshot or the existing value. It does not call the registry, write the journal, or wait on a remote peer. `ConcurrentHashMap` documents that competing updates may block while a computation runs, so the callback should be short and must not try to update another mapping in the same map. `ConcurrentMap`'s memory-consistency rule safely publishes an object inserted by one thread to a later retrieval by another; it does not make a mutable object graph safe after publication. This is why immutable snapshots and a per-key atomic operation complement rather than replace each other.
 
 After a mutation, the store returns an immutable `InventorySnapshot`, not its mutable ledger. Its current components—strings, primitive quantities/version, and `Instant`—are immutable values. `InventoryProductMutator.list` creates a sorted stream result rather than returning the mutable map. Returning a live `Map` or a list that aliases internal mutable state would let callers bypass the owner after a lock or compute operation ends.
@@ -49,6 +67,23 @@ After a mutation, the store returns an immutable `InventorySnapshot`, not its mu
 A monitor object can protect state, but it does not automatically make a compound operation atomic if the code releases the monitor between reading and writing. `Collections.synchronizedMap` makes individual map calls synchronized; a sequence of `get`, conditional check, and `put` still needs an enclosing synchronization protocol. Prefer a state-owning method that performs the complete invariant transition.
 
 Do not make a network call while holding an inventory lock. If the remote peer is slow, all operations waiting on that lock wait too. Disk I/O is subtler. The in-memory store can keep its per-SKU compute short and free of I/O. The current `PersistentInventoryStore` uses one commit lock around every mutation and holds it while writing the snapshot. That coarse choice prevents two persistence writes from publishing snapshots out of order, but serializes unrelated SKUs and puts file latency in the critical section. Moving disk I/O outside the lock is not a free optimization: a sequence number, ordered writer, immutable commit queue, or another protocol must preserve snapshot order and acknowledgment semantics.
+
+#### Comparing Coordination Boundaries
+
+Suppose most commands independently reserve units of one SKU, but a new bundle command must reserve one unit of each of two SKUs **together or neither**, with no observer allowed to see a half-reserved bundle. Compare the following designs for a single process before choosing a storage technology:
+
+| Boundary | What it can protect | Cost and limitation |
+| :--- | :--- | :--- |
+| Per-SKU atomic update | One SKU's complete check and replacement; independent SKUs can usually progress concurrently | A hot SKU still serializes; two separate updates do not make a bundle atomic, even if each succeeds individually |
+| Fixed SKU lock stripes | One SKU, or a bundle if all participating stripes are held for the complete check and update and all relevant readers follow the same protocol | Bounded lock count but unrelated SKUs can collide; more stripes trade memory for less accidental contention. Acquire distinct stripes in a consistent order, deduplicate a shared stripe, and release safely to avoid deadlock |
+| One global state lock | A bundle if every relevant reader and writer uses the lock and the implementation validates and commits both changes as one decision | Simple local ordering, but unrelated SKUs queue behind the slowest holder; handle errors without exposing partial updates |
+| Transactional store | A multi-item transaction, if its isolation, constraints, commit, and recovery contract enforce the required invariant | Infrastructure, contention, abort/retry, and operational costs; verify isolation and failure semantics rather than assuming any database suffices |
+
+For the independent workload, per-SKU computation is a reasonable starting point when its contention and durability meet the requirements; measure hot-key and collision behavior rather than predicting throughput from the lock count. The workshop's `inventory-server/src/main/java/com/workshop/inventory/server/domain/InventoryStockMutator.java` uses `ledger.compute` for a single SKU. Its `IdempotencyTracker.java` stripes are selected by internal *command key*, not SKU, so acquiring one of those locks is not the proposed bundle protocol. The fixed stripes coordinate duplicate commands as well as occasional unrelated collisions; they do not provide a multi-SKU transaction.
+
+For a local bundle, an all-participant ordered SKU-lock protocol can provide atomic visibility only if no relevant access bypasses it and the two changes are staged or otherwise protected against partial failure. A reader requiring a consistent view of both SKUs must hold both distinct stripes across the entire observation; two separately locked reads can straddle a bundle commit and see a mixed-time view. The same principle applies to the global lock: hold it across the whole multi-item observation. Merely nesting two map computations is not that protocol; the `ConcurrentHashMap` guidance above cautions against updating another mapping from a computation. A shared global lock can be a defensible simpler choice at low contention, but it is not automatically restart-safe. The workshop's `PersistentInventoryStore.java` uses a global commit lock and snapshot write for its existing individual operations; it does not implement the proposed bundle operation. Cross-process or restart-safe atomicity needs an appropriate shared transactional boundary and recovery design, not just Java locks.
+
+If the business can tolerate intermediate states instead of requiring an atomic bundle, a saga with explicit reservations, compensation, expiry, and reconciliation is another possible design. It changes the observable contract: compensation can fail or be delayed, so it is not a substitute for the stated no-partial-visibility invariant. Compare that change with the operational and contention cost of a transaction, and test the selected behavior at its actual boundary.
 
 ### Deterministic Concurrency Tests
 
@@ -154,6 +189,8 @@ From the workshop root, run `mvn -B -fae -pl inventory-server -am test`. The new
 2. What happens to throughput when unrelated SKUs share a global lock around a slow operation?
 3. Why is a single-threaded test insufficient evidence for a check-then-act invariant?
 4. Why must the oversell test use distinct keys for independent reservations, and what should a shared-key test establish instead?
+5. When would per-SKU updates, SKU lock stripes, or a global lock be appropriate, and why does an atomic two-SKU bundle require a wider protocol?
+6. For a new command with expected version 2 and current version 3, what does the map retain, what does the result holder carry, and how do unary and multiplexed gRPC callers observe the rejection?
 
 ## Cleanroom Brief
 
@@ -188,6 +225,10 @@ Verification:
 Write one test for independent concurrent commands: seed seven units, create twenty workers with distinct keys, release them from a latch, and verify seven applied outcomes, thirteen rejections, and zero available units. Write a second test with one stable key and identical payload and verify one state transition plus duplicate responses. Explain which test would fail if key replay were mistaken for independent concurrency. Do not assert which worker wins.
 
 Adapt the worked two-worker fixture to twenty independent keys and seven units, then write the separate same-key test.
+
+### Applied Exercise: Choose the Invariant Boundary
+
+For the independent reservations and all-or-nothing two-SKU bundle in **Comparing Coordination Boundaries**, choose and justify a design for each. Compare per-SKU atomic updates, fixed SKU stripes, a global lock, and a transactional store by invariant scope, hot-key or collision contention, lock memory, and failure or operational cost. If the two SKUs share one stripe, how does your acquisition protocol avoid taking the same non-reentrant lock twice? Which readers must participate? Explain when a saga would be acceptable and what guarantee it gives up. Identify which workshop components are evidence for single-SKU behavior, rather than an implementation of your bundle design.
 
 ## Prompt Clinic (Common Trap)
 

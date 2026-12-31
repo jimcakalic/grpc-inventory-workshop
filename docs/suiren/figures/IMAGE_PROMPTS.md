@@ -17,6 +17,18 @@ Both `build/build.ps1` and `build/build.sh` pass `--resource-path` pointing at t
 5. **Part IV Opener Metaphor (`figures/part4-quality-gates.png`)**
    * *Prompt:* Minimalist flat technical editorial illustration of three clean architectural arches in alignment with a guiding ember beam passing straight through, symbolizing JUnit 5, PMD, and JaCoCo quality gates. Warm slate and ember palette on off-white background. No text.
 
+**Chapter 13: Browser paths (`figures/ch13-browser-boundaries.png` or `.svg`)**
+   * *Prompt:* Contrast the unpublished starter preview's browser form, HTTP controller, learner-owned adapter and fixed-data example server with the separate workshop's polling, snapshot feed, SSE controller and htmx browser. Label the unfinished adapter and state that a polled snapshot is not a mutation acknowledgement. Use accessible labels, restrained colors and clear direction arrows.
+
+**Chapter 14: Container boundary (`figures/ch14-container-boundary.png` or `.svg`)**
+   * *Prompt:* Show a host browser accessing a container's web port 8080, with the adapter and example gRPC server at container loopback `127.0.0.1:9091` inside the same container. Label the web port as published and gRPC as not published, the adapter as unfinished initially, and the Windows Podman VM as an additional possible boundary. Avoid depicting multiple hosts or production isolation guarantees.
+
+**Chapter 14: Kubernetes TLS boundaries (`figures/ch14-kubernetes-tls-boundaries.png` or `.svg`)**
+   * *Prompt:* Show the inventory shard and dashboard client each initiating gRPC to the registry using the verified name `grpc-registry`, and the dashboard client initiating gRPC to a shard using `inventory`. Explain that mTLS additionally authenticates each client certificate. Separately label browser HTTP and Kubernetes HTTP probes as outside the gRPC TLS profile. Do not imply that TLS alone supplies application authorization or that the demonstration identity is production-ready.
+
+**Chapter 15: Controlled experiment (`figures/ch15-experiment-loop.png` or `.svg`)**
+   * *Prompt:* Show a clear three-stage comparison: record target and control baseline, apply one bounded intervention to the target while observing both, then disable, verify, and compare recovery. Show the stop condition prominently; note that a shared-host control has limits and a delay is not a failover test. Restrained print-friendly colors and accessible labels.
+
 ## SVG Diagrams and Optional Targets
 Referenced diagrams are passed to the document builders; actual display depends on output-format and viewer support. Other files and prompt targets are optional until referenced. Numbered chapters use chapter-specific diagrams where referenced; Chapter 9 instead refers back to the Part III foundations diagram `part3-foundations-stream-directions.svg` (Figure P3.3). Foundations chapters use separately named diagrams where a concept needs to be established before the numbered walkthroughs.
 

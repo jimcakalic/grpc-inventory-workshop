@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="375" viewBox="0 0 1200 375" role="img" aria-labelledby="title desc">
+  <title id="title">Local starter container and network boundaries</title>
+  <desc id="desc">A browser reaches the published host port 8080, forwarded to the web application on port 8080 inside one container. The application's adapter can call a local gRPC server at 127.0.0.1 port 9091 inside that container; this gRPC port is not published. The adapter is unfinished initially. On Windows the Linux container normally runs inside a Podman virtual machine.</desc>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/></marker></defs>
+  <rect x="1" y="1" width="1198" height="373" rx="12" fill="#ffffff" stroke="#cbd5e1"/>
+  <g font-family="Arial, sans-serif" fill="#1e293b">
+    <text x="30" y="39" font-size="25" font-weight="bold">One local preview application, one container</text>
+    <rect x="30" y="102" width="175" height="85" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+    <text x="48" y="137" font-size="20">Host browser</text><text x="48" y="165" font-size="18">web port 8080</text>
+    <rect x="318" y="70" width="842" height="193" rx="10" fill="#f8fafc" stroke="#64748b"/>
+    <text x="338" y="99" font-size="19" font-weight="bold">Container network context</text>
+    <rect x="345" y="125" width="220" height="93" rx="8" fill="#ffffff" stroke="#94a3b8"/><rect x="615" y="125" width="220" height="93" rx="8" fill="#ffffff" stroke="#94a3b8"/><rect x="885" y="125" width="245" height="93" rx="8" fill="#ffffff" stroke="#94a3b8"/>
+    <g font-size="19"><text x="362" y="158">Web application</text><text x="362" y="188">container :8080</text><text x="632" y="158">Client adapter</text><text x="632" y="188">unfinished initially</text><text x="902" y="158">Example gRPC</text><text x="902" y="188">127.0.0.1:9091</text></g>
+    <g stroke="#475569" stroke-width="2" marker-end="url(#arrow)"><line x1="205" y1="145" x2="340" y2="165"/><line x1="565" y1="170" x2="608" y2="170"/><line x1="835" y1="170" x2="878" y2="170"/></g>
+    <text x="30" y="301" font-size="18">Only port 8080 is published by the example; gRPC listens on container loopback.</text>
+    <text x="30" y="330" font-size="18">On Windows, a Podman virtual machine normally hosts the Linux container.</text>
+  </g>
+</svg>
