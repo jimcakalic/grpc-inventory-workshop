@@ -39,6 +39,16 @@ The request passes through several queues. The runtime first serializes and leng
 
 The three starter tests make this path concrete. The first server is seeded with `SKU-42 -> 7` and the test expects `Found("SKU-42", 7)`. The second server is reachable but has no matching SKU, so it returns a normal reply that maps to `NotFound`. The third test creates a channel for a name with no server; it expects an `Unavailable` outcome. The tests deliberately do not require a TCP socket, and the third only asserts the outcome type rather than a particular status string. They validate mapping behavior, not real-network buffering or a particular two-second deadline.
 
+The foundations scenario identified what a caller can know; here the task is to implement the translation and identify its evidence. Follow the three observations into the adapter:
+
+| Observation at the blocking stub | Adapter decision | What the unchanged starter test establishes |
+| :--- | :--- | :--- |
+| A reply says `found=true` with `SKU-42` and quantity `7` | Return `Found("SKU-42", 7)` using the reply fields | The in-process found case maps the returned SKU and quantity |
+| A reply says `found=false` | Return `NotFound` using the reply SKU | A normal reply for an absent item is not a transport failure |
+| The call throws `StatusRuntimeException` | Return `Unavailable` with the status code name | The unavailable-server case checks the outcome type, not a specific code name |
+
+This table is a decision aid for the implementation below, not an instruction to catch every exception. Input validation happens before the RPC; do not turn an invalid SKU or an unexpected programming error into a claim that the remote service is unavailable. A real-network deadline scenario needs a separate test or drill; the three contract cases alone cannot establish its timing or which remote event occurred.
+
 Because **buffers decouple sending from executing**, all three failure windows in Figure 1.2 look identical from the client's deadline timer:
 * **Window A (before arrival):** The request is delayed or lost before the server receives it; the handler has not run. A refused connection can instead produce an earlier `UNAVAILABLE` status rather than a deadline.
 * **Window B (processing):** The server received the request, but the handler is queued or still running when the client's timer fires. It may subsequently finish.

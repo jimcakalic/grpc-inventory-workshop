@@ -58,6 +58,16 @@ The server's `InventoryOrderStream` and `InventoryMultiplexedStream` process eac
 
 Cancellation is a terminal event, not a successful empty response. Stop producing, cancel scheduled deadlines or reconnect tasks owned by the call, remove correlated frames, and complete pending futures with one terminal failure. `InventoryStreamLifecycle` uses an atomic terminal guard to record a server stream once; `ProductListStream` installs a server cancellation handler; the client multiplexer removes pending requests when response, deadline, stream failure, or explicit cancellation wins. Only one path should win a race and release the corresponding active gauge.
 
+### Worked Test Route: What the Multiplexer Actually Verifies
+
+At workshop revision `19ad164f0c0abd20fa2ef8ae2f99d3d083a97120`, run this from the workshop root to inspect a deterministic reference suite:
+
+```bash
+mvn -B -fae -pl grpc-transport -Dtest=StreamFrameMultiplexerTest test
+```
+
+Compare `expiresOverdueFramesAndCleansCapacity`, `failsAllAndSelectedRequestsOnStreamInterruption`, `handlesRemovalRacesAndADeadlineThatExpiresBeforeSchedulerReturns`, `doesNotCountTimeoutWhenCallerAlreadyCompletedTheFuture`, and `updatesSharedFrameMetricsForResponsesAndDeadlineExpiration`. The fixture injects a clock and scheduler callbacks, so the tested expiration and removal order does not depend on sleeping. These are selected interleavings, not a simultaneous four-way race among response, timeout, cancellation, and session failure. The suite demonstrates cleanup and single-winner behavior for the orders it drives; it does not prove a production scheduling guarantee for every ordering.
+
 ### What the Workshop Bounds—and What It Does Not
 
 | Boundary | Workshop behavior | Remaining limit |
@@ -148,6 +158,8 @@ For `ListProducts`, `Replenish`, `StreamOrders`, and `MultiplexedSession`, list 
 ## Applied Exercise: Design a Terminal Race Test
 
 Arrange a response, deadline, cancellation, and session failure to compete for the same correlated frame. Specify the single allowed winner, the future result for each winning path, the pending-map size, timeout counter, active-frame gauge, and whether a late response is ignored. Use injected schedulers or controlled callbacks; do not rely on sleeps or call observer methods concurrently unless the test is explicitly verifying serialization.
+
+Use the worked test route above as a baseline, then design the additional competition the existing suite does not force. If you implement it, add a deterministic test and assert exactly-once future completion, map and gauge cleanup, and timeout accounting; otherwise label your outcome table as a design proposal, not implementation evidence.
 
 ## Applied Exercise: Compare the Three Deadline Scopes
 

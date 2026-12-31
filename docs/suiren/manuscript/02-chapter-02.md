@@ -39,7 +39,9 @@ The reply's `accepted` boolean is intentionally a small teaching contract, not a
 
 ### Step-by-Step Implementation Guide
 
-1. **Extend `src/main/proto/inventory.proto`** with `ReserveStock`:
+Begin in your Chapter 1 `suiren-starter` working copy, with its lookup tests and your coverage floor passing. Steps 1–2 are the Chapter 2 implementation checkpoint. In step 3, the request-to-command direction can be tried now; the outcome mappings are a **preview**, not a requirement to compile before Chapter 3 creates `ReservationOutcome`. The starter has no reservation server or aggregate yet. Keep the existing lookup service and tests intact throughout.
+
+1. **Extend `src/main/proto/inventory.proto`** with `ReserveStock`. Put the `rpc` declaration inside the existing `InventoryService` braces and the two messages outside the service, alongside the lookup messages:
 
    ```proto
    rpc ReserveStock (ReserveStockRequest) returns (ReserveStockReply);
@@ -77,7 +79,7 @@ The reply's `accepted` boolean is intentionally a small teaching contract, not a
    }
    ```
 
-3. **Map at the boundary.** The following fragments are illustrative adapter code, not methods present in the cleanroom starter. The client maps its domain command to a generated request; a later server adapter maps that request back to a validated command and maps the aggregate outcome to a reply:
+3. **Map at the boundary.** The following fragments are illustrative adapter code, not methods present in the cleanroom starter. `requestFor` and `commandFor` use the schema and command from steps 1–2; you can implement and test those conversions in your own adapter now. The two methods returning or accepting `ReservationOutcome` depend on the sealed type in Chapter 3: read them as a preview and implement them after creating that type, not as code the Chapter 2 checkpoint already requires. A server adapter itself is also a later addition.
 
    ```java
    private ReserveStockRequest requestFor(ReserveCommand command) {
@@ -115,18 +117,33 @@ The reply's `accepted` boolean is intentionally a small teaching contract, not a
    }
    ```
 
-   The domain command and outcome above are introduced across Chapters 2–3; the request/reply classes are generated only after the schema is extended. A production adapter also needs to translate invalid request values into an appropriate gRPC status rather than allowing an unchecked exception to escape. Do not copy these fragments into `org.suiren.domain`.
+   The request/reply classes are generated only after the schema is extended. A production adapter also needs to translate invalid request values into an appropriate gRPC status rather than allowing an unchecked exception to escape. Do not copy these fragments into `org.suiren.domain`.
 
    In this deliberately small schema, the client can interpret `accepted=false` as insufficient stock and combine the reply's remaining quantity with the command it sent. That is only sound because the example defines no other rejection. If validation errors, conflicts, or other outcomes are added, model them explicitly in the reply or use gRPC error details rather than mapping every `false` to `InsufficientStock`.
 
 4. **Keep the mapping one-way at each seam:** `org.suiren.domain` must have zero `org.suiren.proto.v1.*` imports; client and server adapters may depend on both sides to translate.
-5. **Run `mvn -B -fae clean verify`** after completing the exercise to confirm protobuf generation, compilation, and PMD checks pass.
+5. **Run `mvn -B -fae clean verify`** from the starter root after completing the Chapter 2 checkpoint. Confirm protobuf generation, compilation, your mapping and validation tests, the unchanged lookup contracts, PMD, and your Chapter 1 coverage floor. Finish the outcome mappings after Chapter 3 introduces their type.
 
 For this starter, the client adapter owns the outbound request construction and inbound reply mapping. A server-side gRPC adapter, when introduced by a later exercise, owns the reverse inbound request and outbound reply mapping. The domain owns neither generated messages nor `io.grpc.Status`; it receives a command and returns a business outcome. Keep this explicit even if the starter's first service is small enough that the mapping appears trivial.
 
 ### Compatibility and Validation Decisions
 
 Suppose a future client adds `string warehouse_note = 4`. A server generated from an older schema can ignore that unknown field, and a new server can still read fields 1–3 from an old client. That is a useful wire-compatibility shape, not a promise that every semantic change is safe. Never reuse tag 4 after retiring it. If `quantity` is omitted, the generated request reads zero; the boundary must reject it before constructing a valid reservation command. If the business later needs to distinguish “quantity omitted” from “quantity explicitly zero,” change the schema to model presence rather than guessing from the default.
+
+#### Worked Rollout: Old and New Messages
+
+For this **proposed** change, call the original reservation schema V1 and a schema with optional `warehouse_note = 4` V2. Assume the note is advisory, never selects a warehouse or authorizes a reservation, and both versions retain the meanings of fields 1–3. “Reads” below means binary Protobuf decoding succeeds for these examples, not that the business operation is safe in every deployment.
+
+| Writer → reader | Request or reply at the boundary | Required interpretation |
+| :--- | :--- | :--- |
+| V1 client → V1 server | Request contains only V1 fields | Existing validation and reservation behavior apply. |
+| V1 client → V2 server | Request has no note | V2 must define absence as the legacy behavior; requiring the note would break this pairing despite successful decoding. |
+| V2 client → V1 server | Request may contain tag 4 | V1 does not act on the note. The client must not rely on it being enforced; otherwise this pairing is semantically unsafe. |
+| V2 client → V2 server | Request may contain tag 4 | V2 can interpret the advisory note under its documented validation policy. |
+
+For replies, reverse the direction: a V1 reply has no V2-only field, and a V1 client cannot interpret one added to a V2 reply. A V2 reader must handle absence; an old reader must still make a safe decision without the new information. Proto3 binary parsing can preserve unknown fields when a message is parsed and serialized again, but conversion to JSON or rebuilding a message field by field can discard them. Do not depend on unknown-field preservation across such intermediaries without testing the actual path.
+
+Roll out readers that tolerate old messages before writers depend on a new field; test both version pairs and any stored or relayed messages. During a server rollback, V2 clients may still send tag 4 to V1 servers, and old servers will not apply its meaning. Disable features that require the new behavior or prevent that pairing before rollback; parsing success alone is not a rollback plan. Renaming a field while retaining its number can preserve binary encoding yet change generated Java accessors and JSON names. A wire-unsafe type or tag change needs a separately coordinated migration, not the assumptions in this table.
 
 These are separate checks. Protobuf parsing answers whether bytes form a message. Adapter validation answers whether the message can become a valid command. Aggregate logic answers whether the command is allowed against current state. Keeping those questions separate makes errors easier to locate and prevents a malformed wire default from becoming a domain invariant violation.
 

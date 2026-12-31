@@ -20,20 +20,11 @@ The protocol has more than two states. A service may be constructed but not list
 
 ![Figure P3.1: Spring lifecycle phases start the listener before registration; shutdown closes mutation admission before deregistration and transport termination.](../figures/part3-foundations-lifecycle.svg)
 
-### Worked Drain Timeline in the Workshop
+### Worked Scenario: A Shard Begins to Drain
 
-For the inventory shard, the actual stop path is more specific than “reverse startup order”:
+Imagine a shard has admitted a reservation when shutdown begins. A client with an older discovery view can still send another request to the listener. Withdrawing readiness and asking the registry to remove the endpoint do not instantly reach that client, so the shard also closes its local mutation-admission gate. The earlier reservation has an opportunity to finish; the later mutation is rejected even while the listener remains open. Reads and already-admitted work have different policies from new mutations.
 
-| Event | Component behavior | What this does not establish |
-| :--- | :--- | :--- |
-| 1. Registration stop begins | `running` becomes false, so the readiness contributor reports down | The readiness check does not verify a registry acknowledgement or that every client has refreshed its watch |
-| 2. Mutation admission closes | The shared `InventoryMutationAdmission` rejects subsequent writes | Existing reads can still enter until the gRPC transport stops |
-| 3. Drain wait | `InventoryShardDrain` waits up to `grpc.server.shutdown-wait-ms` for admitted mutations | If the bound expires, a warning is logged and the method proceeds to `flush`; this is not proof every admitted operation finished |
-| 4. Persistence flush | The store is flushed, with an error logged and contained if the boundary reports a failure | In durable mode, `flush()` can block on the commit lock held during a journal write, so the drain bound is not a strict total-stop bound |
-| 5. Registry stream completes | The registry evicts the endpoint immediately on client stream completion and pushes a topology snapshot | Existing clients may still hold an older snapshot or an already-open subchannel |
-| 6. Server transport stops | gRPC receives graceful shutdown, waits, then uses a bounded forced fallback; the executor is closed only after server termination is confirmed | If the server is still unconfirmed, the executor remains available; neither wait proves every peer observed the new topology |
-
-The admission gate is shared with the mutation dispatcher. A request admitted before draining can finish; a later mutation maps the closed gate to an unavailable result. The gRPC listener remains open between registry deregistration and transport shutdown, so discovery removal alone is not the safety mechanism. The closed gate prevents new mutations during that interval. If the drain wait expires, `InventoryShardDrain` still calls `store.flush()`. Because the durable wrapper takes its commit lock for `flush()` and holds that lock during file writes, a stalled write can delay the remainder of stop beyond the admission timeout; the warning only says the initial wait bound expired.
+The shard waits for admitted mutations for a bounded interval, then flushes its store before completing the registration stream and eventually stopping transport. If the wait expires, it still attempts the flush; the durable store's commit lock and file operation can delay it beyond the admission bound. Completing the stream requests deregistration, but does not prove that every client has refreshed its view. This scenario establishes the relationships between local safety, discovery, and waiting—not an overall shutdown deadline. [Chapter 7](07-chapter-07.md) examines the workshop's actual component-by-component sequence, failure paths, and separate wait budgets.
 
 ### Atomic Flags, Partial Startup, and Restart
 

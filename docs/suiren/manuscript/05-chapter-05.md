@@ -56,6 +56,8 @@ Avoid `Thread.sleep` as a synchronization mechanism. A sleep only makes a schedu
 
 Use a unique idempotency key for each independent reservation in the oversell test. With stock `K = 7` and `N = 20` concurrent one-unit commands, exactly seven should be `Applied`, thirteen should be rejected, and the final available balance should be zero. If all 20 requests share one key and payload, the test asks a different question: whether one logical command is applied once and duplicates are recognized. Test those invariants separately.
 
+A start gate makes the inputs ready before release; it does not force both workers to enter the state transition at the same instant or prove every possible schedule safe. Use at least as many worker threads as tasks waiting at the gate: otherwise queued tasks cannot signal readiness and the test can deadlock. Bound both the readiness wait and result collection, release waiting workers even on failure, and shut down the executor. The small reference fixture below supplies the coordination; extending its assertions and trying a controlled unsafe implementation are part of the exercise.
+
 For durable mode, the commit lock changes the concurrency profile: all mutations on the store serialize, including distinct SKUs. This makes its snapshot write order simple but may limit throughput. A test should assert the intended state/result contract, not assume a particular lock implementation or thread schedule.
 
 ### Failure Modes and Design Responses
@@ -73,6 +75,62 @@ For durable mode, the commit lock changes the concurrency profile: all mutations
 ### Trade-Offs and Limits
 
 Per-SKU atomicity does not make a multi-SKU transfer atomic; that operation needs a larger transaction boundary or a saga-like business protocol. A striped lock array bounds lock-object count but introduces harmless contention between unrelated keys that map to one stripe. A global durable commit lock is easier to reason about than an ordered asynchronous journal, but its throughput and failure behavior must be explicit. Deterministic unit tests can establish the state invariant under selected schedules; they do not prove scheduler fairness, performance under production load, or cross-process coordination.
+
+### Worked Fixture: Two Independent Commands
+
+To practice the coordination first, use this complete **reference fixture** in a disposable copy of the pinned workshop, not in `org.suiren`. Save it as `inventory-server/src/test/java/com/workshop/inventory/server/domain/ReservationGateWalkthroughTest.java`. It uses the workshop's four-argument `reserve` (`0L` disables the version check), its `InventoryMutationOutcome`, and a fixed clock; those types are not in the fresh starter. The two distinct keys describe two independent commands, not retries.
+
+```java
+package com.workshop.inventory.server.domain;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Test;
+
+class ReservationGateWalkthroughTest {
+    @Test
+    void oneUnitCannotSatisfyTwoIndependentCommands() throws Exception {
+        var clock = Clock.fixed(Instant.EPOCH, ZoneOffset.UTC);
+        var store = new InMemoryInventoryStore(new IdempotencyTracker(Duration.ofMinutes(5), clock), clock);
+        store.replenish("SKU-42", 1);
+        var ready = new CountDownLatch(2);
+        var start = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            var first = executor.submit(() -> {
+                ready.countDown();
+                if (!start.await(5, TimeUnit.SECONDS)) throw new IllegalStateException("start timed out");
+                return store.reserve("SKU-42", 1, "K1", 0L);
+            });
+            var second = executor.submit(() -> {
+                ready.countDown();
+                if (!start.await(5, TimeUnit.SECONDS)) throw new IllegalStateException("start timed out");
+                return store.reserve("SKU-42", 1, "K2", 0L);
+            });
+            assertTrue(ready.await(5, TimeUnit.SECONDS));
+            start.countDown();
+            var results = java.util.List.of(first.get(5, TimeUnit.SECONDS), second.get(5, TimeUnit.SECONDS));
+            assertEquals(1, results.stream().filter(InventoryMutationOutcome.Applied.class::isInstance).count());
+            assertEquals(1, results.stream().filter(InventoryMutationOutcome.InsufficientStock.class::isInstance).count());
+            assertEquals(0, store.inspect("SKU-42").orElseThrow().availableQuantity());
+        } finally {
+            start.countDown();
+            executor.shutdownNow();
+            assertTrue(executor.awaitTermination(5, TimeUnit.SECONDS));
+        }
+    }
+}
+```
+
+From the workshop root, run `mvn -B -fae -pl inventory-server -am test`. The new test should pass with one applied result, one insufficient-stock result, and zero remaining, regardless of which key wins. The command also runs the prerequisite modules' tests; it is not the full `verify` gate. On the starter-implementation route, translate the coordination into your own test around your own store boundary and outcome types; Chapter 3's `InventoryItem` alone neither tracks keys nor promises thread safety. The reference fixture is evidence for its tested schedule and outcomes, not a proof of all interleavings.
 
 ### Recap
 
@@ -128,6 +186,8 @@ Verification:
 ## Applied Exercise: Design Two Tests, Not One
 
 Write one test for independent concurrent commands: seed seven units, create twenty workers with distinct keys, release them from a latch, and verify seven applied outcomes, thirteen rejections, and zero available units. Write a second test with one stable key and identical payload and verify one state transition plus duplicate responses. Explain which test would fail if key replay were mistaken for independent concurrency. Do not assert which worker wins.
+
+Adapt the worked two-worker fixture to twenty independent keys and seven units, then write the separate same-key test.
 
 ## Prompt Clinic (Common Trap)
 

@@ -16,14 +16,14 @@ Those three roots explain why this repository starts so small. Dropping a learne
 
 The name *Suiren* (燧人) recalls the mythological figure who brought the discipline of making fire—turning a dangerous force into a usable craft. Today, AI coding agents give us remarkable speed, but speed is not an architecture. An agent can generate or alter dozens of files in minutes, repeating a misplaced business rule or a broken concurrency assumption at machine speed.
 
-This book rests on a practical conviction: **object-oriented design is not just a human aesthetic—it is a force multiplier for AI-assisted engineering.**
+This book rests on a practical conviction: **object-oriented design can help people guide AI-assisted engineering**, not just organize code for human readers. The following are reasons to try that approach and evaluate it in your own work, not measurements of agent performance established by this book.
 
-* **Small, cohesive objects** (via SRP and low LCOM4) keep a complete rule and the state it governs inside a tight context window, reducing retrieval noise and unintended edits.
-* **Explicit types and boundaries** (immutable `record` values, `sealed` outcome hierarchies, and clean adapter seams) narrow the valid solution space so an agent is less likely to invent illegal states or leak wire types into `org.suiren.domain`.
-* **Polymorphism for the Open–Closed Principle** encourages adding new behavior behind an existing contract rather than rewriting working callers.
-* **Automated structural and behavioral gates**—JUnit 5 contract tests, PMD (`failOnViolation=true`), JaCoCo, and measures like LOC/method, Cyclomatic and Cognitive Complexity, LCOM4, and efferent/afferent coupling—turn architectural intent into objective feedback an agent can act on during an edit–verify loop.
+* **Small, cohesive objects** can bring a rule and the state it governs closer together, giving an agent a more focused context and a reviewer a more localized change. An agent may still need distant callers and cross-object invariants.
+* **Explicit types and boundaries**—validated `record` values, `sealed` outcomes, and adapter seams—can make invalid inputs or wire-type leakage into `org.suiren.domain` easier to spot. A record is only shallowly immutable, and types do not prove the rule itself.
+* **Polymorphism for the Open–Closed Principle** can localize a real variation behind an existing contract rather than duplicating selection logic in callers. An inadequate contract still needs an explicit revision; a speculative interface may only add indirection.
+* **Automated feedback** can steer an edit–verify loop. The original starter has JUnit contract tests and a configured PMD check, including cyclomatic complexity; its JaCoCo configuration produces a report, not a threshold gate. Chapter 1 adds a measured coverage floor in the reader's copy, while the reference workshop has its own PMD and JaCoCo checks. Other measures, such as cognitive complexity, LCOM4, and afferent/efferent coupling, are optional investigations unless a suitable analyzer and rules are actually configured.
 
-None of these practices eliminate the need for human judgment. Good names, shallow immutability, and green metrics are signals, not proofs. The engineer still owns the invariants, the trade-offs, and the code that ships.
+None of these practices eliminate the need for human judgment. Good names, shallow immutability, and green metrics are signals, not proofs; gaming a threshold can make a design worse. The engineer still owns the invariants, the trade-offs, the review, and the code that ships.
 
 ## How This Book Approaches the Journey
 

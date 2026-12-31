@@ -8,7 +8,7 @@
 By the end of this foundations chapter, you should be able to:
 
 - distinguish request correlation from distributed tracing and explain callback-scoped MDC restoration;
-- identify the exact meter names, finite tags, and cardinality policy used by the workshop;
+- distinguish bounded metric dimensions from request-specific identifiers and describe the workshop's cardinality policy;
 - state what an assertion, PMD, and JaCoCo each establish—and what none of them proves; and
 - plan a staged move from the one-module starter to a reactor without claiming the target modules or tests already exist in the starter.
 
@@ -30,20 +30,9 @@ This context propagation does not create OpenTelemetry spans. The transport carr
 
 ### Low-Cardinality Metrics in the Current Transport
 
-The reusable transport limits distinct method labels to 100 by default; later method values map to the shared `__overflow__` series. Its meter IDs use the Micrometer names below. Status values are the finite gRPC status-code set, and message direction is `request` or `response`.
+To understand why labels need a budget, compare grouping calls by a bounded method name and side with grouping them by a new correlation ID for every request. The first grouping has a limited set of combinations when the method set is bounded; the second can create a new series on every call. Counters aggregate events, gauges represent a current value, and timers summarize durations. The type and labels together determine what a question about a meter can mean.
 
-| Meter ID | Type | Bounded tags | Meaning |
-| :--- | :--- | :--- | :--- |
-| `grpc.transport.rpc.calls` | Counter | `side`, `method` | Started client or server calls |
-| `grpc.transport.rpc.active` | Gauge | `side`, `method` | Calls not yet terminal |
-| `grpc.transport.streams.active` | Gauge | `side`, `method` | Streaming calls not yet terminal |
-| `grpc.transport.rpc.messages` | Counter | `side`, `method`, `direction` | Request and response messages observed |
-| `grpc.transport.rpc.outcomes` | Counter | `side`, `method`, `status` | Terminal status outcomes |
-| `grpc.transport.rpc.duration` | Timer | `side`, `method`, `status` | Started-call duration through terminal callback |
-| `grpc.transport.frames.active` | Gauge | `side=client` | Correlated frames still pending in the client map |
-| `grpc.transport.frames.timeouts` | Counter | `side=client` | Per-frame deadlines that won completion |
-
-Inventory-specific meter IDs include `workshop.inventory.grpc.requests` (`pod`, `rpc`), `workshop.inventory.grpc.rpc.duration` (`pod`, `rpc`, `status`), `workshop.inventory.grpc.active.streams` (`pod`), `workshop.inventory.grpc.retries` (`pod`), and `workshop.inventory.grpc.failures` (`pod`, `status`). The latter increments only for `ABORTED` and `UNAVAILABLE`, with the multiplexed frame layer owning nested failure accounting so one failed command frame counts once.
+The reusable transport limits distinct method labels to 100 by default; later method values map to the shared `__overflow__` series. Status values are the finite gRPC status-code set, and message direction is `request` or `response`. For example, `grpc.transport.rpc.calls` counts started calls by `side` and `method`, whereas `grpc.transport.frames.timeouts` counts local client-frame timeouts. Neither identifies a single reservation. Inventory-specific failures count only `ABORTED` and `UNAVAILABLE`, with the multiplexed frame layer owning nested failure accounting so one failed command frame counts once. [Chapter 10](10-chapter-10.md) supplies the complete meter families and works through how their values change during a session.
 
 The inventory meter's `pod` tag is currently populated from `ShardIdentity.instanceId`, whose default value is `inventory-<shardId>`. It is therefore a stable logical shard identity, not a unique Kubernetes pod name when replicas overlap. Interpret its distribution at that scope. If operators need actual per-pod attribution, inject a unique pod identity and adjust the bounded tag design; do not assume the tag name alone makes it unique.
 

@@ -64,6 +64,45 @@ The test categories in this table are **tests to write or move as you create tho
 
 This sequencing keeps a failing test close to the module that introduced it. A root reactor build later verifies integration and shared gates, but it does not replace focused behavioral assertions or staged operational drills.
 
+#### Proposed Shared Storage Contract
+
+If your migration introduces an `org.suiren` storage interface and both in-memory and persistent implementations, write one behavioral contract suite and run it independently against a fresh instance of each. This is a **proposed exercise**, not a shared suite supplied by the starter or a claim that the workshop's two stores have identical operational guarantees. A fixture factory can create each store with the same controlled clock and clean initial state; the persistent fixture additionally uses a fresh temporary journal. Assert through the public contract, never by editing the original lookup grading tests.
+
+| Shared scenario | Observable contract for each implementation |
+| :--- | :--- |
+| Seed eight, reserve three | A successful outcome reports five available; a subsequent inspection agrees. |
+| Seed five, request six | The defined insufficient-stock outcome leaves all balances and version unchanged. |
+| Seed eight, reserve three, then repeat that command and key | Within the retention window, the documented duplicate outcome occurs with five available and no further version increment. |
+| From five units, submit two distinct keys reserving four each | Coordinate worker starts; assert one success, one insufficient-stock outcome, and one unit remaining. Do not prescribe which worker wins. |
+| Invalid input and stale version, if the interface supports them | Assert the specified rejection and unchanged state; do not infer identical exception or status behavior unless the contract requires it. |
+
+Run each row as an independent test against each fresh fixture. For the concurrent row, use distinct keys, disable an optional expected-version check if the contract permits, and use synchronization primitives rather than sleeps. A coordinated start does not by itself force a particular interleaving; add controlled hooks when a specific race must be observed. Specify the key scope, retained outcome, retention duration, and expected-version semantics before writing assertions. The workshop's composite key does not promise changed-payload conflict; add such an assertion only to an implementation and contract that actually introduce it. Compare observable outcomes and invariants, not private layout or incidental timestamps. Passing both sets of tests would provide evidence for those cases; it would not establish substitutability for untested behavior.
+
+For example, the following **shared test method fragment** uses the workshop's `InventoryStore` and `InventoryMutationOutcome` types. Place it in a JUnit 5 contract test with an abstract `freshStore()` fixture method, import JUnit's `assertInstanceOf` and `assertEquals`, and run the inherited test through separate concrete fixtures for the in-memory and persistent stores. Each fixture supplies a fresh tracker and fixed clock; the persistent fixture also supplies a new temporary journal. These fixture subclasses and this shared suite are not supplied by the starter.
+
+```java
+@Test
+void retainedRetryDoesNotDeductAgain() {
+    InventoryStore store = freshStore();
+    assertInstanceOf(InventoryMutationOutcome.Applied.class,
+            store.createProduct("create", "SKU-42", "Widget", 8));
+
+    var applied = assertInstanceOf(InventoryMutationOutcome.Applied.class,
+            store.reserve("SKU-42", 3, "reserve-1", 0L));
+    var duplicate = assertInstanceOf(InventoryMutationOutcome.Duplicate.class,
+            store.reserve("SKU-42", 3, "reserve-1", 0L));
+
+    assertEquals(applied.snapshot(), duplicate.snapshot());
+    var current = store.inspect("SKU-42").orElseThrow();
+    assertEquals(5, current.availableQuantity());
+    assertEquals(applied.snapshot().version(), current.version());
+}
+```
+
+Here `0L` disables the workshop's optional expected-version check; it is not a universal convention. Implement the other rows as shared tests too, and adapt both fixtures and imports if your own `org.suiren` contract uses different names or outcomes. A fixed clock keeps this retry inside the retention window; separate expiry tests must advance a controllable clock.
+
+Run additional persistence-specific tests for restart, original retry expiry, journal format compatibility, and the declared write-failure/read policy. An in-memory implementation cannot promise restart durability, and the current persistent wrapper can expose uncommitted in-memory state after a failed journal write. Either state those differences as separate capabilities or design a stronger common contract and change implementations to meet it; do not pretend storage choices are interchangeable for requirements they do not share. A controlled concurrent test is evidence for its interleaving, not proof of all schedules or cross-process ownership.
+
 ### Distilled Mechanics: Three Identities on One Request
 
 Do not conflate an RPC's metadata `correlation-id`, the `StreamFrame.correlation_id` used to complete one client future, and the nested `ReserveRequest.idempotency_key` used by the shard's business deduplication. The first is a searchable request context, the second is a transport-session correlation, and the third is an inventory command identity. A fourth value, the frame's `deadline_epoch_ms`, is an application-supplied absolute timestamp that can trigger a one-time server precheck; it does not limit how long the client waits. That wait is governed by a separate local `Duration` in `InventoryClientSessions`. A single user intent can therefore carry values with different lifetimes, clocks, and owners.
@@ -81,6 +120,14 @@ When a matching successful command is replayed, the workshop can return a `Dupli
 ![Figure 12.2: One frame correlation is completed separately from the shard's idempotency decision and stored state.](../figures/ch12-end-to-end-trace.svg)
 
 ### Failure and Recovery Walkthrough
+
+For a reproducible starting point, the pinned workshop revision `19ad164f0c0abd20fa2ef8ae2f99d3d083a97120` has a local journal test. From that repository's root, run:
+
+```bash
+mvn -B -fae -pl inventory-server -am -Dtest=PersistentInventoryStoreTest -Dsurefire.failIfNoSpecifiedTests=false test
+```
+
+Read `PersistentInventoryStoreTest.restoresBalancesVersionsAndRetryKeysWithoutDeductingTwice`: it uses a temporary journal and fixed clock, constructs a second store over the same file, and checks the saved snapshot, `Duplicate` result, available/reserved quantities, and version. It demonstrates local restart and retry behavior for that test fixture, not a live RPC, registry rediscovery, client reconnection, dashboard update, power-loss durability, or cross-host failover. The failure matrix below is broader than this one test; label each untested row as a prediction or add a test/drill that observes it.
 
 If the response does not return before the client's local `Duration`, the multiplexer removes the correlation, completes the future exceptionally with a timeout, and increments `grpc.transport.frames.timeouts`. It does not retract the frame from the shared stream or cancel server work for that frame. The client cannot infer from this timeout whether the server mutated stock. A separate positive `deadline_epoch_ms` can cause the server to reject before dispatch, but the current client neither derives it from the local `Duration` nor sets it; if a caller supplies it, the one-time check is subject to clock skew and cannot cancel work after dispatch. A correlated `ErrorDetail` carrying `DEADLINE_EXCEEDED` is a response payload, not the terminal status of the long-lived RPC, and the future may complete normally with that frame. A native gRPC deadline would instead apply to the whole session. A later request for the same business command must retain the same nested idempotency key and effect-bearing fields; a new frame correlation and local wait duration can be used for the new wait. If the original command already succeeded, the same shard's tracker can return its stored successful snapshot as a duplicate within the five-minute retention window.
 

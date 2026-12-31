@@ -45,6 +45,14 @@ The pair `(scope, key)` identifies a logical command. Scope can include tenant o
 
 Retention is a public behavior, not a cleanup implementation detail. The workshop defaults to 300,000 milliseconds (five minutes) through `grpc.inventory.idempotency-retention-ms`. A retry after that interval may be a new command. The current tracker removes an expired entry when that key is looked up, but a stream of unique keys that are never revisited can leave expired entries in memory; TTL alone is not a hard memory bound. A bounded store needs active cleanup or explicit capacity/eviction behavior, and evicting a key early shortens the deduplication promise.
 
+#### Proposed Fingerprint Evolution
+
+Suppose V1 defines the canonical identity for a reservation as `(operation, SKU, quantity)` and records `K1`, its V1 fingerprint, the outcome, and the original expiry. V2 adds an effect-bearing warehouse option. Recomputing a V2 fingerprint for an old record without knowing what absence meant can produce a false conflict; silently ignoring a new option can instead mistake a different reservation for an exact retry. A change to canonicalization, hash algorithm, scope, or included fields is a contract and data migration, not just a code cleanup.
+
+One **proposed**, unimplemented approach stores a fingerprint-scheme version alongside each retained record and compares retries using the recorded version's rules. Specify whether the V1 default warehouse can be reconstructed and whether a V2 option outside that legacy meaning must conflict. If an old record lacks enough information to make a safe comparison, reject or require reconciliation rather than executing again or claiming an exact match. A retained outcome also needs a versioned representation or a tested mapping that an older or newer response adapter can understand; do not rewrite its business meaning during migration.
+
+Keep old comparators and outcome decoders available through the promised retry horizon, including records restored after restart and the supported rollback window. Preserve original record times and expiry rather than renewing them at migration. Test an exact old retry, a changed new option, expiry, restart, and a rollback with retained V2 records; do not let an old writer erase new fields or records. A downgrade that cannot interpret retained entries must be blocked or use a tested compatible representation until those entries expire. The workshop's composite string keys and successful-snapshot records do not supply this versioned-fingerprint protocol.
+
 ### What the Workshop Currently Does
 
 `InventoryStockMutator` builds an internal key from movement type, SKU, quantity, expected version, and the caller's key. `InventoryProductMutator` similarly includes product data. `IdempotencyTracker.executeOnce` serializes equal internal keys and records an `Applied` snapshot, but not every rejected outcome. Because changed request fields produce a different internal key, the current workshop does not detect reuse of the same caller key with a different payload as a conflict. A successful duplicate returns a `Duplicate` snapshot result, not necessarily the exact original sealed outcome. The code therefore demonstrates duplicate suppression for matching successful commands, not the stronger conflict-and-exact-response contract proposed by this chapter.
@@ -85,6 +93,18 @@ Figure 4.2 compares two histories that produce the same client timeout. If the f
 
 Storing full responses costs space and couples the record format to the API; storing a snapshot or compact outcome costs less but may not reproduce the original response exactly. Longer retention helps delayed retries but increases storage and versioning work. A key scope that is too narrow can collide across tenants or operations; one that is too broad may fail to recognize a retry routed to a different owner. Conflict behavior is safer than silently applying a changed command, but callers must treat the conflict as a client contract error and choose a new key only for a genuinely new business intent.
 
+### Worked Starting Point: A Retry Decision Table
+
+Start from the Chapter 3 checkpoint in your own starter for a design or implementation; there is no retry tracker to invoke until you design and build one. A decision table states expected behavior before choosing classes or asking an agent for code. This example describes the **proposed** contract, not the current workshop's changed-payload behavior:
+
+| Starting state and input | Expected decision | Stock after decision |
+| :--- | :--- | ---: |
+| `SKU-42` has 10; first `K1` reserves 2 | Apply and record the successful result | 8 |
+| Same owner, retained `K1`, same command | Replay the recorded result; do not deduct again | 8 |
+| Same owner, retained `K1`, quantity changed to 5 | Conflict; do not execute the changed command | 8 |
+
+The recorded result belongs to one scoped key and one command identity; it is not permission to treat a different quantity as the original decision. For reference inspection, the named tracker test establishes sequential replay and expiry for an internal key, not changed-payload conflict or a stock deduction. Your table supplies expected decisions, not an implementation of them.
+
 ### Recap
 
 - At-most-once attempts are possible by not retrying, but no-retry cannot guarantee progress.
@@ -114,6 +134,8 @@ Storing full responses costs space and couples the record format to the API; sto
 Design a stronger reservation idempotency contract with scoped caller keys, canonical command fingerprints, atomic state and record updates, a defined policy for rejected outcomes, conflict reporting, and explicit expiry. Clearly label which behavior exists in the workshop and which behavior your exercise adds.
 
 Choose a design-only, starter-implementation, or reference-inspection route as described in **How to Use This Book**. Identify the repository and starting revision in your evidence; the reference is not a substitute for implementing a required exercise.
+
+Extend the worked decision table with rows for an insufficient-stock rejection, expiry, and concurrent identical arrivals. State which rejections your design records and what each row expects. For an implementation, turn the rows into tests through your own public boundary, using a controlled clock for expiry. For reference inspection, run the Chapter 4 gate and compare the table with the named tracker test.
 
 ## Invariants
 

@@ -36,21 +36,21 @@ Measured after all four foundations chapters and Chapters 1–12 expansions and 
 
 | Chapter | Baseline instructional / exercise | Revised instructional words | Revised exercise words | Revised ratio |
 | --- | ---: | ---: | ---: | ---: |
-| Part I Foundations — The Network Is Not a Method Call | New | 1,196 | 301 | 3.97:1 |
-| 1 — Why `main()` Breaks at the Network Boundary | 750 / 143 | 2,066 | 546 | 3.78:1 |
-| 2 — Designing the `.proto` Seam Without Leaking State | 248 / 95 | 1,148 | 287 | 4.00:1 |
-| 3 — Objects, Not Bags of Data | 157 / 139 | 1,138 | 251 | 4.53:1 |
+| Part I Foundations — The Network Is Not a Method Call | New | 1,317 | 301 | 4.38:1 |
+| 1 — Why `main()` Breaks at the Network Boundary | 750 / 143 | 2,248 | 546 | 4.12:1 |
+| 2 — Designing the `.proto` Seam Without Leaking State | 248 / 95 | 1,644 | 287 | 5.73:1 |
+| 3 — Objects, Not Bags of Data | 157 / 139 | 1,514 | 251 | 6.03:1 |
 | Part II Foundations — State Changes, Retries, and Recovery | New | 1,602 | 339 | 4.73:1 |
-| 4 — Timeouts, Retries, and the Idempotency Discipline | 527 / 272 | 2,042 | 628 | 3.25:1 |
-| 5 — Concurrency Without Shared-Mutable Chaos | 488 / 277 | 1,409 | 463 | 3.04:1 |
-| 6 — Durability Through Snapshots and Mementos | 424 / 262 | 1,950 | 561 | 3.48:1 |
-| Part III Foundations — Liveness, Ownership, and Flow | New | 1,869 | 548 | 3.41:1 |
-| 7 — Explicit Lifecycle and Graceful Shutdown | 358 / 247 | 1,825 | 543 | 3.36:1 |
+| 4 — Timeouts, Retries, and the Idempotency Discipline | 527 / 272 | 2,485 | 691 | 3.60:1 |
+| 5 — Concurrency Without Shared-Mutable Chaos | 488 / 277 | 1,669 | 481 | 3.47:1 |
+| 6 — Durability Through Snapshots and Mementos | 424 / 262 | 2,494 | 590 | 4.23:1 |
+| Part III Foundations — Liveness, Ownership, and Flow | New | 1,709 | 548 | 3.12:1 |
+| 7 — Explicit Lifecycle and Graceful Shutdown | 358 / 247 | 2,185 | 541 | 4.04:1 |
 | 8 — Service Discovery and Shard Routing | 411 / 253 | 1,456 | 474 | 3.07:1 |
-| 9 — Bidirectional Streaming and Backpressure | 429 / 232 | 2,046 | 623 | 3.28:1 |
-| Part IV Foundations — Evidence, Operations, and Limits | New | 1,377 | 389 | 3.54:1 |
-| 10 — Observability: Logs, Metrics, and Trace Context | 377 / 273 | 1,830 | 483 | 3.79:1 |
-| 11 — Automated Architecture Gates (PMD, JaCoCo, and Tests) | 343 / 271 | 1,681 | 466 | 3.61:1 |
-| 12 — Capstone: Integrating the Resilient Inventory Mesh | 353 / 277 | 2,387 | 593 | 4.03:1 |
+| 9 — Bidirectional Streaming and Backpressure | 429 / 232 | 2,128 | 675 | 3.15:1 |
+| Part IV Foundations — Evidence, Operations, and Limits | New | 1,349 | 389 | 3.47:1 |
+| 10 — Observability: Logs, Metrics, and Trace Context | 377 / 273 | 2,118 | 601 | 3.52:1 |
+| 11 — Automated Architecture Gates (PMD, JaCoCo, and Tests) | 343 / 271 | 1,797 | 466 | 3.86:1 |
+| 12 — Capstone: Integrating the Resilient Inventory Mesh | 353 / 277 | 3,051 | 593 | 5.15:1 |
 
 All 16 chapters have revised counts. The minimum is a diagnostic alongside technical accuracy and teaching quality, not a substitute for either.

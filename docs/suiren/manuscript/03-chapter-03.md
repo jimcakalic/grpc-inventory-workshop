@@ -127,6 +127,8 @@ The listing makes the item the sole writer of `availableQuantity`; `snapshot()` 
 
 The sealed declaration limits which types can directly implement `ReservationOutcome`; it does not itself require a caller to inspect the returned value. A caller can ignore the result or use a catch-all `default`. When an exhaustive `switch` expression handles the permitted variants without a `default`, the compiler can check completeness against the hierarchy available at compilation. If a later exercise adds a `Conflict` variant and recompiles that switch against the revised hierarchy, the switch needs another case or an appropriate `default`. This is a useful source-level check, not proof that every caller considered business meaning. Separately compiled code is not automatically rechecked: a previously exhaustive switch may throw `MatchException` when it encounters a newly added variant at runtime, as the [Java 21 pattern-switch guidance](https://docs.oracle.com/en/java/javase/21/language/pattern-matching-switch.html) explains.
 
+For a concrete version-skew case, imagine an adapter compiled against V1, where the only variants are `Reserved` and `InsufficientStock`. A separately deployed V2 library adds `Conflict` and returns it to that unchanged adapter. The old switch was exhaustive against V1; it can throw `MatchException` when no old case matches the V2 value. Recompiling the adapter against V2 exposes the missing case at compile time. Conversely, an explicit `default` may avoid that particular unmatched-switch failure, but it does not teach the adapter what a conflict means and can silently misclassify it. Test the actual supported binary combinations, update adapters and their callers before enabling the new result, and define a rollback response that old consumers understand. Exhaustiveness is not a version-negotiation protocol.
+
 Expected business results belong in the outcome hierarchy; malformed command construction and wrong-SKU ownership are invalid arguments and may be rejected before mutation. This distinction keeps ordinary stock insufficiency from being confused with a programming or routing defect. Do not use exceptions for every expected result, and do not use a boolean that erases which result occurred.
 
 ### Trade-Offs and Limits
@@ -139,6 +141,19 @@ Starting in **Chapter 4**, the book relaxes step-by-step code walkthroughs. You 
 Your starting point is your own single-module `suiren-starter` working copy after Chapters 1–3: the lookup contract tests pass, your Chapter 1 coverage floor is active, and your reservation command, item, outcomes, and tests are present. The published starter does not contain those completed exercises, a retry ledger, or the workshop reactor. The verification gate below checks your own starter root without changing the original contract tests.
 
 Before Chapter 4, choose the design-only, starter-implementation, or reference-inspection route described in **How to Use This Book** and its Chapter 4 brief. The pinned workshop is a separate `com.workshop.*` reference, not your next starter module. Chapter 4 names the files and a runnable reference test route; Chapter 12 explains a possible staged extraction rather than assuming it has already happened.
+
+#### Checkpoint: What You Have Built
+
+From your starter root, run `mvn -B -fae clean verify`. A passing result means the original lookup contract tests and your own tests passed, PMD passed, and the coverage floor you configured in Chapter 1 passed. Inspect the JaCoCo report as evidence of exercised paths, not proof that the assertions are adequate. A failing check needs diagnosis before you treat this as the Chapter 4 start state.
+
+| Check in your working copy | Expected observation |
+| :--- | :--- |
+| Chapter 2 schema and command | Generated reservation request/reply types compile; a valid `ReserveCommand` carries its key, SKU, and positive quantity. The fresh starter does not contain them. |
+| Chapter 3 item and outcomes | Starting with eight units, reserving three returns `Reserved` with five remaining; a request for six on that same item returns `InsufficientStock` and leaves five. |
+| Ownership and invalid input | A command for another SKU is rejected without changing the item; an invalid quantity is rejected when constructing the command. Your tests check both the result and unchanged state where applicable. |
+| Adapter boundary | Domain types import neither Protobuf nor gRPC. The Chapter 2 outcome-mapping fragments can now be implemented and tested against the Chapter 3 outcome, but a reservation server is not supplied by the baseline. |
+
+Record your starter revision and any uncommitted exercise changes alongside the result. A green check does not imply you have already added retry tracking, concurrency protection, or persistence; those are the next design problems. If your Chapter 2 adapter preview was not implemented, say so and finish it now before relying on its mappings.
 
 ### Recap
 

@@ -69,17 +69,29 @@ This section defines idempotency for HTTP methods in terms of intended effect, w
 
 The documentation describes bytecode instrumentation, report counters, and build checks. It is the reference for interpreting execution ratios, not evidence that a test asserted the right inventory balance. The fresh starter's report-only configuration and the workshop reactor's thresholds are different project configurations, described in the chapters. Relevant: [Part IV foundations](09a-part-iv-foundations.md), [Chapter 11](11-chapter-11.md).
 
+### JDepend report example (2014) {#jdepend-report}
+
+[JDepend Report Metrics](https://www.mojohaus.org/jdepend-maven-plugin/examples/jdepend-report.html), MojoHaus Maven plugin example, version `1.0.0` as displayed on the report page.
+
+This example defines $C_a$ and $C_e$ as counts of other packages, illustrating why analyzer conventions differ from Martin's class-based category counts. The displayed version identifies the example report, not a recommendation to install that historical plugin or a claim about a particular JDepend engine version. This book does not configure or run it; check the chosen analyzer's version, bytecode support, input scope, and exclusions before using its results. Relevant: [Introduction](00-intro-agents-and-objects.md#srp-driven-sizing-and-structural-oo-metrics) and the coupling entries in [Appendix C](15-appendix-c-principles-and-practices.md).
+
 ### Kleppmann, M. (2017) {#kleppmann-2017}
 
 *Designing Data-Intensive Applications.* O'Reilly Media.
 
 Kleppmann's text gives a broad treatment of distributed data, replication, partitioning, and the limits of coordination. It is useful when reasoning about stale ownership views, state movement, and why local persistence is not replicated failover. It is not a specification for the workshop's registry or a substitute for a concrete fencing protocol. Relevant: [Chapter 4](04-chapter-04.md), [Chapter 8](08-chapter-08.md).
 
+### Martin, R. C. (1994) {#martin-1994}
+
+[*OO Design Quality Metrics: An Analysis of Dependencies*](https://condor.depaul.edu/dmumaugh/OOT/Design-Principles/oodmetrc.pdf), October 28, 1994.
+
+Martin defines category-level afferent coupling as outside classes depending on the category, and efferent coupling as classes inside it that depend on outside classes. The paper relates those counts to dependency management and abstractness, but its proposed design pattern and metrics are a lens, not proof of maintainability or agent performance. Tool conventions may count packages or dependency targets instead; compare only with the analyzer, version, inputs, and counting scope stated. See also the [JDepend report example](#jdepend-report). Relevant: [Introduction](00-intro-agents-and-objects.md#srp-driven-sizing-and-structural-oo-metrics) and the coupling entries in [Appendix C](15-appendix-c-principles-and-practices.md).
+
 ### Martin, R. C. (2003) {#martin-2003}
 
 *Agile Software Development, Principles, Patterns, and Practices.* Pearson.
 
-Martin's book develops object-oriented design principles and patterns, including SRP and DIP as used in the early adapter and domain-boundary examples. Treat the principles as prompts for examining reasons to change and dependency direction, not as mechanical instructions to maximize interfaces or minimize every class. Relevant: [Chapter 1](01-chapter-01.md), [Chapter 2](02-chapter-02.md), [Chapter 4](04-chapter-04.md), [Chapter 6](06-chapter-06.md).
+Martin's book develops object-oriented design principles and patterns, including SRP and DIP as used in the early adapter and domain-boundary examples. Treat the principles as prompts for examining reasons to change and dependency direction, not as mechanical instructions to maximize interfaces or minimize every class. For the distinct class-count conventions behind the coupling discussion, see his [1994 metrics paper](#martin-1994). Relevant: [Chapter 1](01-chapter-01.md), [Chapter 2](02-chapter-02.md), [Chapter 4](04-chapter-04.md), [Chapter 6](06-chapter-06.md).
 
 ### McCabe, T. J. (1976) {#mccabe-1976}
 
@@ -119,7 +131,7 @@ Parnas's paper is a foundational argument for decomposing systems around design 
 
 [PMD Documentation](https://pmd.github.io/pmd/).
 
-The documentation explains PMD's analysis and rule configuration. It helps readers interpret what a selected ruleset can report; an omitted rule is not enforced, and a clean run does not prove business correctness or absence of concurrency defects. Relevant: [Part IV foundations](09a-part-iv-foundations.md), [Chapter 11](11-chapter-11.md).
+The documentation explains PMD's analysis and rule configuration. The [PMD 7.7.0 design-rule reference](https://docs.pmd-code.org/pmd-doc-7.7.0/pmd_rules_java_design.html#cyclomaticcomplexity) describes the version used by default with the pinned starter's Maven PMD Plugin `3.26.0`; its `CyclomaticComplexity` rule and method threshold are selected in the starter ruleset. An omitted rule is not enforced, and a clean run does not prove business correctness or absence of concurrency defects. Relevant: [Part IV foundations](09a-part-iv-foundations.md), [Chapter 11](11-chapter-11.md).
 
 ### Protocol Buffers Authors
 

@@ -55,6 +55,21 @@ The current properties codec starts with `format=1` and explicit counts for prod
 
 This is validation, not a general schema migration framework. A future format 2 needs a deliberate reader or migration path for format 1 before deployment. Extra unknown properties are not a substitute for version compatibility, and the one-million entry limit bounds decoded collection sizes but is not a complete limit on the bytes accepted by `Properties.load`. Tests should cover each declared rejection and the exact supported upgrade path rather than assuming any file edit can be repaired automatically.
 
+#### Worked Journal Upgrade and Rollback Matrix
+
+The following is a **proposed** migration, not a feature in the current codec. Assume a V1 reader/writer handles only `format=1`; a V2 reader is deliberately implemented and tested to read both formats, and its normal writer emits `format=2`. A reader must validate products, versions, retry records, recorded times, and their meaning—not merely accept a format number.
+
+| Journal writer → subsequent reader | Expected behavior | Rollout or rollback decision |
+| :--- | :--- | :--- |
+| V1 → V1 | Reads the supported format 1 state. | Existing behavior, subject to the filesystem limits above. |
+| V1 → V2 | Reads format 1 only if the proposed V2 decoder and migration preserve its meaning. | Deploy and test this reader before allowing format 2 writes. |
+| V2 → V2 | Reads format 2 if the proposed decoder supports the written variant. | Verify restart, retry outcomes, original expiry, and invalid-file rejection. |
+| V2 → V1 | Current V1 decoder rejects `format=2`; it does not migrate or ignore that version. | Direct binary rollback is blocked once format 2 is written unless a separately tested conversion or compatible write mode is available. |
+
+An expand–migrate–contract rollout can first deploy a new reader that still writes format 1, provided **every** accepted state and retry record remains representable with unchanged meaning in format 1. Only after all possible readers and rollback procedures are ready should a single fenced owner begin writing format 2. A format-1 rollback writer must not silently discard format-2-only state or overwrite a newer journal. If lossless downgrade is impossible, stop and reconcile or keep the newer reader; restoring an old backup alone can discard acknowledged mutations and retry records since that backup. Backup recovery requires an explicitly tested reconciliation policy, not an assumption that rollback rewinds safely.
+
+Use fixtures written by each actual version and assert both successful and rejected reader/writer combinations, including restart with an unexpired pre-upgrade key and its original timestamp. Test fingerprint and outcome version compatibility from Chapter 4 as well as file format compatibility: a file that parses can still break retry semantics. These tests establish only the stated migration cases, not power-loss durability or distributed fencing.
+
 ### Failure Stage Matrix
 
 | Failure point | Visible journal target | In-memory delegate | What a later process can restore |
@@ -81,6 +96,17 @@ The default profile remains in-memory. Durable mode is opt-in through `grpc.inve
 ### Trade-Offs and Limits
 
 Whole-state snapshots are simple to inspect and restore, but their write cost grows with product and retry-record count. A journal or database can reduce write amplification, but then log truncation, replay ordering, schema evolution, and compaction become additional correctness obligations. Synchronous writes make the acknowledgement boundary easier to explain and increase latency. A local snapshot is suitable for a teaching demonstration of restart recovery; it is not a distributed consensus log.
+
+### Worked Test Fixture: Restart and Retry
+
+In the separate pinned workshop, `inventory-server/src/test/java/com/workshop/inventory/server/domain/PersistentInventoryStoreTest.java` contains `restoresBalancesVersionsAndRetryKeysWithoutDeductingTwice`. Its `@TempDir` supplies an isolated journal; `store(clock, "restart.properties")` creates a fresh delegate and tracker against that path, and the fixed clock keeps the retry inside the five-minute retention window. The fixture creates `SKU-1` with 12 units, reserves four with key `reserve-once` and expected version `1`, then constructs a second store using the same clock and journal. Before reading the assertions, predict the row after each operation:
+
+| Observation | Available | Reserved | Version | Result |
+| :--- | ---: | ---: | ---: | :--- |
+| After the first reservation | 8 | 4 | 2 | `Applied` |
+| After restart and the same retry | 8 | 4 | 2 | `Duplicate` with the prior snapshot |
+
+From the workshop root, run `mvn -B -fae -pl inventory-server -am test` and find that named test in the server's test report. The test should pass without a running server or a copied solution. It establishes local restart and replay in the test environment, not power-loss durability or failover. The existing `disablesFurtherMutationsAfterACommitFailure` checks later writes and `flush`, but does not assert what reads return. A starter implementation needs its own store, journal, and test fixture; the workshop's package and private `store` test method are not present there.
 
 ### Recap
 
@@ -141,6 +167,8 @@ Draw the current sequence from delegate mutation through retry-record update, st
 ## Applied Exercise: State the Recovery Claim
 
 Design a restart test with an initial product, a successful reservation, and an immediate retry after constructing a new store from the same journal. Assert stock, reserved quantity, version, and duplicate behavior. Add a second test with a write failure and assert both the next mutation result and what `inspect`/`list` return. Do not call the first test cross-host failover or the second test rollback unless those behaviors are implemented.
+
+Use the worked restart fixture as a starting point for your own tests. For a design-only route, submit the predicted observations and failure-policy assertions without claiming an executable test.
 
 ## Prompt Clinic (Common Trap)
 

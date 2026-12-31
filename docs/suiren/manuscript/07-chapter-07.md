@@ -21,6 +21,17 @@ This phase rule is not “start every resource in a constructor, then undo the c
 
 During Spring shutdown, the phase-10 registration lifecycle stops before the phase-0 gRPC server. Its `stop()` method first flips `running` false, which drops the registration-based readiness indicator. It then invokes `InventoryShardDrain.prepareForDeregistration`: close shared mutation admission, wait up to the configured drain duration for admitted mutations, and flush the store. Only after that does it complete the heartbeat request stream. The registry evicts the endpoint on completion and pushes an updated snapshot. Spring then stops the server lifecycle, which closes admission again defensively and asks gRPC to shut down gracefully.
 
+The foundations scenario separated local admission from a stale discovery view. Here the task is to identify the owner and evidence at each actual transition, including what happens if a wait expires:
+
+| Event | Component behavior | What this does not establish |
+| :--- | :--- | :--- |
+| 1. Registration stop begins | `running` becomes false, so the readiness contributor reports down | The readiness check does not verify a registry acknowledgement or that every client has refreshed its watch |
+| 2. Mutation admission closes | The shared `InventoryMutationAdmission` rejects subsequent writes | Existing reads can still enter until the gRPC transport stops |
+| 3. Drain wait | `InventoryShardDrain` waits up to `grpc.server.shutdown-wait-ms` for admitted mutations | If the bound expires, a warning is logged and the method proceeds to `flush`; this is not proof every admitted operation finished |
+| 4. Persistence flush | The store is flushed, with an error logged and contained if the boundary reports a failure | In durable mode, `flush()` can block on the commit lock held during a journal write, so the drain bound is not a strict total-stop bound |
+| 5. Registry stream completes | The registry evicts the endpoint on observing client stream completion and pushes a topology snapshot | Existing clients may still hold an older snapshot or an already-open subchannel |
+| 6. Server transport stops | gRPC receives graceful shutdown, waits, then uses a bounded forced fallback; the executor is closed only after server termination is confirmed | If the server is still unconfirmed, the executor remains available; neither wait proves every peer observed the new topology |
+
 ![Figure 7.1: The actual listener phase, registration phase, and shard stop sequence.](../figures/ch07-smart-lifecycle.svg)
 
 The client sends `onCompleted()` on its registration observer but does not wait for a deregistration acknowledgement before its `stop(callback)` returns. It then calls `shutdownNow()` on the heartbeat scheduler without awaiting its termination. There is also a callback race to account for: `sendHeartbeat` checks `running` and later calls `onNext`, while `stop` can complete the same observer from another thread. Because gRPC `StreamObserver` calls are not guaranteed thread-safe, a heartbeat that passed the check may overlap `onCompleted`. A robust design would serialize both operations through one stream owner and define when the stop callback may run; current code should not be described as waiting for the heartbeat task or acknowledgement to finish.
@@ -75,6 +86,16 @@ Model the lifecycle as serialized states such as `NEW`, `STARTING`, `RUNNING`, `
 ### Trade-Offs and Limits
 
 Waiting longer can improve the chance that admitted work finishes, but extends deployment time and can exceed the orchestrator's kill deadline. A short wait makes rollout responsive but increases the likelihood of an incomplete operation; persistent ordering then determines what a retry can recover. Registry removal is fast but cannot instantly update every resolver. Readiness controls new routing only after the control plane observes it; the server must still reject new writes locally during drain.
+
+### Worked Verification Route: Read Lifecycle Evidence
+
+At workshop revision `19ad164f0c0abd20fa2ef8ae2f99d3d083a97120`, the lifecycle evidence is split across focused tests. From that repository's root, run:
+
+```bash
+mvn -B -fae -pl inventory-server -am -Dtest=InventoryGrpcServerLifecycleTest,InventoryServerReadinessHealthIndicatorTest,InventoryShardDrainTest,RegistryRegistrationLifecycleTest -Dsurefire.failIfNoSpecifiedTests=false test
+```
+
+`InventoryGrpcServerLifecycleTest` checks phase 0, repeated start/stop, failed-bind cleanup, forced termination with an open stream, and restoration of interrupt status. `InventoryServerReadinessHealthIndicatorTest` checks stopped, draining, and ready states. `InventoryShardDrainTest` checks closed admission, flush after the drain window, and contained flush failure; `RegistryRegistrationLifecycleTest` uses an in-process registry to check heartbeat completion, including after a flush failure. These tests establish selected local transitions, not remote resolver convergence, fencing of an old shard, or race freedom in every complete Spring startup/shutdown schedule. Use the test names to identify which invariant a result supports, rather than calling the suite a live deployment drill.
 
 ### Recap
 
@@ -144,4 +165,4 @@ An `AtomicBoolean` makes duplicate entry into one stop path easier to guard; it 
 
 ## Verification Gate
 
-Run the focused lifecycle tests for phase order, partial-start cleanup, flush failure, bounded waits, repeated stop, and interruption. Run `mvn -B -fae clean verify` when the implementation changes; report what the probes and tests do not establish about resolver convergence or owner fencing.
+Run the focused command in “Worked Verification Route: Read Lifecycle Evidence” for the pinned workshop, or report a designed-but-not-executable lifecycle as a proposal rather than test evidence. When implementation changes, run the full `mvn -B -fae clean verify` gate as well.

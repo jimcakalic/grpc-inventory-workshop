@@ -33,6 +33,8 @@ Cyclomatic complexity measures independent paths in a control-flow graph: a simp
 
 If a warning points to a method that validates a wire message, decides stock availability, and formats a reply, inspect whether those responsibilities belong at different boundaries. Moving translation to the adapter can clarify the stock decision and make focused tests easier to interpret. Do not divide a coherent method into trivial helpers merely to lower a score. A tool reports these signals only when the relevant metric or rule is configured; consult its version and ruleset rather than assuming the starter or workshop enforces every metric described here. Appendix C defines both complexity measures and LCOM4 in more detail.
 
+For the pinned starter, inspect `config/pmd/ruleset.xml`: it selects `CyclomaticComplexity` with `methodReportLevel` set to `10`. Its POM selects Maven PMD Plugin `3.26.0`, which uses PMD `7.7.0` by default; the [versioned rule documentation](https://docs.pmd-code.org/pmd-doc-7.7.0/pmd_rules_java_design.html#cyclomaticcomplexity) explains that analyzer's counting and reporting properties. This is a rule in the configured PMD check, not a guarantee that every difficult method will be reported. The rule executes only if the build reaches it; the fresh starter's intentionally failing tests do not establish a passing check. The starter does not configure a cognitive-complexity, LCOM4, or $C_a$/$C_e$ gate. If you add an analyzer, record its version, scope, exclusions, and counting rules before comparing results with another report.
+
 ### Starter Configuration Versus Workshop Reactor
 
 Do not copy the workshop's gate claim into the public starter's README. The public starter is one Maven module with group/artifact `org.suiren:suiren-starter:1.0.0-SNAPSHOT`. Its original PMD plugin has `failOnViolation=true`; JaCoCo prepares the agent and runs `report` at `verify`, but the original POM has no `check` execution or numeric threshold. On a fresh checkout, the three unchanged lookup tests fail first with `UnsupportedOperationException`. Since the test phase fails, the build does not reach a successful verify result or a passing JaCoCo report. In Chapter 1 you implement the lookup, add meaningful tests, and configure a measured instruction-coverage floor in your own copy. That learner-selected floor is not the published baseline or the workshop's three thresholds.
@@ -81,6 +83,7 @@ Strict coverage thresholds can encourage tests for small value types and may be 
 * JaCoCo Authors. (n.d.). *JaCoCo Documentation*. <https://www.jacoco.org/jacoco/trunk/doc/>
 * McCabe, T. J. (1976). “A Complexity Measure.” *IEEE Transactions on Software Engineering*, SE-2(4), 308–320. <https://doi.org/10.1109/TSE.1976.233837>
 * PMD Authors. (n.d.). *PMD Documentation*. <https://pmd.github.io/pmd/>
+* PMD Authors. (2024). *PMD 7.7.0 Java Design Rules: Cyclomatic Complexity*. <https://docs.pmd-code.org/pmd-doc-7.7.0/pmd_rules_java_design.html#cyclomaticcomplexity>
 :::
 
 ## Check Your Intuition

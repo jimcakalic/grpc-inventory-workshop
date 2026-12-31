@@ -59,6 +59,21 @@ Read a single RPC's meter sequence carefully. The call counter records the start
 
 The table explains why a frame timeout and an `UNAVAILABLE` rate must not be conflated. The timeout counter represents a local per-frame wait expiring; the outcome counter represents a gRPC call reaching a terminal status. In a long-lived session, those events may occur minutes apart or not at all for the same frame if its eventual response arrives before its deadline.
 
+### Worked Meter Reading: Two Frames, One Session
+
+The foundations chapter explains why bounded dimensions matter. Now use the names above to account for a concrete sequence. Assume a fresh test registry, one instrumented **client** bidi call for a single method, and no other work using the recorder. A first admitted frame receives its correlated response. A second admitted frame's local timer wins, and later the whole call terminates with `UNAVAILABLE`. Read counters as increases from the baseline and gauges as values *after* each event; this is a constructed sequence, not a claim that a timeout caused the stream failure.
+
+| Event | Client calls counter | Active calls / streams | Active frames | Frame timeouts | `unavailable` RPC outcomes |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Call starts | +1 | 1 / 1 | 0 | +0 | +0 |
+| First frame admitted | +1 | 1 / 1 | 1 | +0 | +0 |
+| First response completes the frame | +1 | 1 / 1 | 0 | +0 | +0 |
+| Second frame admitted | +1 | 1 / 1 | 1 | +0 | +0 |
+| Its local timer wins | +1 | 1 / 1 | 0 | +1 | +0 |
+| Call's terminal callback reports `UNAVAILABLE` | +1 | 0 / 0 | 0 | +1 | +1 |
+
+The terminal callback also contributes one duration sample for that RPC status. A response observed by the interceptor increments the response-message counter; the table does not infer a second request-message count merely from frame admission, which is an application boundary rather than proof of delivery. The outcome series may not exist until its first event, so an absent series is not itself a numerical reading. On a shared registry, compare deltas and scoped tags rather than assuming these absolute gauge values; concurrent calls or frames change the totals. Nor does removing the timed-out correlation establish whether server work stopped. The deterministic registry tests in the verification gate let you inspect the actual meter IDs and tags; a live scrape adds a separate exposition check.
+
 ### Inventory Server Operation Meters
 
 The domain-facing recorder additionally emits `workshop.inventory.grpc.requests` with `pod` and `rpc` tags; `workshop.inventory.grpc.rpc.duration` with `pod`, `rpc`, and `status`; `workshop.inventory.grpc.active.streams` with `pod`; `workshop.inventory.grpc.retries` with `pod`; and `workshop.inventory.grpc.failures` with `pod` and `status`. The request counter is an application-operation measurement, so a multiplexed wire frame can include both an enclosing frame operation and a nested reserve/allocate operation. The retry counter means an idempotency replay observed by the dispatcher; it does not count channel reconnect attempts. Failure accounting is deliberately assigned to one layer for an `ABORTED` or `UNAVAILABLE` frame, while per-operation timers remain available.
@@ -140,4 +155,10 @@ Logging an entire protobuf payload can expose data, while placing a correlation 
 
 ## Verification Gate
 
-Run the transport telemetry and application wiring tests. Scrape `/actuator/prometheus` from a configured service and verify only bounded dimensions appear. Run `mvn -B -fae clean verify` when implementation changes; do not claim a trace backend or per-pod uniqueness unless one is actually configured.
+You can verify the telemetry contract without starting a service or scraping an endpoint. At the pinned workshop revision `19ad164f0c0abd20fa2ef8ae2f99d3d083a97120`, run this from the workshop root:
+
+```bash
+mvn -B -fae -pl inventory-server -am -Dtest=GrpcTelemetryInterceptorsTest,GrpcTransportMetricsTest,InventoryGrpcServerLifecycleTest -Dsurefire.failIfNoSpecifiedTests=false test
+```
+
+`GrpcTelemetryInterceptorsTest` exercises in-process unary and bidirectional calls, metadata propagation, callback context, and meter outcomes. `GrpcTransportMetricsTest` uses `SimpleMeterRegistry` to assert exact meter IDs and tags—for example `grpc.transport.rpc.calls` with `side` and `method`, `grpc.transport.rpc.outcomes` with `side`, `method`, and lowercase `status`, and `grpc.transport.frames.timeouts` with only `side=client`—as well as active gauges and timeout counts. `InventoryGrpcServerLifecycleTest.recordsTransportMetricsThroughTelemetryWiredServerLifecycle` explicitly attaches client/server interceptors to a local test listener and asserts each call counter. This evidence checks meter registration and wiring; it does not verify HTTP exposure at `/actuator/prometheus`, scrape authorization, deployment labels, or a trace backend. A live scrape is a useful additional operational check, not a prerequisite for these deterministic meter assertions. Run `mvn -B -fae clean verify` when implementation changes, and report only configured backends and identity scopes.
