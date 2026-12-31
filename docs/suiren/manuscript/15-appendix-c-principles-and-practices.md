@@ -138,7 +138,7 @@ The SRP asks that a component's responsibilities be grouped by the reasons they 
 
 ### Snapshot and Durability
 
-A snapshot captures a state view; a durable commit is a claim about when that view has been persisted and what failures it can survive. For retry-safe inventory recovery, the product balances, version, and eligible idempotency records must be captured together. A temporary file and atomic rename can help protect visible replacement, but filesystem and power-loss guarantees depend on provider and storage behavior. A local restart test is not replication or cross-host failover evidence. See [Chapter 6](06-chapter-06.md) and the Java file APIs in [Appendix D](16-appendix-d-annotated-bibliography.md#oracle).
+A snapshot captures a state view; a durable commit is a claim about when that view has been persisted and what failures it can survive. For retry-safe inventory recovery, the product balances, version, and eligible idempotency records must be captured together. The current journal writes the temporary file through a stream and then forces a separately opened `FileChannel`; Java SE 21's local-storage guarantee for changes since that channel was created does not establish that the earlier stream writes were forced. This is a limitation of the stated guarantee, not evidence that data loss was observed. A temporary file and atomic move can help protect visible replacement, but filesystem, directory-entry, and power-loss guarantees depend on provider and storage behavior. A local restart test is not replication or cross-host failover evidence. See [Chapter 6](06-chapter-06.md) and the Java file APIs in [Appendix D](16-appendix-d-annotated-bibliography.md#oracle).
 
 ### Tell, Don't Ask (Ask, Don't Tell)
 

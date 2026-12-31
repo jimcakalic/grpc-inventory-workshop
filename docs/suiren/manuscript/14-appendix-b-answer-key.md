@@ -12,13 +12,13 @@ This appendix provides concise answers and reasoning notes for the foundations c
 
 ## Chapter 1: Why `main()` Breaks at the Network Boundary
 1. **Can you assume the server never received the request on `DEADLINE_EXCEEDED`?**  
-   **No.** `DEADLINE_EXCEEDED` fires from a local client timer. From the client alone, you cannot tell **Window A** (never arrived) from **Window B** (server is still running) or **Window C** (server finished and the reply was dropped).
+   **No.** The status code alone does not identify its source or prove that a mutation did not occur. If the client's native RPC deadline expires, the observation is compatible with **Window A** (the request never arrived), **Window B** (the server is still working), or **Window C** (the server finished but the reply was delayed or lost). Application code can also return the same status code; in either case, the caller needs the operation's contract and other evidence before deciding whether a retry is safe.
 2. **Why does a TCP ACK not guarantee RPC completion?**  
    A TCP ACK only confirms that bytes arrived at the remote OS kernel's receive buffer. It says nothing about whether application code ran, committed state, or returned a reply.
 3. **Which principle is violated when business code catches `StatusRuntimeException` directly?**  
    **Separation of Concerns (SoC)**, **Single Responsibility Principle (SRP)**, and **Information Hiding**. Transport errors should be translated once at the boundary adapter seam.
 4. **What does `LookupOutcome.Unavailable` preserve that `null` loses?**
-   It names an unavailable result and can carry the gRPC status code for diagnostics or policy. A caller can still ignore the result, so the type does not force every caller to handle it; an exhaustive switch expression over a sealed hierarchy can provide a compile-time completeness check.
+   It names an unavailable result and can carry the gRPC status code for diagnostics or policy. A caller can still ignore the result or use a catch-all, so the type does not force every caller to handle it meaningfully; an exhaustive switch expression over a sealed hierarchy can provide a compile-time completeness check against the hierarchy available at compilation.
 5. **How do the three starter cases map to observations and outcomes?**
    The seeded SKU produces a normal reply and `Found`; a missing SKU produces a normal reply and `NotFound`; an unreachable in-process server produces a gRPC status and `Unavailable`. The last test asserts the outcome type rather than a particular status code.
 
@@ -28,7 +28,7 @@ This appendix provides concise answers and reasoning notes for the foundations c
 2. **Which code smell appears when domain classes import `org.suiren.proto.v1.*` directly?**  
    **Shotgun Surgery** (and high efferent coupling / violated **DIP**). Wire schema edits scatter changes across domain logic and tests.
 3. **Why validate `idempotency_key` at the adapter edge?**  
-   **Fail-Fast** boundary validation rejects malformed wire defaults (`""` or `0`) before they can pollute domain commands or aggregates.
+   **Fail-Fast** boundary validation rejects the empty default `idempotency_key` before it enters the domain command. Separately, a default quantity of `0` fails the positive-quantity requirement.
 4. **Which adapter maps a command to a request, and which maps an inbound request to a command?**
    The client adapter maps its domain command to the outbound generated request and maps the reply back to a domain-facing result. A server adapter maps an inbound generated request to a domain command and maps the aggregate outcome to the reply. Each direction belongs at its own process boundary.
 
@@ -38,7 +38,7 @@ This appendix provides concise answers and reasoning notes for the foundations c
 2. **Which code smell appears when `ReservationService` reads `getStock()`, subtracts `qty`, and calls `setStock(...)`?**  
    **Feature Envy** (paired with an **Anemic Domain Model**). Logic that depends on `InventoryItem`'s state belongs inside `InventoryItem`.
 3. **When does a sealed outcome give a compile-time completeness check?**
-   An exhaustive switch expression over the sealed hierarchy is checked against its permitted variants. A caller can ignore the result or use a permissive `default`, so sealed types do not force every caller to make a meaningful decision.
+   An exhaustive switch expression is checked against the permitted variants known when it is compiled. Without a `default`, a newly added variant requires a case when the switch is recompiled against the revised hierarchy. A caller can ignore the result or use a catch-all `default`, so sealed types do not force every caller to make a meaningful decision; separately compiled code is not automatically rechecked.
 4. **What if a valid command names a different SKU?**
    `InventoryItem` rejects the ownership mismatch before changing stock. The command was routed to the wrong item's aggregate; treating it as insufficient stock would hide a boundary defect.
 
@@ -57,8 +57,8 @@ This appendix provides concise answers and reasoning notes for the foundations c
    It can avoid the caller issuing another application-level call, but cannot ensure the server received or completed the first attempt. gRPC may make transparent attempts before handler execution unless its retry subsystem is disabled. If the request is lost, the operation makes no progress; the timeout does not reveal whether it ran.
 2. **What should the server return if `idempotency_key="K1"` is reused with `qty=5` after `qty=2`?**  
    Under the proposed contract, a **conflict outcome**—the payload is not an exact retry. The current workshop does not detect this reuse: changed fields produce a different composite internal key and may execute as another command.
-3. **Why is server-side deduplication required if clients are allowed to retry?**
-   The server owns the authoritative state transition and can see the same logical command arrive again. Client discipline alone cannot stop retries caused by multiple callers, transport policy, or loss of the reply; the retry record must remain with the state owner.
+3. **Under the proposed contract, why retain a server-side retry record for an ambiguous reservation retry, and how does that differ from retrying a naturally idempotent operation?**
+   The proposed contract promises that a repeated reservation does not deduct stock again and returns its defined recorded outcome within its scope and retention window. After a lost reply, the client cannot know whether the non-idempotent subtraction already occurred; the state owner must atomically coordinate the mutation and matching retry record for this design. A read-only lookup or another naturally idempotent effect does not inherently require such a record, although a later read or other side effects may differ. Other contracts can use conditional updates or reconciliation with their own limits.
 4. **Does the workshop's five-minute lazy expiry guarantee a bounded retry map?**
    No. An expired key is removed when that key is looked up, so many unique keys that are never revisited can remain in memory. A hard bound needs cleanup or a bounded-store policy, and early eviction shortens the documented retry window.
 
@@ -78,7 +78,7 @@ This appendix provides concise answers and reasoning notes for the foundations c
 2. **How does the Memento pattern persist an aggregate without public setters?**  
    A state owner exports an immutable snapshot for the persistence boundary; a controlled restore path reconstructs valid internal state without exposing setters to ordinary callers.
 3. **What does `ATOMIC_MOVE` say, and what does it not prove?**
-   It requests an atomic namespace move when the provider supports it; Java may throw `AtomicMoveNotSupportedException`, and replacement behavior is provider-specific. It does not prove that directory metadata or every storage layer survives arbitrary power loss. A forced sibling temp file plus local restart test is evidence for that filesystem, not a universal durability guarantee.
+   It requests an atomic namespace move when the provider supports it; Java may throw `AtomicMoveNotSupportedException`, and replacement behavior is provider-specific. The current journal writes through a stream, closes it, and then forces a separately opened channel; Java SE 21's guarantee for changes since that channel was created does not establish that the earlier stream writes were forced. This is a limitation of the guarantee, not evidence that data loss was observed. Nor does the move prove that directory metadata or every storage layer survives arbitrary power loss. A local restart test is evidence for the tested filesystem and scenario, not a universal durability guarantee.
 4. **What may the live process expose after a journal write failure?**
    The delegate mutation ran before the write, so `inspect` and `list` can still expose uncommitted in-memory state. The wrapper records the failure and later mutations and `flush()` fail closed; it does not roll back the delegate.
 
@@ -120,7 +120,9 @@ This appendix provides concise answers and reasoning notes for the foundations c
 3. **Why does `ProductListStream` need a result-size policy despite using `isReady()`?**
    It copies the complete product list before draining. Readiness controls when responses are emitted, not the memory already used to materialize the result.
 4. **What does `maxInFlight` bound, and what can outlive a frame timeout?**
-   It bounds pending correlation entries by count, not bytes. A timeout removes the local correlation and frees a slot, but the frame already written to the shared stream may still be buffered or executing on the server.
+   It bounds pending correlation entries by count, not bytes. The local per-frame `Duration` can expire the future and free a slot, but the frame already written to the shared stream may still be buffered or executing on the server. This local timeout is not the frame's `deadline_epoch_ms` precheck and does not terminate the enclosing bidi RPC.
+5. **How do a whole-RPC deadline, the local per-frame `Duration`, and `deadline_epoch_ms` differ?**
+   A native gRPC deadline limits the whole RPC; if attached to `MultiplexedSession`, it ends the long-lived call. The local `Duration` expires one client future, removes its correlation, and can leave remote work running. A positive `deadline_epoch_ms` is a caller-supplied absolute timestamp checked once against the server's wall clock before dispatch; zero (including the proto3 default when absent) and negative values skip that check. Clock skew can change its timing, and no timeout observation rolls back work that has started. In the workshop, a server precheck rejection is an `ErrorDetail` inside a correlated response frame, not a terminal status for the bidi RPC; the client code does not derive or set this timestamp from its `Duration`.
 
 ## Part IV Foundations: Evidence, Operations, and Limits
 1. **What is the difference between correlation context and distributed tracing?**
@@ -147,14 +149,14 @@ This appendix provides concise answers and reasoning notes for the foundations c
    Coverage proves lines executed, not that assertions verified the right invariants or edge-case behavior.
 2. **How does low cyclomatic complexity help humans and AI agents?**  
    Fewer branches make code easier to read, reason about, test, and refactor safely.
-3. **Why is refactoring better than `@SuppressWarnings("PMD")`?**  
-   Suppressions hide structural drift (**Broken Windows**); refactoring removes the underlying complexity.
+3. **How should you respond to a real PMD violation versus a documented false positive, and what safeguards apply if suppression is justified?**
+   Investigate and fix or refactor a real violation rather than hiding it. For a confirmed false positive or reviewed, justified exception, document the reason and use the narrowest applicable suppression; rerun the configured check and ensure other findings remain visible. Do not use suppression merely to manufacture a green build.
 4. **What does 100% class coverage guarantee about methods and assertions?**
    Only that some instrumented code in each counted class executed. It does not guarantee every method ran or that assertions checked the intended behavior.
 
 ## Chapter 12: Capstone: Integrating the Resilient Inventory Mesh
 1. **Where does each invariant live in the reserve-frame path?**
-   The client session creates a frame and waits by its `correlation_id`; the picker selects a ready `TARGET_INSTANCE`; interceptors propagate metadata and callback MDC; `InventoryMultiplexedStream` validates the frame; `InventoryMutationDispatcher` maps it to the store operation; and the `InventoryStore` plus retry tracker own stock and duplicate behavior. The SSE poller displays snapshots separately. Each boundary has a distinct contract.
+   The caller creates the frame; the multiplexer admits its `correlation_id` and schedules a local timeout. The client chooses a shard from the SKU, and the per-shard session pins the stream to a ready `TARGET_INSTANCE`. Interceptors propagate metadata and scope callback MDC; `InventoryMultiplexedStream` validates the frame; `InventoryMutationDispatcher` dispatches the mutation; and the store and retry tracker own stock and duplicate behavior. The matching response completes the waiting future if it remains pending. Separately, the polling lifecycle calls `ListProducts` and publishes snapshots through the SSE controller to the browser; it is not the frame response path.
 2. **What changes if local snapshots are replaced with a relational database?**
    Replace the persistence adapter behind `InventoryStore` and preserve the coherent product-plus-retry commit boundary, ordering, and acknowledgement semantics. The current domain contract can remain stable, but the database implementation must provide transactional behavior and migration tests; do not assume a `SnapshotStore` interface already exists.
 3. **What is conceptual integrity?**  

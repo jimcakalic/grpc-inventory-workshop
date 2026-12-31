@@ -5,7 +5,7 @@
 ::: lecture
 ## Learning Objectives
 
-After this chapter, you should be able to choose an RPC shape for a conversation, distinguish inbound credits from outbound readiness, identify the application and transport buffers that remain, and design terminal cleanup for cancellation, status errors, and half-close.
+After this chapter, you should be able to choose an RPC shape for a conversation, distinguish inbound credits from outbound readiness, identify the application and transport buffers that remain, distinguish whole-call deadlines from per-frame timeout mechanisms, and design terminal cleanup for cancellation, status errors, and half-close.
 
 ## Lecture Notes: A Stream Is a Conversation, Not a Queue
 
@@ -22,13 +22,15 @@ Choose streaming when the conversation benefits from incremental messages, long-
 
 ### Distilled Mechanics: Inbound Demand and Outbound Readiness
 
-`request(n)` is issued by the receiving application to grant permission for up to `n` more inbound messages on that side of a streaming call. In manual inbound flow control, the receiver disables automatic requests, requests a bounded number, processes those messages, and requests more only when it has capacity. It controls **delivery to that observer**; it does not cap the size in bytes of each message, every HTTP/2 buffer, or an application queue filled before the request call.
+`request(n)` is a **local gRPC-Java API call** by the receiving application, permitting its runtime to deliver up to `n` more messages to that side's inbound observer. For example, a server can invoke it on its `ServerCallStreamObserver` to control delivery to its request observer. In manual inbound flow control, the receiver disables automatic requests, requests a bounded number, processes those messages, and requests more only when it has capacity. It does not cap the size in bytes of each message, every HTTP/2 buffer, or an application queue filled before the request call.
+
+That message count is not an HTTP/2 `WINDOW_UPDATE` frame or a byte allowance sent directly to the peer. The transport separately manages stream- and connection-level byte windows; demand and consumption can affect transport progress, but one `request(n)` does not imply one window update or an immediate readiness change. Figure P3.3 illustrates a *proposed* manual-demand arrangement, not the current order or multiplexed handlers, which use automatic inbound flow control.
 
 In gRPC-Java, `CallStreamObserver.request(int)` is documented as safe to invoke from multiple threads. That guarantee is specific to the demand method; it does not make concurrent `onNext`, `onError`, or `onCompleted` calls on the associated `StreamObserver` safe.
 
-Outbound flow is a separate direction. `CallStreamObserver.isReady()` indicates that the transport can currently accept more outbound messages under its readiness threshold, and `setOnReadyHandler()` notifies the producer when readiness changes. It is an advisory signal, not a byte quota. A producer should stop calling `onNext` while not ready and resume on the callback, but any application queue in front of it still needs a capacity and overflow policy. If the application has a 10,000-element queue, a transport readiness signal does not make that queue bounded.
+Outbound flow is a separate direction. `CallStreamObserver.isReady()` indicates that the observer can currently accept more outbound messages without excessive internal buffering, and `setOnReadyHandler()` notifies the producer when the observer becomes ready. This is a local advisory signal, not a peer-issued credit or byte quota. The callback can be delayed, so check `isReady()` again when it runs. A producer should stop calling `onNext` while not ready and resume when ready, but any application queue in front of it still needs a capacity and overflow policy. If the application has a 10,000-element queue, a transport readiness signal does not make that queue bounded.
 
-![Figure P3.3: Inbound request credits and outbound readiness govern opposite stream directions.](../figures/part3-foundations-stream-directions.svg)
+Return to Figure P3.3 in Part III Foundations to follow the local signals alongside the separate HTTP/2 byte windows and application queue bounds.
 
 ### Worked Example: A Slow Product Consumer
 
@@ -38,11 +40,15 @@ The readiness handler and drain routine also need a no-lost-wakeup design. A boo
 
 ### Worked Example: Multiplexed Commands
 
-`StreamFrameMultiplexer` correlates each outbound frame with an in-flight future and accepts at most the configured `maxInFlight` count (the default settings specify 1,024). It attaches a per-frame deadline (10 seconds in the settings), removes pending entries at terminal completion, and fails fast on saturation rather than building another application-side request queue. That is an application-level bound on the number of logical commands currently awaiting a response in the multiplexer map.
+`InventoryClientSessions.send(frame)` supplies a local `Duration` to `StreamFrameMultiplexer`. The default settings use 10 seconds, and the multiplexer schedules that timeout for the frame's pending future while enforcing the configured `maxInFlight` count (1,024 by default). When the local timer wins, the future fails with `FrameTimeoutException` and its correlation is removed; this is a client-side wait limit, not a deadline transmitted in the frame. The admission limit is a count of logical commands awaiting a response, not a byte limit.
 
-It is not a bound on bytes: one frame may be much larger than another, and gRPC can retain outbound messages in transport buffers after `onNext`. `InventoryClientShardSession.send` writes directly to the active `ClientCallStreamObserver`; it does not check `isReady()` or install an outbound-ready callback. A frame deadline removes its correlation and frees a map slot, but it does not retract a message already written to the shared stream or cancel server work for just that frame. A timed-out request may still be queued or executing when a later request is admitted. Therefore the in-flight map and deadlines provide useful limits on pending correlations, not a full memory or server-work bound on the whole stream. A stronger writer can combine byte limits, a bounded queue, `isReady()` gating, and operation idempotency while preserving correlation deadlines.
+It is not a bound on bytes: one frame may be much larger than another, and gRPC can retain outbound messages in transport buffers after `onNext`. `InventoryClientShardSession.send` writes directly to the active `ClientCallStreamObserver`; it does not check `isReady()` or install an outbound-ready callback. A local frame timeout removes its correlation and frees a map slot, but it does not retract a message already written to the shared stream or cancel server work for just that frame. A timed-out request may still be queued or executing when a later request is admitted. Therefore the in-flight map and local timeouts provide useful limits on pending correlations, not a full memory or server-work bound on the whole stream. A stronger writer can combine byte limits, a bounded queue, `isReady()` gating, and operation idempotency while preserving correlation deadlines.
 
-If the timeout wins, the client can complete its local future and discard the correlation; the server may still apply the command and later send a response that has no waiting future. Cancelling the shared gRPC call terminates the whole session, not only one already-submitted frame. For a mutating frame, use the same logical idempotency identity on a later retry and treat a timeout as an ambiguous outcome, not proof that the server did nothing.
+The schema has a separate `int64 deadline_epoch_ms` field. In the current client, `send(frame, Duration)` does not derive this field from the `Duration`, and `InventoryClientShardSession` writes the supplied protobuf frame unchanged. The in-repository Java caller does not set the field. A caller that supplies a positive epoch-millisecond value opts into the server's one-time pre-dispatch check: the server compares it with its own wall clock and returns a correlated `StreamFrame` containing an `ErrorDetail` whose code is `DEADLINE_EXCEEDED` if the timestamp is earlier than the check. Because the comparison is strictly `now > deadline`, equality is accepted; zero (the proto3 default when absent) and negative values bypass this check.
+
+That absolute timestamp is not equivalent to a native gRPC deadline. A native deadline is attached to the whole RPC; if applied to this long-lived `MultiplexedSession`, it would bound the session rather than one message. The current session client does not attach a whole-call deadline. gRPC propagates remaining time as a timeout to avoid depending on perfectly synchronized host clocks, whereas the application-defined epoch field is compared against the server's wall clock and can be affected by clock skew. A native deadline terminates the caller's RPC and signals cancellation to the server, but server application code must observe and cooperate with cancellation; it does not roll back a mutation already committed. The frame timestamp check is even narrower: it runs once before dispatch and neither cancels work that starts afterward nor rolls back a later mutation.
+
+The local `Duration` and the wire timestamp therefore have independent owners and outcomes. If the local timer expires first, the caller gets an exceptional future and the already-written command may still run; a late response has no pending correlation. If the server's positive-timestamp check rejects first, it sends an ordinary correlated response frame with an error payload; the bidi RPC itself remains open, and the client future can complete normally with that frame before its local timeout. Neither observation proves that a mutation was undone. Cancelling the shared gRPC call terminates the whole session, not only one submitted frame. For a mutating retry, preserve the logical idempotency identity and treat an ambiguous local timeout as uncertain, not as proof that the server did nothing.
 
 The server's `InventoryOrderStream` and `InventoryMultiplexedStream` process each incoming message in its callback and immediately write one response frame. They do not manually call `request(n)` or gate their outbound writes on `isReady()`. `InventoryReplenishmentStream` processes each item synchronously and retains only integer totals, not a list of the full incoming batch, then emits one summary when the client half-closes. These are implementation facts; do not describe the server adapters as using explicit manual flow control.
 
@@ -57,7 +63,7 @@ Cancellation is a terminal event, not a successful empty response. Stop producin
 | Boundary | Workshop behavior | Remaining limit |
 | :--- | :--- | :--- |
 | Product-list output | Sends only while `isReady()` and resumes from `onReady` | Materializes the full response list before sending |
-| Client frame requests | Caps pending correlations and applies deadlines | Counts correlations, not bytes or still-running timed-out frames; writes do not wait for `isReady()` |
+| Client frame requests | Caps pending correlations and applies a local per-frame `Duration` | Counts correlations, not bytes or still-running timed-out frames; writes do not wait for `isReady()`; the separate wire timestamp is only a server precheck |
 | Incoming order/replenishment messages | Processes callbacks directly with default inbound flow control | No explicit application-selected `request(n)` window |
 | HTTP/2 and gRPC internals | Uses transport flow-control windows | These are not a substitute for application queue and message-size limits |
 | Terminal callbacks | Uses an atomic lifecycle guard and pending-map cleanup | Races still require serialized observers and exactly-once completion paths |
@@ -83,11 +89,13 @@ Manual inbound demand gives the application finer control but adds bookkeeping a
 - Pick a stream shape for the conversation and lifecycle, not an unmeasured speed claim.
 - `request(n)` controls inbound message delivery; `isReady()` guides outbound production.
 - Neither signal bounds every application queue, message size, or transport buffer.
-- The workshop bounds pending correlations by count and deadline, but a timeout does not cancel a frame already written to the shared stream.
+- The workshop bounds pending correlations by count and a local per-frame `Duration`; the wire timestamp is a separate one-time server precheck, and neither mechanism cancels a frame already written to the shared stream.
 - Serialize observer calls and make cancellation, terminal cleanup, and pending-future completion exactly once.
 
 ### Further Reading & References
 * gRPC Authors. (n.d.). *Flow Control*. <https://grpc.io/docs/guides/flow-control/>
+* gRPC Authors. (n.d.). *Deadlines*. <https://grpc.io/docs/guides/deadlines/>
+* gRPC Authors. (n.d.). *Status Codes*. <https://grpc.io/docs/guides/status-codes/>
 * gRPC-Java. (n.d.). *StreamObserver Javadoc*. <https://grpc.github.io/grpc-java/javadoc/io/grpc/stub/StreamObserver.html>
 * gRPC-Java. (n.d.). *CallStreamObserver Javadoc*. <https://grpc.github.io/grpc-java/javadoc/io/grpc/stub/CallStreamObserver.html>
 * gRPC-Java. (n.d.). *ServerCallStreamObserver Javadoc*. <https://grpc.github.io/grpc-java/javadoc/io/grpc/stub/ServerCallStreamObserver.html>
@@ -101,6 +109,7 @@ Manual inbound demand gives the application finer control but adds bookkeeping a
 2. Which direction does `request(n)` control, and which signal guides outbound writes?
 3. Why does `ProductListStream` still need a result-size or pagination policy even though it checks `isReady()`?
 4. What does `maxInFlight` bound in `StreamFrameMultiplexer`, and what work may continue after a frame timeout?
+5. How do a whole-RPC deadline, the local per-frame `Duration`, and `deadline_epoch_ms` differ? What do zero or negative timestamps mean, and what can clock skew or a late mutation change?
 
 ## Cleanroom Brief
 
@@ -139,6 +148,10 @@ For `ListProducts`, `Replenish`, `StreamOrders`, and `MultiplexedSession`, list 
 ## Applied Exercise: Design a Terminal Race Test
 
 Arrange a response, deadline, cancellation, and session failure to compete for the same correlated frame. Specify the single allowed winner, the future result for each winning path, the pending-map size, timeout counter, active-frame gauge, and whether a late response is ignored. Use injected schedulers or controlled callbacks; do not rely on sleeps or call observer methods concurrently unless the test is explicitly verifying serialization.
+
+## Applied Exercise: Compare the Three Deadline Scopes
+
+For one reserve frame, compare (a) a native deadline attached to `MultiplexedSession`, (b) the client's local `Duration`, and (c) a caller-supplied positive `deadline_epoch_ms`. Record which component owns each clock, whether the result is a terminal RPC status, an exceptional local future, or a correlated error frame, and whether a mutation already dispatched can continue. Repeat with the protobuf field absent, zero, negative, equal to the server's current time, and positive but evaluated under a skewed server clock. State which cases the current workshop client actually creates and why none of the timeout observations implies rollback.
 
 ## Prompt Clinic (Common Trap)
 

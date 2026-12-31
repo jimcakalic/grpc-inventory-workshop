@@ -1,7 +1,7 @@
 -- Pandoc Lua filter for Suiren book package
 -- 1. Converts fenced code blocks with `listing="..."` into numbered .listing wrappers.
 -- 2. Maps selected Div blocks (`prompt-contract`, `clinic`, `invariant`, `brief`, `hints`, `gate`) to styled callouts.
--- 3. Ensures heading identifiers are preserved for clickable internal links.
+-- 3. Resolves links between manuscript files to headings in the combined book.
 
 local listing_counter = 0
 
@@ -102,7 +102,86 @@ transform_section_blocks = function(blocks)
   return transformed
 end
 
+local function manuscript_filename(heading)
+  local number = heading:match("^Chapter (%d+):")
+  if number then
+    number = tonumber(number)
+    return string.format("%02d-chapter-%02d.md", number, number)
+  end
+
+  local appendix = heading:match("^Appendix ([ABCD]):")
+  if appendix then
+    local names = {
+      A = "13-appendix-a-authoring-transparency.md",
+      B = "14-appendix-b-answer-key.md",
+      C = "15-appendix-c-principles-and-practices.md",
+      D = "16-appendix-d-annotated-bibliography.md"
+    }
+    return names[appendix]
+  end
+
+  local foundations = heading:match("^Part (I+) Foundations:")
+  local parts = {
+    I = "00-part-i-foundations.md",
+    II = "03a-part-ii-foundations.md",
+    III = "06a-part-iii-foundations.md",
+    IV = "09a-part-iv-foundations.md"
+  }
+  if heading:match("^Part IV Foundations:") then
+    foundations = "IV"
+  end
+  if foundations then
+    return parts[foundations]
+  end
+
+  if heading:match("^Introduction:") then
+    return "00-intro-agents-and-objects.md"
+  elseif heading == "Preface" then
+    return "00-preface.md"
+  elseif heading == "How to Use This Book" then
+    return "00-how-to-use-this-book.md"
+  elseif heading == "Technical Requirements & Environment Setup" then
+    return "00-technical-requirements.md"
+  end
+  return nil
+end
+
+local function resolve_manuscript_links(document)
+  local sections = {}
+  local current = nil
+  document:walk({
+    Header = function(header)
+      if header.level == 1 then
+        current = manuscript_filename(pandoc.utils.stringify(header.content))
+        if current then
+          sections[current] = { start = header.identifier, anchors = {} }
+        end
+      end
+      if current and header.identifier ~= "" then
+        sections[current].anchors[header.identifier] = true
+      end
+    end
+  })
+
+  return document:walk({
+    Link = function(link)
+      local name, fragment = link.target:match("^([%w_.-]+%.md)#([^#]+)$")
+      if not name then
+        name = link.target:match("^([%w_.-]+%.md)$")
+      end
+      local section = sections[name]
+      if section and (not fragment or section.anchors[fragment]) then
+        link.target = "#" .. (fragment or section.start)
+        return link
+      end
+    end
+  })
+end
+
 function Pandoc(document)
+  if FORMAT == "html5" or FORMAT == "docx" then
+    document = resolve_manuscript_links(document)
+  end
   if FORMAT ~= "html5" then
     return document
   end

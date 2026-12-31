@@ -83,7 +83,7 @@ More telemetry improves diagnosis only when names, units, labels, and sampling s
 - Gates measure configured rules and exercised code, not correctness of every invariant.
 
 ### Further Reading & References
-* W3C. (2023). *Trace Context*. <https://www.w3.org/TR/trace-context/>
+* W3C. (2021). *Trace Context*, Level 1 Recommendation. <https://www.w3.org/TR/2021/REC-trace-context-1-20211123/>
 * Micrometer Authors. (n.d.). *Micrometer Reference*. <https://docs.micrometer.io/micrometer/reference/>
 * JaCoCo Authors. (n.d.). *JaCoCo Documentation*. <https://www.jacoco.org/jacoco/trunk/doc/>
 * PMD Authors. (n.d.). *PMD Documentation*. <https://pmd.github.io/pmd/>

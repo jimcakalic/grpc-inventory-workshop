@@ -38,9 +38,15 @@ Immutable snapshots make safe values to share, but do not protect the mutable ag
 
 An in-memory state change survives neither process failure nor a host restart. A snapshot can preserve the product ledger, versions, and retry records together, allowing a new shard process to restore the prior state before it accepts requests. If stock is saved without the idempotency record, a retry after restart can deduct the same units again. If the retry timestamp is renewed during restore, an old key may be kept alive beyond the contract the server originally offered.
 
-A synchronous persistence design can capture a coherent immutable state, write a temporary file, force file contents, atomically replace the visible snapshot when the file system supports that operation, and acknowledge only after the replacement call returns. These are separate guarantees. `ATOMIC_MOVE` is a namespace operation with provider-specific support; `FileChannel.force(true)` has the Java SE guarantee for a local storage device, but Java does not thereby promise that every file system, controller, directory entry, or remote volume has survived sudden power loss. A local snapshot is single-owner recovery state, not replication, shared storage fencing, or automatic cross-host failover.
+A synchronous persistence design can capture a coherent immutable state, write a temporary file, force the writes, atomically replace the visible snapshot when the file system supports that operation, and acknowledge only after the replacement call returns. These are separate boundaries, not one indivisible guarantee. Capturing stock and retry records together prevents an internally inconsistent snapshot; preserving write order prevents an older snapshot from replacing a newer one. Acknowledging after replacement makes the intended ordering visible to callers, but the strength of the recovery claim still depends on the write and storage guarantees.
+
+The workshop writes through `Files.newOutputStream`, closes it, then opens a separate `FileChannel` for `force(true)`. Java SE 21's local-storage guarantee covers file changes since that channel was created, so this later-opened channel does not establish that earlier stream writes were forced. This limitation is not evidence of observed data loss. A design that writes and forces through the same channel would bring those writes within the API's stated local-storage guarantee; it would not, by itself, settle every question about the replacement or underlying storage.
+
+`ATOMIC_MOVE` concerns the namespace replacement, subject to provider support; it does not by itself establish that the new file or its directory entry will survive every failure. Nor does `force` promise durability across all providers, controllers, or remote volumes. A successful local restart test is evidence for the tested scenario, not proof of survival after arbitrary power loss. A local snapshot supports single-owner recovery; it is not fencing, replication, or automatic cross-host failover.
 
 ## What the Workshop Implements—and What the Exercise Proposes
+
+The repository map and pinned revisions are in **Technical Requirements & Environment Setup** and **How to Use This Book**. Your Chapter 3 `suiren-starter` working copy owns the cleanroom `org.suiren` model; the following names belong instead to the separate `grpc-inventory-workshop` reference. They are not files to look for in a fresh starter. Chapter 4 offers a design-only path, an implementation path in your working copy, and a reference-inspection path with a runnable checkpoint.
 
 The current workshop's `InventoryStockMutator` builds an internal command key from the operation, SKU, quantity, expected version, and caller key. `IdempotencyTracker` serializes equal internal keys and records successful `Applied` snapshots for the configured five-minute default. It does not store a separate caller-key fingerprint, so the same caller key with a changed payload becomes a different internal key rather than a conflict. It also does not retain every rejected outcome as an exact replay. Those are implementation limits, not guarantees to infer from the type name.
 
@@ -60,7 +66,9 @@ An idempotency key is not a magic “exactly once” switch. It needs a scope, s
 - Concurrency requires an atomic transition at the state owner's boundary.
 - Recovery needs stock, versions, and deduplication state captured in one coherent snapshot, with filesystem guarantees stated precisely.
 
-![Figure P2.1: A retry key, stock transition, outcome record, and durable snapshot share a defined commit boundary.](../figures/part2-foundations-commit-boundary.svg)
+Figure P2.1 illustrates the **proposed** fingerprint-and-outcome contract, not the current workshop's composite-key behavior. Its optional durable path depicts a same-channel write and force before a supported atomic move; the workshop's actual separate-channel sequence and its limitations are described above. Neither path establishes universal power-loss durability or distributed fencing.
+
+![Figure P2.1: Proposed commit boundary for a scoped fingerprint, stock transition, recorded outcome, and optional snapshot.](../figures/part2-foundations-commit-boundary.svg)
 :::
 
 ## Check Your Intuition

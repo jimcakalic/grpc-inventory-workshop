@@ -50,4 +50,4 @@ Editorial completion checklist for the manuscript and its companion `suiren-star
 - DOCX structure preserves the cover, front-matter, and main-matter sections; heading extraction confirms foundations, numbered chapters, and appendices appear in order.
 - The PDF extraction shows the cover on page 1 and Roman-numbered contents on page 2. A page-by-page visual review of all footer placements was not completed.
 - WeasyPrint reports three unsupported CSS properties. DOCX contains 30 media entries but warns that `rsvg-convert` is unavailable for SVG PNG fallbacks; compatibility with viewers requiring PNG fallback was not visually checked.
-- The counting script reports all 16 chapters within 3:1–4:1; counts are recorded in `EDITORIAL_BALANCE.md`.
+- The counting script reports instructional/exercise ratios; counts are recorded in `EDITORIAL_BALANCE.md`. The editorial minimum is 3:1, with no upper limit that requires removing useful teaching material.

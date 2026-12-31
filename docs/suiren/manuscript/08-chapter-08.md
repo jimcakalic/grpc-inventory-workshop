@@ -35,7 +35,9 @@ If one client routes a mutation under the three-shard view and another routes it
 
 For a concrete Java example, `"SKU-42".hashCode()` is `-1846906546`: `Math.floorMod(hash, 3)` and `Math.floorMod(hash, 4)` both select shard 2. `"SKU-43".hashCode()` is `-1846906545`: it maps to shard 0 with three shards and shard 3 with four. The unchanged value is not evidence that the whole keyspace stays put; the moved value shows the state-transfer problem directly. A negative Java hash is legal, and `floorMod` normalizes the index. The `%` operator would return a negative remainder for some values, which is not a valid array or shard index.
 
-![Figure 8.2: Clients with mismatched ownership views can write separate copies of one SKU.](../figures/ch08-topology-mismatch.svg)
+Figure 8.2 follows the moved `SKU-43`: a three-shard view selects shard 0, while a four-shard view selects shard 3. Each owner's local lock can work as designed while the overall single-owner invariant fails.
+
+![Figure 8.2: Different shard counts route SKU-43 to separate owners; local locks do not coordinate them.](../figures/ch08-topology-mismatch.svg)
 
 ### Staleness, Heartbeats, and Stable IDs
 

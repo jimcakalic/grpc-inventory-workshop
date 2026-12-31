@@ -32,7 +32,9 @@ The result records can validate their own data too. `Reserved` must not report a
 
 ### Architecture Seam Sketch
 
-![Figure 3.1: Encapsulated InventoryItem aggregate emitting sealed outcomes and immutable mementos.](../figures/ch03-ask-dont-tell.svg)
+Figure 3.1 shows `reserve(command)` returning either `Reserved` or `InsufficientStock`; a separate `snapshot()` call returns the item memento. Duplicate detection belongs to a later retry policy, not this chapter's aggregate.
+
+![Figure 3.1: An InventoryItem accepts a command, returns one of two outcomes, and supplies a separate snapshot.](../figures/ch03-ask-dont-tell.svg)
 
 ### Step-by-Step Implementation Guide
 
@@ -123,13 +125,20 @@ The listing makes the item the sole writer of `availableQuantity`; `snapshot()` 
 
 ### Sealed Outcomes and Exhaustive Switching
 
-The sealed declaration limits which types can implement `ReservationOutcome`. A caller is not forced to inspect the outcome: it can ignore a return value or use a permissive `default`. The compiler helps when code chooses an exhaustive `switch` expression over the sealed hierarchy and lists all permitted variants. If Chapter 4 adds a `Conflict` outcome, such a switch expression must be updated or compilation fails. That is a useful local check, not proof that every caller considered business meaning.
+The sealed declaration limits which types can directly implement `ReservationOutcome`; it does not itself require a caller to inspect the returned value. A caller can ignore the result or use a catch-all `default`. When an exhaustive `switch` expression handles the permitted variants without a `default`, the compiler can check completeness against the hierarchy available at compilation. If a later exercise adds a `Conflict` variant and recompiles that switch against the revised hierarchy, the switch needs another case or an appropriate `default`. This is a useful source-level check, not proof that every caller considered business meaning. Separately compiled code is not automatically rechecked: a previously exhaustive switch may throw `MatchException` when it encounters a newly added variant at runtime, as the [Java 21 pattern-switch guidance](https://docs.oracle.com/en/java/javase/21/language/pattern-matching-switch.html) explains.
 
 Expected business results belong in the outcome hierarchy; malformed command construction and wrong-SKU ownership are invalid arguments and may be rejected before mutation. This distinction keeps ordinary stock insufficiency from being confused with a programming or routing defect. Do not use exceptions for every expected result, and do not use a boolean that erases which result occurred.
 
 ### Trade-Offs and Limits
 
 An aggregate can look verbose beside a mutable bean with setters, but the extra command, memento, and outcome types mark where intent enters, state leaves, and decisions are reported. This makes changes reviewable and tests precise. The cost is real: every new outcome requires mapping at adapters and updating exhaustive switch expressions. A single-SKU object also does not by itself provide atomicity across multiple SKUs or thread safety; later chapters add concurrency and idempotency at the appropriate boundaries.
+
+### Note on Gradual Release
+Starting in **Chapter 4**, the book relaxes step-by-step code walkthroughs. You will receive clear invariants, architectural guidance, and contract expectations—letting you design and verify the implementation yourself (or in controlled pairing with an AI agent).
+
+Your starting point is your own single-module `suiren-starter` working copy after Chapters 1–3: the lookup contract tests pass, your Chapter 1 coverage floor is active, and your reservation command, item, outcomes, and tests are present. The published starter does not contain those completed exercises, a retry ledger, or the workshop reactor. The verification gate below checks your own starter root without changing the original contract tests.
+
+Before Chapter 4, choose the design-only, starter-implementation, or reference-inspection route described in **How to Use This Book** and its Chapter 4 brief. The pinned workshop is a separate `com.workshop.*` reference, not your next starter module. Chapter 4 names the files and a runnable reference test route; Chapter 12 explains a possible staged extraction rather than assuming it has already happened.
 
 ### Recap
 
@@ -147,9 +156,6 @@ An aggregate can look verbose beside a mutable bean with setters, but the extra 
 3. When does a sealed `ReservationOutcome` let the compiler detect a missing result case, and why does that not force every caller to handle it?
 4. What must `InventoryItem` do when a valid `ReserveCommand` names a different SKU, and why should stock remain unchanged?
 
-### Note on Gradual Release
-Starting in **Chapter 4**, the book relaxes step-by-step code walkthroughs. You will receive clear invariants, architectural guidance, and contract expectations—letting you design and verify the implementation yourself (or in controlled pairing with an AI agent).
-
 ### Further Reading & References
 * Fowler, M. (2018). *Refactoring: Improving the Design of Existing Code* (2nd ed.). Addison-Wesley.
 * Gamma, E., Helm, R., Johnson, R., & Vlissides, J. (1994). *Design Patterns: Elements of Reusable Object-Oriented Software*. Addison-Wesley.
@@ -164,4 +170,4 @@ Implement `ReservationOutcome`, `ItemSnapshot`, and `InventoryItem` in `org.suir
 For `SKU-42` with eight units, record the resulting snapshot and outcome for quantities 3 and 9. Then route a valid command for `SKU-99` to the `SKU-42` item and explain why this is an ownership error rather than insufficient stock. Identify one test that proves stock was unchanged after each rejected operation. Finally, place a mutable list inside a hypothetical snapshot record and describe what defensive-copy rule would make that memento safe to share.
 
 ## Verification Gate
-Run `mvn -B -fae clean verify` and confirm all tests pass and PMD reports zero violations.
+From your `suiren-starter` root, run `mvn -B -fae clean verify`. Confirm all tests pass, PMD reports zero violations, and the coverage floor you added in Chapter 1 remains active and passes; do not modify the original lookup contract tests.

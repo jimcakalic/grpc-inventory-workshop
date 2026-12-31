@@ -11,40 +11,40 @@ After this chapter, you should be able to trace a blocking lookup across the gRP
 
 In your first Java course, you learned to break a program into methods. Calling `checkStock("SKU-42")` feels instant and reliable: Java pushes arguments onto the current thread's call stack, runs the code inside the same JVM process, and either hands back a return value or throws an exception. Both caller and callee share the same memory, the same clock, and the same fate.
 
-A distributed system breaks every one of those assumptions. When a **client** calls a **server** across a network, it makes a **Remote Procedure Call (RPC)**. In **gRPC**, that call looks like a normal Java method in your editor, but underneath it crosses three distinct layers: your Java/Protobuf message, an **HTTP/2** stream, and a **TCP** network socket—with **operating-system buffers** sitting between every handoff.
+A remote call crosses process and network boundaries that a local call does not. When a **client** calls a **server** across a network, it makes a **Remote Procedure Call (RPC)**. In **gRPC**, that call looks like a normal Java method in your editor, but its message is serialized, carried on an **HTTP/2** stream, and transported as bytes over **TCP**. Application, transport, and operating-system buffers can separate these stages; not every handoff is an OS socket buffer.
 
 ### Foundations Primer: Buffering, TCP, HTTP/2, and gRPC
 
 Before you can reason about gRPC timeouts or retries, you need to understand how **buffers** change delivery guarantees:
 
-1. **Socket send and receive buffers (why writes return before the server runs):** When your client writes bytes to a TCP socket, the OS kernel copies them into a **client send buffer** (and on the other side, the remote OS kernel places arriving segments into a **server receive buffer**). A successful write or TCP ACK only proves buffering and transport transfer—it does **not** prove the server's Java thread dequeued the bytes, ran the handler, or committed state.
-2. **Buffer pressure and head-of-line effects:** If a server is slow or paused, its receive buffer fills up, TCP flow control (`rwnd` / windowing) slows the sender, and in-flight requests sit queued in memory. Under HTTP/2, flow-control windows also exist per stream and per connection, so a stalled stream can delay neighboring work if you are not careful.
-3. **TCP is a byte-stream transport, not an RPC guarantee:** TCP reorders and retransmits segments to deliver an ordered byte stream, then emits a **TCP ACK** at the kernel layer. Application-level completion only happens when the server sends the gRPC reply and trailers back.
-4. **HTTP/2 multiplexes many RPCs over one TCP connection:** gRPC frames messages into independent HTTP/2 streams over a persistent connection pool owned by **`ManagedChannel`**. Reusing one channel avoids repeated handshakes and socket churn.
-5. **gRPC deadlines are enforced by a local timer on the client:** `.withDeadlineAfter(2, TimeUnit.SECONDS)` starts a local countdown and propagates the remaining budget in HTTP/2 headers. If the timer expires before the reply finishes arriving, the client aborts waiting and throws **`StatusRuntimeException`** with **`DEADLINE_EXCEEDED`**.
+1. **Local writes and peer acknowledgement are different events:** A successful socket write means the local operating system accepted the reported bytes for sending; it does not establish that the peer received them. A TCP acknowledgement reports receipt of a range of byte sequence space by the peer TCP stack, not that the server application read it, ran its handler, or committed state. A gRPC API accepting a message is not itself a socket-write or peer-delivery acknowledgement.
+2. **Buffer pressure and head-of-line effects:** If a server reads slowly, receive buffers can fill and TCP receive-window flow control can slow the sender. HTTP/2 also has stream-level and connection-level flow-control windows. Streams have separate logical messages, but shared connection limits and TCP packet loss can still delay neighboring work; none of these mechanisms is an application-wide memory bound.
+3. **TCP is a byte stream, not an RPC result:** TCP delivers bytes in order to the receiving application, retransmitting as needed while the connection remains viable. Acknowledgements describe transport progress, not the business result. Separately, a server can finish its work and send a reply and final status; the client knows the RPC's result only if it receives and processes an appropriate response and status.
+4. **HTTP/2 multiplexes RPCs on connections:** gRPC encodes messages with its own length prefix, carries them in HTTP/2 DATA frames, and writes the resulting bytes to the transport. One HTTP/2 connection can carry multiple RPC streams. A `ManagedChannel` can manage zero or more connections, select among endpoints, and reconnect; reuse is encouraged but does not promise a single permanent socket or a pool. DATA-frame and gRPC-message boundaries need not coincide.
+5. **A client deadline bounds the whole RPC:** `.withDeadlineAfter(2, TimeUnit.SECONDS)` creates a deadline on the derived stub before the call. gRPC transmits the remaining budget as timeout metadata when the request is sent. If the client's deadline expires first, the blocking call reports `DEADLINE_EXCEEDED`; server work may continue unless it cooperates with cancellation. Application code can also return that status, so the status alone does not identify its source.
 
 ![Figure 1.1: TCP byte-stream delivery vs. RPC application completion.](../figures/ch01-tcp-vs-rpc.svg)
 
 ![Figure 1.2: Three failure windows when DEADLINE_EXCEEDED fires on the client.](../figures/ch01-deadline-windows.svg)
 
-![Figure 1.3: The gRPC-over-HTTP/2-over-TCP protocol stack owned by ManagedChannel.](../figures/ch01-http2-grpc-stack.svg)
+![Figure 1.3: The gRPC-over-HTTP/2-over-TCP protocol stack on an example connection.](../figures/ch01-http2-grpc-stack.svg)
 
-![Figure 1.4: Life of a unary gRPC request across client/server buffers and layers.](../figures/ch01-request-sequence.svg)
+![Figure 1.4: An illustrative unary request moves from the stub through client framing and the two TCP endpoints to server execution; a TCP acknowledgement is separate from the reply and final status.](../figures/ch01-request-sequence.svg)
 
 ### Worked Lookup Trace: `SKU-42`
 
-Start with the call site and follow one concrete lookup. In the completed Chapter 1 implementation, `GrpcInventoryClient.lookupStock("SKU-42")` validates its input, builds a `LookupStockRequest`, and invokes a blocking stub. The blocking call does not mean the network is synchronous in the same way as a local Java method: the caller's thread waits while gRPC serializes the request and hands it to the channel. The channel owns connection management and can carry many HTTP/2 RPC streams over one TCP connection.
+Start with the call site and follow one concrete lookup. In the completed Chapter 1 implementation, `GrpcInventoryClient.lookupStock("SKU-42")` validates its input, builds a `LookupStockRequest`, and invokes a blocking stub. The caller's thread waits while gRPC serializes the request and manages transport work independently. For this illustration, assume the channel selects one established HTTP/2-over-TCP connection; multiple RPC streams can share it. A channel can instead have no ready connection, manage more than one, or reconnect.
 
-The request passes through several queues. A successful write into a client-side buffer only means the next layer accepted bytes. TCP acknowledges byte ranges; it does not acknowledge the inventory method's business result. The server runtime later reads a complete HTTP/2 message, decodes the protobuf request, and schedules the generated service method. The handler then reads inventory and returns a protobuf reply. The client adapter can construct a `LookupOutcome` only after that reply is delivered and decoded.
+The request passes through several queues. The runtime first serializes and length-prefixes the gRPC message, then packages request headers and message bytes into HTTP/2 frames before the transport writes bytes to the socket. A successful local write reports acceptance by the local OS; a later TCP acknowledgement indicates peer TCP receipt of the acknowledged bytes, not execution. Neither event guarantees that the full request reached the server application. The server runtime reads the byte stream, processes HTTP/2 frames, reconstructs the gRPC message, decodes the protobuf, and dispatches the service method. The handler reads inventory and returns a reply; its runtime sends the response and final status. On successful completion the blocking stub returns the decoded reply, which the adapter maps to a `LookupOutcome`. Figure 1.4 depicts one possible ordering, not a promise that an acknowledgement precedes handler execution; a client deadline can expire at any point in this path.
 
 The three starter tests make this path concrete. The first server is seeded with `SKU-42 -> 7` and the test expects `Found("SKU-42", 7)`. The second server is reachable but has no matching SKU, so it returns a normal reply that maps to `NotFound`. The third test creates a channel for a name with no server; it expects an `Unavailable` outcome. The tests deliberately do not require a TCP socket, and the third only asserts the outcome type rather than a particular status string. They validate mapping behavior, not real-network buffering or a particular two-second deadline.
 
 Because **buffers decouple sending from executing**, all three failure windows in Figure 1.2 look identical from the client's deadline timer:
-* **Window A (before arrival):** DNS failure, refused connection, or dropped packets never filled the server receive buffer.
-* **Window B (during execution):** Bytes entered the server buffer, and the handler is still queued or running when the client's timer fires.
-* **Window C (reply lost):** The server already executed and committed, and the response frames were lost or delayed in transit.
+* **Window A (before arrival):** The request is delayed or lost before the server receives it; the handler has not run. A refused connection can instead produce an earlier `UNAVAILABLE` status rather than a deadline.
+* **Window B (processing):** The server received the request, but the handler is queued or still running when the client's timer fires. It may subsequently finish.
+* **Window C (reply delayed or lost):** The server already completed the operation, but the reply has not reached the client in time. For a mutation, completion may have included a state change.
 
-For a **read-only** lookup like `LookupStock`, retrying after `DEADLINE_EXCEEDED` is safe. For a **state-changing write** like `ReserveStock` (Chapter 2 and Chapter 4), buffer/reply ambiguity is why blind retries require an **idempotency key**.
+For a **read-only** lookup like `LookupStock`, a retry does not repeat a stock mutation, though it may observe a newer value and still needs a bounded policy. For an ambiguous **state-changing** reservation, a retry can repeat an effect; a suitably scoped idempotency key and server-side outcome record can make retries safe under the contract and retention assumptions developed in Chapter 4. A key alone is not a guarantee.
 
 ### Trade-Offs and Limits
 
@@ -56,11 +56,11 @@ A blocking stub is appropriate for the starter because it makes the three adapte
 * **Facade & Adapter Patterns (Gamma et al., 1994):** Wrap the generated gRPC stub inside `org.suiren.client.GrpcInventoryClient`, translating wire replies and `StatusRuntimeException` into `org.suiren.domain.LookupOutcome`.
 * **Single Responsibility Principle (SRP) (Martin, 2003):** Callers change when business workflows change; `GrpcInventoryClient` changes when gRPC transport or deadline configuration changes.
 * **Information Hiding (Parnas, 1972):** Callers depend only on `InventoryClient` and `LookupOutcome`. Zero `io.grpc.*` or `com.google.protobuf.*` imports leak into `org.suiren.domain`.
-* **Fail-Fast & Explicit Failure Modeling:** Returning `null` from a `catch` block hides *why* a call failed and invites `NullPointerException`. Returning a Java 21 `sealed interface` forces every caller to handle `Found`, `NotFound`, and `Unavailable`.
+* **Fail-Fast & Explicit Failure Modeling:** Returning `null` from a `catch` block hides *why* a call failed and invites `NullPointerException`. A Java 21 `sealed interface` names the permitted outcome types, such as `Found`, `NotFound`, and `Unavailable`. An exhaustive switch can receive a compile-time completeness check, but callers can ignore the result or use a catch-all; the type does not force every caller to handle each outcome meaningfully. Chapter 3 examines that distinction.
 
 ### Architecture Seam Sketch
 
-![Figure 1.5: Crossing the network boundary through an InventoryClient adapter seam.](../figures/ch01-rpc-boundary.svg)
+![Figure 1.5: A caller uses the InventoryClient contract; GrpcInventoryClient implements it and translates gRPC replies and statuses into domain outcomes.](../figures/ch01-rpc-boundary.svg)
 
 ### Step-by-Step Implementation Guide
 
@@ -178,6 +178,8 @@ The threshold is a floor for future changes, not permission to stop testing once
 * Gamma, E., Helm, R., Johnson, R., & Vlissides, J. (1994). *Design Patterns: Elements of Reusable Object-Oriented Software*. Addison-Wesley.
 * gRPC Authors. (n.d.). *Core concepts, architecture and lifecycle*. <https://grpc.io/docs/what-is-grpc/core-concepts/>
 * gRPC Authors. (n.d.). *Deadlines*. <https://grpc.io/docs/guides/deadlines/>
+* gRPC Authors. (n.d.). *gRPC over HTTP/2*. <https://github.com/grpc/grpc/blob/master/doc/PROTOCOL-HTTP2.md>
+* gRPC Authors. (n.d.). *Performance Best Practices*. <https://grpc.io/docs/guides/performance/>
 * Martin, R. C. (2003). *Agile Software Development, Principles, Patterns, and Practices*. Pearson.
 * Parnas, D. L. (1972). On the criteria to be used in decomposing systems into modules. *Communications of the ACM*, 15(12), 1053-1058.
 :::

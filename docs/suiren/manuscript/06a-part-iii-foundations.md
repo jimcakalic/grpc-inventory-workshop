@@ -65,16 +65,18 @@ Choose an RPC shape for the conversation, not because “streaming is faster”:
 
 | Shape | Workshop example | Message direction |
 | :--- | :--- | :--- |
-| Unary | Inspect or reserve one product | One request, one response |
+| Unary | `CreateProduct`, `Release` | One request, one response |
 | Server streaming | `ListProducts` | One request, a response sequence |
-| Client streaming | `ReplenishInventory` | A request sequence, one summary after client half-close |
+| Client streaming | `Replenish` | A request sequence, one summary after client half-close |
 | Bidirectional streaming | `StreamOrders` and `MultiplexedSession` | Independent request and response sequences |
+
+These names come from the workshop's `proto/src/main/proto/inventory.proto`; the fresh starter has a smaller contract. The workshop sends reservation commands within its bidirectional RPCs, not through a unary reservation RPC.
 
 Each gRPC stream has terminal signals and callback ownership. `onError` and `onCompleted` terminate a direction; in a bidirectional call, a client's `onCompleted()` half-closes its request side but does not inherently mean the server has already sent every response. Implementations of `StreamObserver` are not generally safe for concurrent calls: serialize `onNext` with terminal callbacks for each observer, and make cleanup idempotent when cancellation and completion race.
 
-`request(n)` is **inbound demand**: a consumer tells gRPC how many more messages it is prepared to receive on that direction. On a server, manual inbound flow control can disable automatic requests and replenish credits after processing. It does not tell a producer how many response messages its peer can accept. For outbound messages, `CallStreamObserver.isReady()` and `setOnReadyHandler()` signal when the transport can accept more without growing its internal outbound buffer. Even then, an application queue in front of the observer must have a finite capacity and a policy for saturation or cancellation.
+`request(n)` is **local inbound demand**: a consumer asks its local gRPC runtime to deliver up to `n` more messages to its inbound observer. On a server, manual inbound flow control can disable automatic requests and replenish demand after processing. This Java API call is not itself an HTTP/2 message sent to the peer. The transport separately manages HTTP/2 stream and connection byte windows, including `WINDOW_UPDATE` frames; do not assume one such frame per requested message. For outbound messages, `CallStreamObserver.isReady()` and `setOnReadyHandler()` provide a local advisory signal about avoiding excessive internal buffering, not a peer-issued message quota. Even then, an application queue in front of the observer needs a finite capacity and a policy for saturation or cancellation.
 
-![Figure P3.3: Inbound request credits and outbound readiness govern opposite directions; application-owned queues need their own capacity.](../figures/part3-foundations-stream-directions.svg)
+![Figure P3.3: Illustrative manual inbound demand and outbound readiness are local gRPC-Java signals; HTTP/2 byte windows and application queue bounds are separate.](../figures/part3-foundations-stream-directions.svg)
 
 ### What the Workshop Currently Bounds
 

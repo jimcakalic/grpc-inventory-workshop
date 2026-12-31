@@ -35,7 +35,9 @@ Assume the SKU has ten available units and the server accepts the command. The t
 
 If the retry changes quantity to five but keeps `K1`, a well-defined API returns a conflict. It must not replay `Reserved(8)` as though quantity five had succeeded, and it must not treat a changed command as an independent reservation. If the original command was rejected for insufficient stock, the API also needs to define whether that rejection is recorded and replayed or reevaluated later after replenishment. There is no universal answer; a payment-like command often freezes a decision for a key, while a reservation API could deliberately define a retry as a new decision only after expiry. State that choice.
 
-![Figure 4.1: A retry returns a recorded result only when the scoped key and command identity match.](../figures/ch04-idempotency-replay.svg)
+This proposed reservation contract uses server-side deduplication because repeating the subtraction is not naturally idempotent and the client cannot determine from a lost reply whether it already happened. Not every retry requires a retry ledger: a read-only lookup can be repeated without deducting stock, and an operation explicitly designed to set a value to the same value may have an idempotent intended effect. Repeated reads can return newer data, and even an idempotent state effect does not guarantee identical responses or eliminate other side effects. Other contracts may use conditional updates or reconciliation; specify their behavior and failure limits rather than assuming a key is universally required.
+
+![Figure 4.1: Under the proposed contract, a retry returns a recorded result only when its scoped key and command identity match.](../figures/ch04-idempotency-replay.svg)
 
 ### Scope, Fingerprints, and Retention
 
@@ -48,6 +50,14 @@ Retention is a public behavior, not a cleanup implementation detail. The worksho
 `InventoryStockMutator` builds an internal key from movement type, SKU, quantity, expected version, and the caller's key. `InventoryProductMutator` similarly includes product data. `IdempotencyTracker.executeOnce` serializes equal internal keys and records an `Applied` snapshot, but not every rejected outcome. Because changed request fields produce a different internal key, the current workshop does not detect reuse of the same caller key with a different payload as a conflict. A successful duplicate returns a `Duplicate` snapshot result, not necessarily the exact original sealed outcome. The code therefore demonstrates duplicate suppression for matching successful commands, not the stronger conflict-and-exact-response contract proposed by this chapter.
 
 This distinction matters to your exercise. A production-grade record can be keyed by `(scope, caller key)` and store the fingerprint and response separately. The current workshop chooses a composite internal key instead. Do not silently call these equivalent. A request can be sent to a different shard after topology changes; a shard-local record only protects the owner that has it, so routing and ownership must keep retries on the right state owner or use a shared/fenced coordination mechanism.
+
+### Reading the Reference as Evidence
+
+Your Chapter 3 `suiren-starter` working copy has the item and its tests, but no retry ledger from the published baseline. In the separate pinned workshop, `inventory-server/src/main/java/com/workshop/inventory/server/domain/InventoryStockMutator.java` constructs the internal key and calls `IdempotencyTracker.java`. The corresponding `inventory-server/src/test/java/com/workshop/inventory/server/domain/IdempotencyTrackerTest.java` tests the tracker directly, without exercising a real remote call.
+
+In `recordsReplaysExpiresAndAllowsACommandAgain`, a controlled clock starts at a known instant. The test executes a supplier that returns an `Applied` snapshot, observes that a second execution under the same internal key returns `Duplicate`, advances the clock six minutes past a five-minute retention window, and observes an `Applied` result again. This is a useful, repeatable example of replay and expiry without sleeping. The snapshot is supplied by the test: this particular case does not prove stock was deducted once, nor does it test what happens when two threads arrive simultaneously.
+
+The test calls the tracker with one already-constructed internal key. It therefore cannot establish that the mutator detects a changed quantity under the same *caller* key; in fact, that change forms a different internal key in the current implementation. A stronger design needs a test through its own public boundary that sends the same caller key with different effect-bearing fields and asserts both conflict and unchanged stock. A concurrency test needs controlled overlapping attempts and a state assertion as well as result assertions; seeing one `Duplicate` in a sequential test is not evidence that concurrent independent keys preserve the stock invariant. These distinctions make the reference a starting point for investigation, not a hidden solution to the proposed contract.
 
 ### Retry Budgets and Status Policy
 
@@ -67,7 +77,9 @@ Keep stream reconnection separate from command retry. Reopening a bidirectional 
 | Recording the key after changing stock | A process failure between those actions permits a second effect | Commit state and retry record at one defined boundary |
 | Assuming a five-minute TTL caps memory | Unique expired entries can remain indefinitely | Add cleanup or a bounded store and document early-eviction semantics |
 
-![Figure 4.2: A lost reply leaves the client uncertain; the retry record, not the timeout, resolves a later attempt.](../figures/ch04-lost-ack-ambiguity.svg)
+Figure 4.2 compares two histories that produce the same client timeout. If the first request never reached the server, an identical retry may be its first execution, subject to validation and current stock. If the server already applied it, an exact retry at the same owner can receive the workshop's `Duplicate` snapshot when the successful record is still retained. A timeout alone cannot tell the client which history occurred; an expired or unavailable record cannot supply the earlier decision.
+
+![Figure 4.2: A never-received request can execute on retry; a retained matching success can yield a duplicate snapshot.](../figures/ch04-lost-ack-ambiguity.svg)
 
 ### Trade-Offs and Limits
 
@@ -94,12 +106,14 @@ Storing full responses costs space and couples the record format to the API; sto
 
 1. What can an at-most-once attempt policy guarantee, and what progress can it fail to make?
 2. What should a strong API do if `K1` first reserves quantity 2 and later arrives with quantity 5?
-3. Why is server-side deduplication required if clients are allowed to retry?
+3. Under the proposed contract, why retain a server-side retry record for an ambiguous reservation retry, and how does that differ from retrying a naturally idempotent operation?
 4. Does the workshop's five-minute lazy expiry guarantee a bounded retry map? Why or why not?
 
 ## Cleanroom Brief
 
 Design a stronger reservation idempotency contract with scoped caller keys, canonical command fingerprints, atomic state and record updates, a defined policy for rejected outcomes, conflict reporting, and explicit expiry. Clearly label which behavior exists in the workshop and which behavior your exercise adds.
+
+Choose a design-only, starter-implementation, or reference-inspection route as described in **How to Use This Book**. Identify the repository and starting revision in your evidence; the reference is not a substitute for implementing a required exercise.
 
 ## Invariants
 
@@ -142,4 +156,10 @@ A set of previously seen keys is not enough: it loses the original outcome, has 
 
 ## Verification Gate
 
-Run the applicable tests for duplicate, conflict, retention, and concurrency semantics. Run `mvn -B -fae clean verify` when the exercise implementation is complete; report the actual PMD and JaCoCo configuration rather than claiming the current workshop enforces behavior it does not.
+For **design-only**, submit a decision table, ownership sketch, and expected replay, conflict, rejection, expiry, and concurrency tests; report that the design is unverified. For **reference inspection**, record the source and test paths, observed replay and expiry, and the proposed claims that the test does not establish. From the workshop root, run the server and prerequisite modules' tests:
+
+```bash
+mvn -B -fae -pl inventory-server -am test
+```
+
+That test-phase checkpoint is not the full PMD/JaCoCo gate. For **starter implementation**, add your own tests for those cases, using an injected clock for expiry, and run `mvn -B -fae clean verify` from the starter root. Keep `UnaryLookupContractTest` unchanged and confirm PMD and your Chapter 1 coverage floor pass. Report the repository, revision, tests, and gates actually run; the other routes do not satisfy an instructor's implementation requirement.

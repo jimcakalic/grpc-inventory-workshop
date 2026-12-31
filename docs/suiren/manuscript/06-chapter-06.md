@@ -26,7 +26,7 @@ The current persistent wrapper uses one `ReentrantLock` for mutation ordering. A
 1. `PersistentInventoryStore` acquires its commit lock and checks whether a prior journal failure has disabled writes.
 2. The in-memory delegate applies the operation to its ledger and records an eligible successful idempotency snapshot.
 3. Still under the lock, the wrapper exports product snapshots and unexpired retry records as one `InventoryStoreState`.
-4. `InventorySnapshotJournal` creates parent directories and a temporary file beside the target, writes the complete properties representation, and calls `FileChannel.force(true)` on that temporary file.
+4. `InventorySnapshotJournal` creates a temporary file beside the target, writes the properties through `Files.newOutputStream`, and closes that stream. It then opens a separate `FileChannel` on the temporary file and calls `force(true)`.
 5. It calls `Files.move` with `ATOMIC_MOVE` and `REPLACE_EXISTING`; only after the wrapper returns does the mutation method return its success to the RPC adapter.
 
 The lock gives one process an ordered sequence: a later mutation cannot write its snapshot before an earlier mutation finishes its write. This is a conservative and understandable commit protocol, but it serializes mutations to unrelated SKUs and holds a global lock during file I/O. If persistence were moved to an asynchronous writer, the design would need ordered sequence numbers, a serialized commit queue, or another protocol so a late older snapshot cannot replace a newer one. “Keep I/O out of locks” is a useful default, not permission to discard commit ordering.
@@ -35,11 +35,11 @@ The lock gives one process an ordered sequence: a later mutation cannot write it
 
 ### Process Failure, Atomic Move, and Storage Durability
 
-Writing directly over the only snapshot file can expose a truncated file if application termination interrupts the write. A temporary file in the same parent directory avoids modifying the visible target until the new bytes are ready. `FileChannel.force(true)` requests that file content and metadata be forced; Java SE documents a guarantee when the file is on a local storage device. The journal then requests atomic replacement.
+Writing directly over the only snapshot file can expose a truncated file if application termination interrupts the write. A temporary file in the same parent directory avoids modifying the visible target until the new representation has been written. The current journal writes through `Files.newOutputStream`, closes that stream, then opens a separate `FileChannel` and calls `force(true)`. Java SE 21 describes its local-storage guarantee for changes made to the file since that channel was created. Because the channel is opened after the stream writes, this call does not establish that those earlier writes were forced; that limitation is not evidence that data loss was observed. A design that writes through the same channel it later forces would bring those writes within the API's stated local-storage guarantee. The journal then requests atomic replacement.
 
 `ATOMIC_MOVE` is not a universal promise. Java SE specifies that the provider either performs an atomic filesystem operation or throws `AtomicMoveNotSupportedException`; with `ATOMIC_MOVE`, other move options are ignored, and behavior when the destination exists is implementation-specific. The current code does not fall back to a non-atomic copy. Keeping the temp file beside the target makes a same-file-store move more likely, but does not prove a provider supports it.
 
-Even when the move is atomic to observers, that statement concerns the namespace transition, not every power-loss scenario. The code forces the temporary file but does not separately force the parent directory entry after the move. Java's portable API therefore does not justify a blanket guarantee for every filesystem, controller, remote volume, or sudden power loss. State what was tested: a local restart/replay against the configured filesystem, not universal hardware durability.
+Even when the move is atomic to observers, that statement concerns the namespace transition, not every power-loss scenario. The code invokes `force(true)` on a channel opened after the temporary file was written through a stream, so the API contract does not establish that those earlier stream writes were forced. The code also does not separately force the parent directory entry after the move. Java's portable API therefore does not justify a blanket guarantee for every filesystem, controller, remote volume, or sudden power loss. State what was tested: a local restart/replay against the configured filesystem, not universal hardware durability.
 
 ![Figure 6.2: Temporary-file replacement preserves the previous visible snapshot until a supported atomic move.](../figures/ch06-atomic-rename.svg)
 
@@ -60,15 +60,15 @@ This is validation, not a general schema migration framework. A future format 2 
 | Failure point | Visible journal target | In-memory delegate | What a later process can restore |
 | :--- | :--- | :--- | :--- |
 | Before a temporary file is fully written | Prior target remains | Mutation already ran | Prior committed state; the client may not know whether the new mutation took effect before termination |
-| After the temp file is forced but before move | Prior target remains; a pending temp may be left behind | Mutation already ran | Prior committed state; startup reads the target, not the pending temp |
-| After successful move but before the RPC reply arrives | New complete target is visible | Mutation ran | New state and eligible retry record, if the file system exposes the moved file after restart |
+| After `force(true)` returns on the separately opened channel but before move | Prior target remains; a pending temp may be left behind | Mutation already ran | Prior committed state; the separate-channel call does not establish that earlier stream writes were forced, and startup reads the target, not the pending temp |
+| After successful move but before the RPC reply arrives | New target is visible to the running process | Mutation ran | The new state and eligible retry record may be restored if the moved file is exposed and valid after restart; the current force sequence does not establish that earlier stream writes reached storage |
 | Provider rejects `ATOMIC_MOVE` | Code reports a persistence failure and does not fall back | Mutation already ran | The prior target is expected to remain for a rejected operation; the running store is poisoned and does not roll back its delegate |
 
 The table separates three states that are often collapsed: what the caller observed, what the in-memory process changed, and what the journal can restore. For example, “the client timed out” cannot tell whether the move happened. The idempotency record resolves a later retry only if it was included in the replacement snapshot and the same store owner is used. If a durable commit fails while the process remains live, the current wrapper rejects later mutations, but `inspect` and `list` can still read the delegate's uncommitted state. That behavior is why the exercise asks separately about next writes and reads.
 
 ### Acknowledgement and Write Failure
 
-The wrapper acknowledges a successful changed mutation only after its synchronous journal write returns. A write failure is surfaced as `IllegalStateException`; the wrapper remembers the failure and later mutations and `flush()` fail closed. However, the delegate mutation happened before the write. The wrapper does not roll that in-memory change back, and its current `inspect` and `list` methods do not check the failure flag. The live process may therefore expose a state that was not committed to the journal even though the mutating RPC received an error. This is not a transaction spanning memory and disk.
+The wrapper acknowledges a successful changed mutation only after its synchronous journal write and replacement call return. That ordering does not prove that the current separate-channel `force(true)` covered the earlier stream writes or that every storage layer has durably retained them. A write failure is surfaced as `IllegalStateException`; the wrapper remembers the failure and later mutations and `flush()` fail closed. However, the delegate mutation happened before the write. The wrapper does not roll that in-memory change back, and its current `inspect` and `list` methods do not check the failure flag. The live process may therefore expose a state that was not committed to the journal even though the mutating RPC received an error. This is not a transaction spanning memory and disk.
 
 A stronger design could stage a candidate state, persist it before publishing it, or restore the last committed memento and make all reads unavailable after an uncertain write. Each choice changes latency and concurrency. The current test verifies that later writes fail after a persistence error; it does not prove rollback or that reads are fenced. A chapter exercise should name this limitation and test the policy it proposes.
 
@@ -86,7 +86,7 @@ Whole-state snapshots are simple to inspect and restore, but their write cost gr
 
 - Persist products, versions, and retry records together, including original retry timestamps.
 - Capture a coherent memento and preserve mutation/write order before acknowledging success.
-- The workshop writes a forced sibling temp file and requests atomic move; provider support and power-loss guarantees are qualified.
+- The workshop writes a sibling temp file through a stream, then calls `force(true)` on a separately opened channel; Java SE does not establish that this forces the earlier stream writes. Atomic-move support and power-loss guarantees are separately qualified.
 - Persistence failure occurs after in-memory mutation in the current wrapper; it is not rollback, and reads are not fenced by the failure flag.
 - Local storage supports single-owner restart recovery, not replication or automatic cross-host failover.
 
@@ -111,7 +111,7 @@ Persist and restore product balances, reserved/allocated quantities, versions, a
 
 ## Invariants
 
-- A successful durable mutation is acknowledged only after the complete state snapshot write returns.
+- In the current opt-in implementation, acknowledgement follows the snapshot write and replacement call returning; that is not proof that the separate-channel force covered earlier stream writes or that all storage failures are survived.
 - Restart restores product state, versions, and original retry timestamps from one state memento.
 - A failed replacement does not intentionally overwrite the prior visible target; provider-specific atomic move support is an explicit prerequisite.
 - No exercise claims rollback, power-loss durability, replication, or failover unless its implementation and test establish that scope.
@@ -149,7 +149,7 @@ Adding a serializer annotation to a domain object does not define a coherent com
 ## Tiered Hints
 
 1. Treat product and retry records as one versioned `InventoryStoreState` memento.
-2. Keep the temporary file beside the target, force the file, request `ATOMIC_MOVE`, and handle unsupported replacement explicitly rather than silently downgrading.
+2. Keep the temporary file beside the target, identify which channel receives writes and which channel is forced, request `ATOMIC_MOVE`, and handle unsupported replacement explicitly rather than silently downgrading. Do not treat the current later-opened channel as proof that earlier stream writes were forced.
 3. Mutation-before-write failure can leave memory and disk divergent; choose rollback, staged publication, or read-unavailable behavior and test it.
 
 ## Verification Gate

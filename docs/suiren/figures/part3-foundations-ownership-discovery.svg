@@ -20,9 +20,9 @@
   <text x="57" y="159" class="small">stable key</text>
   <rect x="255" y="105" width="250" height="72" class="owner" />
   <text x="280" y="136" class="head">floorMod(hash, N)</text>
-  <text x="280" y="159" class="small">pure under fixed N</text>
+  <text x="280" y="159" class="small">Java hash; N = 3</text>
   <rect x="570" y="105" width="155" height="72" class="box" />
-  <text x="595" y="136" class="head">shard 1</text>
+  <text x="595" y="136" class="head">shard 2</text>
   <text x="591" y="159" class="small">logical owner</text>
   <line x1="192" y1="141" x2="252" y2="141" class="arrow" />
   <line x1="507" y1="141" x2="567" y2="141" class="arrow" />
@@ -32,7 +32,7 @@
   <text x="60" y="271" class="head">Registry watch</text>
   <text x="60" y="294" class="small">revision + endpoint set</text>
   <rect x="305" y="240" width="255" height="72" class="box" />
-  <text x="330" y="271" class="head">instance + shard</text>
+  <text x="330" y="271" class="head">instance + shard 2</text>
   <text x="330" y="294" class="small">attributes from snapshot</text>
   <rect x="625" y="240" width="220" height="72" class="owner" />
   <text x="650" y="271" class="head">host : port</text>

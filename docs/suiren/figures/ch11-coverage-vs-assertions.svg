@@ -1,4 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 240" width="760" height="240" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 240" width="760" height="240" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" role="img" aria-labelledby="title description">
+  <title id="title">Figure 11.2: Executed code does not establish a correct reservation result</title>
+  <desc id="description">Both tests reserve two units from an initial stock of eight. A weak test only checks that an outcome is not null and can miss an incorrect remaining quantity of three. A stronger test checks a Reserved outcome with six remaining, the resulting snapshot, and rejection without mutation when stock is insufficient. Coverage alone does not establish these assertions.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
@@ -13,9 +15,9 @@
   <line x1="24" y1="56" x2="736" y2="56" stroke="#cbd5e1" stroke-width="1"/>
   <rect x="24" y="76" width="332" height="118" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
   <text x="190.0" y="98" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">95% Covered, Weak Test</text>
-  <text x="190.0" y="115" text-anchor="middle" font-size="10" fill="#475569">Calls reserve(2) on stock=10</text>
+  <text x="190.0" y="115" text-anchor="middle" font-size="10" fill="#475569">Calls reserve(2) on stock=8</text>
   <text x="190.0" y="130" text-anchor="middle" font-size="9.5" fill="#475569">Asserts only assertNotNull(outcome) -> misses math bug</text><rect x="404" y="76" width="332" height="118" rx="6" fill="#fff7ed" stroke="#9a3412" stroke-width="1.8"/>
   <text x="570.0" y="98" text-anchor="middle" font-size="11.5" font-weight="700" fill="#7c2d12">Meaningful Invariant Test</text>
-  <text x="570.0" y="115" text-anchor="middle" font-size="10" fill="#475569">Calls reserve(2) on stock=10</text>
-  <text x="570.0" y="130" text-anchor="middle" font-size="9.5" fill="#475569">Asserts Reserved(8) + snapshot()==8 + over-reserve rejected</text><text x="380" y="218" text-anchor="middle" font-size="10.5" fill="#475569">JaCoCo shows execution; assertions provide evidence for selected cases.</text>
+  <text x="570.0" y="115" text-anchor="middle" font-size="10" fill="#475569">Calls reserve(2) on stock=8</text>
+  <text x="570.0" y="130" text-anchor="middle" font-size="9.5" fill="#475569">Asserts Reserved(6) + snapshot()==6 + rejection unchanged</text><text x="380" y="218" text-anchor="middle" font-size="10.5" fill="#475569">JaCoCo shows execution; assertions provide evidence for selected cases.</text>
 </svg>

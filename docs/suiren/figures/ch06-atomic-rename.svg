@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 240" width="760" height="240" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif">
+  <title>Figure 6.2: Direct overwrite and temp-file replacement</title>
+  <desc>In-place truncation can leave an incomplete snapshot after application termination. Writing and forcing a sibling temporary file before a provider-supported atomic move preserves the old target until replacement, without guaranteeing power-loss durability.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>

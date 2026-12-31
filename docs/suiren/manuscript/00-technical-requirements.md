@@ -13,14 +13,35 @@ Before you write your first line of gRPC code, verify your local environment and
 
 If `java -version` prints a version lower than 21, install a Java 21 JDK (for example, Eclipse Temurin 21) and confirm `JAVA_HOME` points to it before running Maven.
 
-## Clone the Starter Repository
+## Obtain the Two Repositories
+
+This edition's source examples were checked against these commits, not a moving branch. Start from a parent directory in which neither destination directory already exists. The first checkout is your editable cleanroom project; the second is a separate implementation reference. Git needs network access to clone both repositories, and Maven needs access to its dependencies or a populated local repository.
 
 ```bash
 git clone https://github.com/jimcakalic/suiren-starter.git suiren-starter
+git -C suiren-starter switch -c suiren-work 2463dac9d5e397547709e31cae6c1010d1f1b670
+git clone https://github.com/jimcakalic/grpc-inventory-workshop.git grpc-inventory-workshop
+git -C grpc-inventory-workshop switch -c workshop-reference 19ad164f0c0abd20fa2ef8ae2f99d3d083a97120
+```
+
+The named branches are local to these new clones; they let you keep your changes without changing the published baselines. If a directory or branch already exists, choose another name or use a clean clone rather than overwriting work. To confirm the starting points before editing, run:
+
+```bash
+git -C suiren-starter rev-parse HEAD
+git -C grpc-inventory-workshop rev-parse HEAD
+```
+
+Compare the output with the full commit IDs above. If you have a course archive instead, check its supplied revision against those IDs; ask your instructor when it differs rather than assuming a different version has the same files or results. Newer upstream versions may behave differently.
+
+## Clone the Starter Repository
+
+Enter the starter clone for the initial exercise:
+
+```bash
 cd suiren-starter
 ```
 
-The repository is the public cleanroom baseline. If you have been given a course archive instead, use the directory name created by extracting that archive and continue with the same commands.
+Use the directory created by your archive if you are not using Git. The workshop is a sibling directory, not a module inside the starter; its own root POM and `com.workshop.*` packages are for reference, not a replacement for the `org.suiren` cleanroom project.
 
 ## Record the Intentionally Red Baseline
 
@@ -35,7 +56,7 @@ mvn -B -fae clean verify
 2. Production and test code compile cleanly under Java 21.
 3. **The three `UnaryLookupContractTest` cases fail with `UnsupportedOperationException`** in the intentionally unimplemented `org.suiren.client.GrpcInventoryClient.lookupStock(String sku)`.
 
-That expected red test phase is your **Chapter 1 starting line**, not a successful verification gate. Do not modify `UnaryLookupContractTest` to make it pass. After implementing the adapter in Chapter 1, rerun the command and expect the tests and PMD check to pass. The fresh starter generates a JaCoCo report without enforcing a numeric threshold; Chapter 1 then guides you to establish a measured coverage floor in your own copy.
+That expected red test phase is your **Chapter 1 starting line**, not a successful verification gate. Missing dependencies, an unsupported JDK, Protobuf generation or compilation errors, and failures other than those three exceptions are environment or other failures, not the intended baseline; resolve them before proceeding. Do not modify `UnaryLookupContractTest` to make it pass. After implementing the adapter in Chapter 1, rerun the command and expect the tests and PMD check to pass. The fresh starter generates a JaCoCo report without enforcing a numeric threshold; Chapter 1 then guides you to establish a measured coverage floor in your own copy.
 
 ## Repository Map (Chapter 1)
 

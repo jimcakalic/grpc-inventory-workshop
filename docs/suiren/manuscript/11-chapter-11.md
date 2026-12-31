@@ -63,6 +63,8 @@ Use the same toolchain recorded by the project and run `mvn -B -fae clean verify
 
 When a test fails, classify the failure before editing: compilation, an assertion, environment setup, or a static/coverage gate. Preserve the grading contract. Do not delete assertions, mark tests skipped, add broad suppressions, lower thresholds, or exclude a class to manufacture green output. Fix the behavior or explain why an intentionally red baseline is expected at that stage of the tutorial.
 
+For a PMD finding, first investigate whether the reported code violates a useful rule. Refactor or correct a real violation rather than concealing it. A rule can also report a false positive, or a deliberately retained exception may be justified: record the specific reason and review the decision before using the narrowest applicable suppression. Rerun the configured check and confirm that unrelated findings remain visible. A documented, scoped exception is different from suppressing a real problem simply to make the gate pass. The [PMD suppression guidance](https://pmd.github.io/pmd/pmd_userdocs_suppressing_warnings.html) describes rule-specific alternatives to a broad `@SuppressWarnings("PMD")`.
+
 ### Trade-Offs and Limits
 
 Strict coverage thresholds can encourage tests for small value types and may be expensive for generated artifacts, so generated code is excluded and hand-written code remains accountable. A single `BUNDLE` percentage can hide one weak class behind another well-tested class; reports should be reviewed per package and class even when the check passes. PMD rules can enforce only what they encode. Contract tests can preserve a stable API while missing new failure modes. Quality gates are guardrails and feedback loops, not formal proofs.
@@ -86,7 +88,7 @@ Strict coverage thresholds can encourage tests for small value types and may be 
 
 1. Why can a test suite achieve 95% line coverage and still miss a critical bug?
 2. How does keeping cyclomatic complexity low help both human reviewers and AI coding agents?
-3. Why is refactoring better than adding `@SuppressWarnings("PMD")`?
+3. How should you respond to a real PMD violation versus a documented false positive, and what safeguards apply if suppression is justified?
 4. What does 100% JaCoCo class coverage guarantee about methods and assertions?
 
 ## Cleanroom Brief

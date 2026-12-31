@@ -1,4 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 240" width="760" height="240" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 240" width="760" height="240" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" role="img" aria-labelledby="title description">
+  <title id="title">Figure 4.2: A timeout does not reveal which reservation history occurred</title>
+  <desc id="description">A client sends K1 to reserve two units from ten and observes a timeout. In case A the request never reaches the server, so a retry may be its first execution, subject to validation and current state. In case B the server has committed the reservation and retained its matching successful record; a retry at the same owner within the retention window returns the workshop's duplicate snapshot without a second deduction. Neither outcome follows from the timeout alone.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
@@ -16,15 +18,18 @@
   <text x="111.5" y="119" text-anchor="middle" font-size="10" fill="#475569">Reserve(K1, qty=2)</text>
   <text x="111.5" y="134" text-anchor="middle" font-size="9.5" fill="#475569">starts deadline</text><line x1="199" y1="110" x2="278" y2="110" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
   <text x="238.5" y="103.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">request</text><rect x="282" y="74" width="196" height="56" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
-  <text x="380.0" y="96" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">Case A: Request Lost</text>
-  <text x="380.0" y="113" text-anchor="middle" font-size="10" fill="#475569">Server never sees K1</text>
-  <text x="380.0" y="128" text-anchor="middle" font-size="9.5" fill="#475569">Stock stays 10</text><rect x="282" y="142" width="196" height="56" rx="6" fill="#fff7ed" stroke="#9a3412" stroke-width="1.8"/>
-  <text x="380.0" y="164" text-anchor="middle" font-size="11.5" font-weight="700" fill="#7c2d12">Case B: Reply Lost</text>
-  <text x="380.0" y="181" text-anchor="middle" font-size="10" fill="#475569">Server deducted 2 (8 left)</text>
-  <text x="380.0" y="196" text-anchor="middle" font-size="9.5" fill="#475569">K1 -> Reserved(8)</text><line x1="478" y1="102" x2="540" y2="122" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
-  <text x="509.0" y="105.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">timeout</text><line x1="478" y1="170" x2="540" y2="148" stroke="#9a3412" stroke-width="1.8" marker-end="url(#arrow-ember)"/>
-  <text x="509.0" y="152.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#9a3412">timeout</text><rect x="544" y="88" width="190" height="94" rx="6" fill="#fff7ed" stroke="#9a3412" stroke-width="1.8"/>
+  <text x="380.0" y="94" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">Case A: Request Lost</text>
+  <text x="380.0" y="109" text-anchor="middle" font-size="10" fill="#475569">Server never sees K1</text>
+  <text x="380.0" y="123" text-anchor="middle" font-size="9.5" fill="#475569">Stock stays 10</text><rect x="282" y="142" width="196" height="56" rx="6" fill="#fff7ed" stroke="#9a3412" stroke-width="1.8"/>
+  <text x="380.0" y="160" text-anchor="middle" font-size="11.5" font-weight="700" fill="#7c2d12">Case B: Reply Lost</text>
+  <text x="380.0" y="175" text-anchor="middle" font-size="10" fill="#475569">Server deducted 2 (8 left)</text>
+  <text x="380.0" y="190" text-anchor="middle" font-size="9.5" fill="#475569">K1 → saved success</text><line x1="478" y1="102" x2="540" y2="122" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="509.0" y="105.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">retry K1</text><line x1="478" y1="170" x2="540" y2="148" stroke="#9a3412" stroke-width="1.8" marker-end="url(#arrow-ember)"/>
+  <text x="509.0" y="152.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#9a3412">retry K1</text><rect x="544" y="82" width="190" height="110" rx="6" fill="#fff7ed" stroke="#9a3412" stroke-width="1.8"/>
   <text x="639.0" y="110" text-anchor="middle" font-size="11.5" font-weight="700" fill="#7c2d12">If Client Retries</text>
   <text x="639.0" y="127" text-anchor="middle" font-size="10" fill="#475569">Uses SAME key K1</text>
-  <text x="639.0" y="142" text-anchor="middle" font-size="9.5" fill="#475569">Workshop: Duplicate(snapshot)</text>
+  <text x="639.0" y="145" text-anchor="middle" font-size="9.5" fill="#475569">A: first execution may apply</text>
+  <text x="639.0" y="160" text-anchor="middle" font-size="9.5" fill="#475569">B: matching saved success →</text>
+  <text x="639.0" y="175" text-anchor="middle" font-size="9.5" fill="#475569">Duplicate(snapshot)*</text>
+  <text x="24" y="224" font-size="9.5" fill="#475569">* Same owner and command, with the successful record retained within its window.</text>
 </svg>
