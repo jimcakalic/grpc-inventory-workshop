@@ -7,15 +7,22 @@ from pathlib import Path
 
 BOOK = Path(__file__).resolve().parent.parent
 MANUSCRIPT = BOOK / "manuscript"
-ANSWER_KEY = MANUSCRIPT / "14-appendix-b-answer-key.md"
+ANSWER_KEY = MANUSCRIPT / "260-appendix-b-answer-key.md"
 QUESTION_COUNTS = {1: 6, 2: 5, 3: 5, 4: 6, 5: 6, 6: 4, 7: 5, 8: 4,
                    9: 6, 10: 5, 11: 4, 12: 4, 13: 5, 14: 8, 15: 6}
 FOUNDATIONS = {
-    "I": ("00-part-i-foundations.md", 3),
-    "II": ("03a-part-ii-foundations.md", 4),
-    "III": ("06a-part-iii-foundations.md", 4),
-    "IV": ("09a-part-iv-foundations.md", 4),
+    "I": ("060-part-i-foundations.md", 3),
+    "II": ("100-part-ii-foundations.md", 4),
+    "III": ("140-part-iii-foundations.md", 4),
+    "IV": ("180-part-iv-foundations.md", 4),
 }
+
+
+def chapter_path(chapter):
+    matches = list(MANUSCRIPT.glob(f"*-chapter-{chapter:02}.md"))
+    if len(matches) != 1:
+        raise ValueError(f"Expected exactly one file for chapter {chapter}, found {len(matches)}")
+    return matches[0]
 
 
 class DecisionQuestionTest(unittest.TestCase):
@@ -43,7 +50,7 @@ class DecisionQuestionTest(unittest.TestCase):
         answers = ANSWER_KEY.read_text(encoding="utf-8")
         for chapter, expected in QUESTION_COUNTS.items():
             with self.subTest(chapter=chapter):
-                text = (MANUSCRIPT / f"{chapter:02}-chapter-{chapter:02}.md").read_text(encoding="utf-8")
+                text = chapter_path(chapter).read_text(encoding="utf-8")
                 self.assert_questions_and_answers(text, answers, f"Chapter {chapter}", expected)
         for part, (filename, expected) in FOUNDATIONS.items():
             with self.subTest(part=part):
@@ -74,7 +81,7 @@ class DecisionQuestionTest(unittest.TestCase):
             (14, "Design a Secure Drain Evidence Ledger"),
         ):
             with self.subTest(chapter=chapter):
-                text = (MANUSCRIPT / f"{chapter:02}-chapter-{chapter:02}.md").read_text(encoding="utf-8")
+                text = chapter_path(chapter).read_text(encoding="utf-8")
                 answer_section = re.search(
                     rf"(?ms)^## Chapter {chapter}:[^\n]*\n(.*?)(?=^## |\Z)", answers
                 )

@@ -35,7 +35,7 @@ Now compare the missing-SKU test. The server is reachable and returns a normal r
 
 The same trace explains deadline ambiguity. If a two-second client deadline expires, the server may never have received the request, may still be executing it, or may already have completed while the reply is delayed. The client sees the same `DEADLINE_EXCEEDED` status in each window. A deadline limits how long the client waits; cancellation is communicated to the server, but application code must cooperate with cancellation to stop work. A deadline therefore bounds waiting, not the certainty of what the remote process did.
 
-This foundation asks which observation the caller has and which conclusion it can justify. [Chapter 1](01-chapter-01.md) takes the next step: trace actual framing and adapter decisions, compare those decisions with each contract test, and implement the boundary without treating the in-process test as network evidence.
+This foundation asks which observation the caller has and which conclusion it can justify. [Chapter 1](070-chapter-01.md) takes the next step: trace actual framing and adapter decisions, compare those decisions with each contract test, and implement the boundary without treating the in-process test as network evidence.
 
 ## Data Boundaries and Types
 

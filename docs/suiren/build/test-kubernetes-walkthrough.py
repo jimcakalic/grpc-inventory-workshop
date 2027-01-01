@@ -13,7 +13,7 @@ from pathlib import Path
 
 BOOK = Path(__file__).resolve().parents[1]
 ROOT = BOOK.parents[1]
-CHAPTER = BOOK / "manuscript" / "14-chapter-14.md"
+CHAPTER = BOOK / "manuscript" / "230-chapter-14.md"
 PATCHES = BOOK / "examples" / "kubernetes-tls"
 
 

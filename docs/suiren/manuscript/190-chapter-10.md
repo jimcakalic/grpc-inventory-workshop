@@ -35,7 +35,7 @@ The workshop exposes Prometheus-format meters at `/actuator/prometheus` when the
 
 Observability can also help a team test a resilience hypothesis. For example, before introducing a bounded delay into one disposable shard, record the workload, client outcomes, per-shard observations, and a baseline time window. Compare the same signals during the intervention and after restoring the original configuration; keep an unaffected shard as a comparison rather than assuming it must behave identically. A counter delta, an application error frame, and a terminal RPC status describe different events, so the experiment must define what each observation means in advance.
 
-A controlled experiment is not a replacement for deterministic tests, production monitoring, or incident analysis. It offers evidence about a particular setup and intervention, not proof of resilience under every failure. [Chapter 15](15-chapter-15.md) develops the hypothesis, safety boundaries, stopping conditions, and restoration procedure before asking you to run an optional local drill.
+A controlled experiment is not a replacement for deterministic tests, production monitoring, or incident analysis. It offers evidence about a particular setup and intervention, not proof of resilience under every failure. [Chapter 15](240-chapter-15.md) develops the hypothesis, safety boundaries, stopping conditions, and restoration procedure before asking you to run an optional local drill.
 
 ### Distilled Mechanics: Exact Transport Meter Families
 

@@ -106,26 +106,26 @@ local function manuscript_filename(heading)
   local number = heading:match("^Chapter (%d+):")
   if number then
     number = tonumber(number)
-    return string.format("%02d-chapter-%02d.md", number, number)
+    return string.format("%03d-chapter-%02d.md", (number + 6 + math.min(math.floor((number - 1) / 3), 3)) * 10, number)
   end
 
   local appendix = heading:match("^Appendix ([ABCD]):")
   if appendix then
     local names = {
-      A = "13-appendix-a-authoring-transparency.md",
-      B = "14-appendix-b-answer-key.md",
-      C = "15-appendix-c-principles-and-practices.md",
-      D = "16-appendix-d-annotated-bibliography.md"
+      A = "250-appendix-a-authoring-transparency.md",
+      B = "260-appendix-b-answer-key.md",
+      C = "270-appendix-c-principles-and-practices.md",
+      D = "280-appendix-d-annotated-bibliography.md"
     }
     return names[appendix]
   end
 
   local foundations = heading:match("^Part (I+) Foundations:")
   local parts = {
-    I = "00-part-i-foundations.md",
-    II = "03a-part-ii-foundations.md",
-    III = "06a-part-iii-foundations.md",
-    IV = "09a-part-iv-foundations.md"
+    I = "060-part-i-foundations.md",
+    II = "100-part-ii-foundations.md",
+    III = "140-part-iii-foundations.md",
+    IV = "180-part-iv-foundations.md"
   }
   if heading:match("^Part IV Foundations:") then
     foundations = "IV"
@@ -135,13 +135,13 @@ local function manuscript_filename(heading)
   end
 
   if heading:match("^Introduction:") then
-    return "00-intro-agents-and-objects.md"
+    return "040-intro-agents-and-objects.md"
   elseif heading == "Preface" then
-    return "00-preface.md"
+    return "020-preface.md"
   elseif heading == "How to Use This Book" then
-    return "00-how-to-use-this-book.md"
+    return "050-how-to-use-this-book.md"
   elseif heading == "Technical Requirements & Environment Setup" then
-    return "00-technical-requirements.md"
+    return "030-technical-requirements.md"
   end
   return nil
 end

@@ -14,10 +14,10 @@ BOOK = FILTER.parent.parent
 MARKDOWN = """\
 # Introduction: Example
 
-[chapter](01-chapter-01.md) [source](16-appendix-d-annotated-bibliography.md#evans-2003)
-[web](13-chapter-13.md) [containers](14-chapter-14.md)
-[experiments](15-chapter-15.md)
-[unknown](outside.md) [web](https://example.org/doc.md) [missing](01-chapter-01.md#absent)
+[chapter](070-chapter-01.md) [source](280-appendix-d-annotated-bibliography.md#evans-2003)
+[web](220-chapter-13.md) [containers](230-chapter-14.md)
+[experiments](240-chapter-15.md)
+[unknown](outside.md) [web](https://example.org/doc.md) [missing](070-chapter-01.md#absent)
 [existing](#evans-2003)
 
 # Chapter 1: Example
@@ -71,7 +71,7 @@ class ManuscriptLinksTest(unittest.TestCase):
         self.assertIn("evans-2003", page.ids)
         self.assertIn("outside.md", page.links)
         self.assertIn("https://example.org/doc.md", page.links)
-        self.assertIn("01-chapter-01.md#absent", page.links)
+        self.assertIn("070-chapter-01.md#absent", page.links)
 
     def test_docx_links_and_destinations(self):
         namespaces = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
@@ -94,7 +94,7 @@ class ManuscriptLinksTest(unittest.TestCase):
         self.assertIn(heading_bookmarks["Evans, E. (2003)"], links)
         self.assertIn("outside.md", relationships)
         self.assertIn("https://example.org/doc.md", relationships)
-        self.assertIn("01-chapter-01.md#absent", relationships)
+        self.assertIn("070-chapter-01.md#absent", relationships)
 
     @unittest.skipUnless((BOOK / "dist" / "suiren.docx").exists(), "Build the DOCX first")
     def test_built_docx_resolves_manuscript_links(self):
