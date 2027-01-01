@@ -50,7 +50,7 @@ Figure 3.1 shows `reserve(command)` returning either `Reserved` or `Insufficient
 
 1. **Create the sealed outcome** in `org.suiren.domain.ReservationOutcome`:
 
-```java
+```{.java .keep-together}
 package org.suiren.domain;
 
 public sealed interface ReservationOutcome
@@ -93,7 +93,7 @@ public record ItemSnapshot(String sku, int availableQuantity) {
 
 3. **Implement `org.suiren.domain.InventoryItem`** with **zero public setters**:
 
-```java
+```{.java .keep-together}
 package org.suiren.domain;
 
 public final class InventoryItem {

@@ -77,6 +77,14 @@ For the guide's first lab, inspect `inventory-server/src/test/java/com/workshop/
 
 For the second lab, follow `IdempotencyTrackerTest.recordsReplaysExpiresAndAllowsACommandAgain`: its mutable `Clock` supplies a controlled instant and advances by six minutes without waiting for wall time. A fixed clock is useful for a stable instant but cannot itself advance; the test's clock stores a replaceable instant. The tracker considers a record expired only when `recordedAt + retentionWindow` is *before* the current instant. At exactly five minutes it is still retained; just after five minutes, the next lookup removes it and the supplier can run again. The existing test checks six minutes, not the equality boundary. Export filters expired records but does not remove all expired entries from the live map.
 
+The newer workshop working tree adds `IdempotencyTrackerTest.retainsTheOriginalRecordThroughTheExactExpiryInstant`; it is not in the pinned workshop revision. Starting from a known instant, this test checks a matching replay one nanosecond before the five-minute boundary and exactly at it, and confirms that neither replay runs the supplied mutation again. It exports the original record, restores it at equality, then advances one more nanosecond: export and a fresh restore exclude that expired record, and a subsequent lookup removes the original entry so the supplier can run again. The retained original timestamp is important: restoring or replaying a record must not silently grant a fresh five-minute window. Run this focused test from the root of a workshop checkout **containing the newer test**:
+
+```bash
+mvn -B -pl inventory-server -am -Dtest=IdempotencyTrackerTest -Dsurefire.failIfNoSpecifiedTests=false test
+```
+
+The fixture's supplier returns a supplied snapshot and counts invocations; it does not reserve stock, simulate a restart of the persistent store, or prove durable recovery. The focused command skips no matching tracker tests but allows prerequisite modules without this named test to complete; it does not run the full `verify` quality gate. Readers using the pinned workshop should instead run its existing six-minute test and treat the equality test as an extension to write themselves. A real retry is only protected while its matching record remains available to the correct owner; expiry permits a later execution, so choose the retention horizon together with the caller's retry and reconciliation policy.
+
 To combine the lessons in your own implementation, inject the same controllable clock into the store and retry component. Begin with ten units, reserve two with `K1`, repeat the unchanged command, and assert both the duplicate decision and eight available units. Advance to the exact retention boundary and check the duplicate again; then advance just beyond it and repeat, expecting a new decision and six available units if sufficient stock remains. Specify whether your contract intentionally uses the workshop's strict boundary or a different one. This is an exercise to implement and test in your own working copy, not a claim that the named tracker test already verifies stock or that expiry alone caps memory.
 
 ### Retry Budgets and Status Policy
@@ -151,6 +159,7 @@ The recorded result belongs to one scoped key and one command identity; it is no
 3. Under the proposed contract, why retain a server-side retry record for an ambiguous reservation retry, and how does that differ from retrying a naturally idempotent operation?
 4. Does the workshop's five-minute lazy expiry guarantee a bounded retry map? Why or why not?
 5. In the 800 ms worked choice, how many 180 ms application attempts fit the stated worst-case budget, and why is that calculation alone insufficient to make an ambiguous reservation retry safe?
+6. With the workshop's five-minute retention, what happens at the exact expiry instant and one nanosecond later? Why should a restored record retain its original timestamp?
 
 ## Cleanroom Brief
 

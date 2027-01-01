@@ -1,5 +1,6 @@
 # Preface
 
+::: {.preface-text}
 Most technical books begin with a finished architecture and ask you to admire it. *Suiren* began the opposite way—from watching real engineers, real teams, and real AI coding agents collide with distributed systems complexity, and then stripping the problem down until the essential boundaries could actually be taught.
 
 ## Where This Book Came From
@@ -34,3 +35,4 @@ None of these practices eliminate the need for human judgment. Good names, shall
 * **In Chapters 4–12,** the training wheels come off. You still get the **Distilled Mechanics**, architecture diagrams, invariants, and *Appendix B* reasoning guide, but you design and verify the implementation yourself—whether writing by hand or pairing with an AI agent inside clear guardrails.
 
 The goal is not merely to get `mvn verify` green once. It is to learn to build distributed Java systems that people—and the agents collaborating with them—can understand, verify, and safely change. The inventory mesh is the vehicle, while the *discipline* is what I hope you will take to their next project.
+:::

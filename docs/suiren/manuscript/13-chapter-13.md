@@ -94,7 +94,8 @@ The workshop's small tests let you examine parts of this path without running th
 
 ```{.bash .numberLines}
 mvn -B -pl inventory-client -am \
-  -Dtest=InventorySnapshotFeedTest,InventorySnapshotPollingLifecycleTest,InventoryDashboardControllerTest \
+  -Dtest=InventorySnapshotFeedTest,InventorySnapshotPollingLifecycleTest,\
+InventoryDashboardControllerTest \
   -Dsurefire.failIfNoSpecifiedTests=false test
 ```
 
@@ -200,7 +201,7 @@ Draw two separate request diagrams: the local preview's full-page/fragment looku
 
 If the unpublished starter is not supplied, perform the lookup portion as a design and test plan against the published `InventoryClient` interface; do not run the preview command or claim the controller exists. If it is supplied, use controlled `InventoryClient` outcomes to add tests in your own copy for the two response shapes, blank and over-64-character input, pending and unavailable outcomes, and markup-like input. Keep the Chapter 1 grading tests unchanged.
 
-For the workshop route, run the focused tests in **Worked Evidence** and write an evidence ledger: name one assertion about feed replay, one about a poll in flight, and the working-tree MockMvc assertion about the serialized `snapshot` event and escaped HTML. Then name one browser assertion those tests do not make and explain why it needs a browser test or live observation. The additional MockMvc test is not part of the pinned revision; do not attribute its assertions to that checkout or equate HTTP serialization with browser receipt, insertion, or reconnect behavior.
+For the workshop route, run the focused tests in **Worked Evidence** and write an evidence ledger: name one assertion about feed replay and one about a poll in flight. If a checkout containing the additional MockMvc test is available, run it and record its assertion about the serialized `snapshot` event and escaped HTML; otherwise mark that evidence **not run** and describe the assertion as a proposed check. Then name one browser assertion those tests do not make and explain why it needs a browser test or live observation. The additional MockMvc test is not part of the pinned revision; do not attribute its assertions to that checkout or equate HTTP serialization with browser receipt, insertion, or reconnect behavior.
 
 ## Applied Exercise: Design a Shard-Recovery Evidence Ledger
 

@@ -112,8 +112,13 @@ The elapsed value includes the `grpcurl` process and network overhead. Consisten
 
 ```{.powershell .numberLines}
 @'
-{"latencyActive":false,"exceptionsActive":false,"killApplicationActive":false,"memoryActive":false,"cpuActive":false}
-'@ | curl.exe '-fsS' '--max-time' '3' '-X' 'POST' '-H' 'Content-Type: application/json' '--data-binary' '@-' 'http://127.0.0.1:8082/actuator/chaosmonkey/assaults'
+{
+  "latencyActive": false, "exceptionsActive": false,
+  "killApplicationActive": false, "memoryActive": false, "cpuActive": false
+}
+'@ | curl.exe '-fsS' '--max-time' '3' '-X' 'POST' `
+  '-H' 'Content-Type: application/json' '--data-binary' '@-' `
+  'http://127.0.0.1:8082/actuator/chaosmonkey/assaults'
 curl.exe '-fsS' '--max-time' '3' 'http://127.0.0.1:8082/actuator/chaosmonkey/assaults'
 curl.exe '-fsS' '--max-time' '3' '-X' 'POST' 'http://127.0.0.1:8082/actuator/chaosmonkey/enable'
 curl.exe '-fsS' '--max-time' '3' 'http://127.0.0.1:8082/actuator/chaosmonkey/status'
@@ -121,8 +126,14 @@ curl.exe '-fsS' '--max-time' '3' 'http://127.0.0.1:8082/actuator/chaosmonkey/sta
 
 ```{.powershell .numberLines}
 @'
-{"level":1,"latencyRangeStart":1000,"latencyRangeEnd":2000,"latencyActive":true,"exceptionsActive":false,"killApplicationActive":false,"memoryActive":false,"cpuActive":false}
-'@ | curl.exe '-fsS' '--max-time' '3' '-X' 'POST' '-H' 'Content-Type: application/json' '--data-binary' '@-' 'http://127.0.0.1:8082/actuator/chaosmonkey/assaults'
+{
+  "level": 1, "latencyRangeStart": 1000, "latencyRangeEnd": 2000,
+  "latencyActive": true, "exceptionsActive": false,
+  "killApplicationActive": false, "memoryActive": false, "cpuActive": false
+}
+'@ | curl.exe '-fsS' '--max-time' '3' '-X' 'POST' `
+  '-H' 'Content-Type: application/json' '--data-binary' '@-' `
+  'http://127.0.0.1:8082/actuator/chaosmonkey/assaults'
 curl.exe '-fsS' '--max-time' '3' 'http://127.0.0.1:8082/actuator/chaosmonkey/assaults'
 ```
 
@@ -133,8 +144,13 @@ Confirm only latency is active and the range and level match. Repeat the direct 
 ```{.powershell .numberLines}
 curl.exe '-fsS' '--max-time' '3' '-X' 'POST' 'http://127.0.0.1:8082/actuator/chaosmonkey/disable'
 @'
-{"latencyActive":false,"exceptionsActive":false,"killApplicationActive":false,"memoryActive":false,"cpuActive":false}
-'@ | curl.exe '-fsS' '--max-time' '3' '-X' 'POST' '-H' 'Content-Type: application/json' '--data-binary' '@-' 'http://127.0.0.1:8082/actuator/chaosmonkey/assaults'
+{
+  "latencyActive": false, "exceptionsActive": false,
+  "killApplicationActive": false, "memoryActive": false, "cpuActive": false
+}
+'@ | curl.exe '-fsS' '--max-time' '3' '-X' 'POST' `
+  '-H' 'Content-Type: application/json' '--data-binary' '@-' `
+  'http://127.0.0.1:8082/actuator/chaosmonkey/assaults'
 curl.exe '-fsS' '--max-time' '3' 'http://127.0.0.1:8082/actuator/chaosmonkey/status'
 curl.exe '-fsS' '--max-time' '3' 'http://127.0.0.1:8082/actuator/chaosmonkey/assaults'
 ```
@@ -145,8 +161,13 @@ Confirm disabled status and all five flags false. Allow in-flight work to finish
 
 ```{.powershell .numberLines}
 @'
-{"level":1,"latencyActive":false,"exceptionsActive":true,"killApplicationActive":false,"memoryActive":false,"cpuActive":false}
-'@ | curl.exe '-fsS' '--max-time' '3' '-X' 'POST' '-H' 'Content-Type: application/json' '--data-binary' '@-' 'http://127.0.0.1:8082/actuator/chaosmonkey/assaults'
+{
+  "level": 1, "latencyActive": false, "exceptionsActive": true,
+  "killApplicationActive": false, "memoryActive": false, "cpuActive": false
+}
+'@ | curl.exe '-fsS' '--max-time' '3' '-X' 'POST' `
+  '-H' 'Content-Type: application/json' '--data-binary' '@-' `
+  'http://127.0.0.1:8082/actuator/chaosmonkey/assaults'
 curl.exe '-fsS' '--max-time' '3' 'http://127.0.0.1:8082/actuator/chaosmonkey/assaults'
 ```
 

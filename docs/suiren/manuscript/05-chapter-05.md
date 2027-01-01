@@ -115,7 +115,7 @@ Per-SKU atomicity does not make a multi-SKU transfer atomic; that operation need
 
 To practice the coordination first, use this complete **reference fixture** in a disposable copy of the pinned workshop, not in `org.suiren`. Save it as `inventory-server/src/test/java/com/workshop/inventory/server/domain/ReservationGateWalkthroughTest.java`. It uses the workshop's four-argument `reserve` (`0L` disables the version check), its `InventoryMutationOutcome`, and a fixed clock; those types are not in the fresh starter. The two distinct keys describe two independent commands, not retries.
 
-```java
+```{.java .keep-together .compact-fixture}
 package com.workshop.inventory.server.domain;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -203,7 +203,7 @@ Make concurrent inventory transitions linearizable per SKU without exposing muta
 - No returned snapshot or collection allows a caller to mutate the store's internal state.
 
 ## Portable Prompt Contract
-```text
+```{.text .keep-together}
 Task: Make inventory transitions safe under concurrent single-node requests and explain the linearization point.
 
 Invariants:

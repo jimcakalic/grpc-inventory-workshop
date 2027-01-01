@@ -153,6 +153,7 @@ From the original starter POM, your working-copy POM, and the workshop root POM,
 
 Run the focused transport command and the full verification command above when the required toolchain is available. For each, record the command, module, actual result, asserted behavior or gate, and what it cannot establish. Compare the in-process service test with the optional container smoke drill: `pwsh -NoLogo -NoProfile -File .\scripts\container-smoke.ps1 -Engine docker` requires PowerShell 7, Docker, `grpcurl`, and available loopback ports. If the drill is not run, mark its result unobserved, not passed; propose any additional TLS or multi-host test separately.
 
+::: {.balanced-chapter-close}
 ## Prompt Clinic (Common Trap)
 
 Do not make a build green by deleting an assertion, skipping a test, suppressing a whole PMD category, or excluding a handwritten class from JaCoCo. Such edits change the question the gate answers instead of fixing the implementation.
@@ -166,3 +167,4 @@ Do not make a build green by deleting an assertion, skipping a test, suppressing
 ## Verification Gate
 
 Describe the fresh starter's expected red Chapter 1 test phase and report-only configuration without calling it a green gate. In your working copy, confirm the tests, PMD, and your Chapter 1 JaCoCo floor pass. For the workshop reactor, run `mvn -B -fae clean verify` and verify its separately configured thresholds module by module.
+:::

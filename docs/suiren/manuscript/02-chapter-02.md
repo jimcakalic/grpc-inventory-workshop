@@ -91,7 +91,7 @@ Begin in your Chapter 1 `suiren-starter` working copy, with its lookup tests and
 
 3. **Map at the boundary.** The following fragments are illustrative adapter code, not methods present in the cleanroom starter. `requestFor` and `commandFor` use the schema and command from steps 1–2; you can implement and test those conversions in your own adapter now. The two methods returning or accepting `ReservationOutcome` depend on the sealed type in Chapter 3: read them as a preview and implement them after creating that type, not as code the Chapter 2 checkpoint already requires. A server adapter itself is also a later addition.
 
-   ```java
+   ```{.java .keep-together}
    private ReserveStockRequest requestFor(ReserveCommand command) {
        return ReserveStockRequest.newBuilder()
                .setIdempotencyKey(command.idempotencyKey())

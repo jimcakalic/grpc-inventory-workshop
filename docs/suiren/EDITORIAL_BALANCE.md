@@ -41,18 +41,18 @@ Measured after the four foundations chapters and subsequent chapter expansions. 
 | 2 — Designing the `.proto` Seam Without Leaking State | 248 / 95 | 2,018 | 315 | 6.41:1 |
 | 3 — Objects, Not Bags of Data | 157 / 139 | 1,828 | 281 | 6.51:1 |
 | Part II Foundations — State Changes, Retries, and Recovery | New | 1,602 | 339 | 4.73:1 |
-| 4 — Timeouts, Retries, and the Idempotency Discipline | 527 / 272 | 3,495 | 834 | 4.19:1 |
+| 4 — Timeouts, Retries, and the Idempotency Discipline | 527 / 272 | 3,723 | 860 | 4.33:1 |
 | 5 — Concurrency Without Shared-Mutable Chaos | 488 / 277 | 2,706 | 641 | 4.22:1 |
 | 6 — Durability Through Snapshots and Mementos | 424 / 262 | 3,023 | 715 | 4.23:1 |
 | Part III Foundations — Liveness, Ownership, and Flow | New | 1,709 | 548 | 3.12:1 |
-| 7 — Explicit Lifecycle and Graceful Shutdown | 358 / 247 | 2,831 | 610 | 4.64:1 |
+| 7 — Explicit Lifecycle and Graceful Shutdown | 358 / 247 | 2,851 | 624 | 4.57:1 |
 | 8 — Service Discovery and Shard Routing | 411 / 253 | 2,233 | 678 | 3.29:1 |
 | 9 — Bidirectional Streaming and Backpressure | 429 / 232 | 3,193 | 800 | 3.99:1 |
 | Part IV Foundations — Evidence, Operations, and Limits | New | 1,349 | 389 | 3.47:1 |
 | 10 — Observability: Logs, Metrics, and Trace Context | 377 / 273 | 2,568 | 630 | 4.08:1 |
 | 11 — Automated Architecture Gates (PMD, JaCoCo, and Tests) | 343 / 271 | 2,485 | 549 | 4.53:1 |
 | 12 — Capstone: Integrating the Resilient Inventory Mesh | 353 / 277 | 3,208 | 593 | 5.41:1 |
-| 13 — Server-Rendered Lookup and Live Inventory Snapshots | New | 3,059 | 869 | 3.52:1 |
+| 13 — Server-Rendered Lookup and Live Inventory Snapshots | New | 3,059 | 895 | 3.42:1 |
 | 14 — From a Local Process to a Container | New | 5,075 | 751 | 6.76:1 |
 | 15 — Controlled Experiments With Chaos | New | 2,980 | 362 | 8.23:1 |
 

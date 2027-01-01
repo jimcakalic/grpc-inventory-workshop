@@ -72,7 +72,7 @@ This also explains why “flush after the wait” is not equivalent to “flush 
 
 ### Readiness and Partial Startup
 
-Readiness should be withdrawn before new mutations are admitted to a shard that is draining. The current health contributor checks the gRPC lifecycle and `RegistryRegistrationLifecycle.isRunning()`. That registration flag means its heartbeat scheduler is active; a reconnect loop can keep it true while the registry has not accepted the latest heartbeat. Readiness is therefore a lifecycle signal, not proof of registry membership or end-to-end reachability. If the deployment needs confirmed registration, it needs an acknowledgement-backed readiness state and a policy for registry outages.
+Readiness should be withdrawn before new mutations are admitted to a shard that is draining. The current health contributor checks the gRPC lifecycle and `RegistryRegistrationLifecycle.isRunning()`. That flag indicates that the registration lifecycle considers itself running; `start()` sets it before creating the heartbeat scheduler, and a reconnect loop can keep it true while the registry has not accepted the latest heartbeat. Readiness is therefore a lifecycle signal, not proof that scheduling has started, registry membership is confirmed, or the shard is reachable end to end. If the deployment needs confirmed registration, it needs an acknowledgement-backed readiness state and a policy for registry outages.
 
 On startup, a bind failure must leave no registered endpoint and must release any executor or partially built server the lifecycle owns. A registry connection failure after binding is a different case: the listener can remain active while registration backs off. Tests should exercise both transitions. On shutdown, a registry stream completion removes the endpoint promptly, but clients may hold a prior resolver snapshot or an already-open channel; the admission gate protects writes until the listener itself stops.
 
@@ -110,7 +110,11 @@ Waiting longer can improve the chance that admitted work finishes, but extends d
 At workshop revision `19ad164f0c0abd20fa2ef8ae2f99d3d083a97120`, the lifecycle evidence is split across focused tests. From that repository's root, run:
 
 ```bash
-mvn -B -fae -pl inventory-server -am -Dtest=InventoryGrpcServerLifecycleTest,InventoryServerReadinessHealthIndicatorTest,InventoryShardDrainTest,RegistryRegistrationLifecycleTest -Dsurefire.failIfNoSpecifiedTests=false test
+mvn -B -fae -pl inventory-server -am \
+  -Dtest=InventoryGrpcServerLifecycleTest,\
+InventoryServerReadinessHealthIndicatorTest,InventoryShardDrainTest,\
+RegistryRegistrationLifecycleTest \
+  -Dsurefire.failIfNoSpecifiedTests=false test
 ```
 
 `InventoryGrpcServerLifecycleTest` checks phase 0, repeated start/stop, failed-bind cleanup, forced termination with an open stream, and restoration of interrupt status. `InventoryServerReadinessHealthIndicatorTest` checks stopped, draining, and ready states. `InventoryShardDrainTest` checks closed admission, flush after the drain window, and contained flush failure; `RegistryRegistrationLifecycleTest` uses an in-process registry to check heartbeat completion, including after a flush failure. These tests establish selected local transitions, not remote resolver convergence, fencing of an old shard, or race freedom in every complete Spring startup/shutdown schedule. Use the test names to identify which invariant a result supports, rather than calling the suite a live deployment drill.
@@ -135,7 +139,7 @@ mvn -B -fae -pl inventory-server -am -Dtest=InventoryGrpcServerLifecycleTest,Inv
 
 1. Why does this shard close mutation admission and flush before completing its registry stream, even though its gRPC listener is still bound?
 2. What does the health contributor actually learn from `RegistryRegistrationLifecycle.isRunning()`?
-3. If the drain and transport each wait five seconds, how long must the process termination budget account for before adding exit margin?
+3. If the drain and each individual graceful and forced server and executor wait can take five seconds, how long must the process termination budget account for before adding exit margin? What remains outside those timed waits?
 4. Which race is not prevented by `AtomicBoolean.compareAndSet` alone?
 5. What do the workshop's virtual-thread executor and `TCP_NODELAY` setting each control, and which limits remain?
 
@@ -152,7 +156,7 @@ Specify a lifecycle protocol for the listener, registry registration, mutation a
 - Restart and partial-start behavior are explicit rather than inferred from an atomic flag.
 
 ## Portable Prompt Contract
-```text
+```{.text .keep-together}
 Task: Design or verify an explicit Spring SmartLifecycle sequence for an inventory shard and its registry heartbeat.
 
 Invariants:
@@ -176,6 +180,7 @@ Use the configured 5-second mutation drain and the transport's server and execut
 
 As a separate source-reading exercise, locate the executor and child socket option in `GrpcServerLifecycle.start()`. Explain who closes the executor, when it must remain available, and one reason a platform-thread pool or managed integration might be chosen instead. State what measurement would support a performance claim; the source configuration alone cannot establish one.
 
+::: {.balanced-chapter-close}
 ## Prompt Clinic (Common Trap)
 
 An `AtomicBoolean` makes duplicate entry into one stop path easier to guard; it does not make `start()` and `stop()` a serialized transaction. Avoid allocating a scheduler or server after the stop path has already inspected the fields it owns.
@@ -189,3 +194,4 @@ An `AtomicBoolean` makes duplicate entry into one stop path easier to guard; it 
 ## Verification Gate
 
 Run the focused command in “Worked Verification Route: Read Lifecycle Evidence” for the pinned workshop, or report a designed-but-not-executable lifecycle as a proposal rather than test evidence. When implementation changes, run the full `mvn -B -fae clean verify` gate as well.
+:::

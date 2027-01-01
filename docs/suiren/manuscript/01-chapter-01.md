@@ -137,7 +137,7 @@ To measure the same meaningful scope in the report and the gate, exclude the gen
 
 Replace only the existing `jacoco-maven-plugin` element in your starter's `pom.xml` with the following complete plugin configuration. Keep the existing `jacoco.plugin.version` property and all other plugins. The shared `configuration` applies the same exclusion to `report` and `check`; `prepare-agent` continues to attach the coverage agent before tests. `BUNDLE` means this rule measures the included classes together within this one module. The `INSTRUCTION` / `COVEREDRATIO` limit is a fraction between zero and one, not a percent integer.
 
-```xml
+```{.xml .keep-together}
 <plugin>
     <groupId>org.jacoco</groupId>
     <artifactId>jacoco-maven-plugin</artifactId>

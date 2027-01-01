@@ -173,7 +173,10 @@ Logging an entire protobuf payload can expose data, while placing a correlation 
 You can verify the telemetry contract without starting a service or scraping an endpoint. At the pinned workshop revision `19ad164f0c0abd20fa2ef8ae2f99d3d083a97120`, run this from the workshop root:
 
 ```bash
-mvn -B -fae -pl inventory-server -am -Dtest=GrpcTelemetryInterceptorsTest,GrpcTransportMetricsTest,InventoryGrpcServerLifecycleTest -Dsurefire.failIfNoSpecifiedTests=false test
+mvn -B -fae -pl inventory-server -am \
+  -Dtest=GrpcTelemetryInterceptorsTest,GrpcTransportMetricsTest,\
+InventoryGrpcServerLifecycleTest \
+  -Dsurefire.failIfNoSpecifiedTests=false test
 ```
 
 `GrpcTelemetryInterceptorsTest` exercises in-process unary and bidirectional calls, metadata propagation, callback context, and meter outcomes. `GrpcTransportMetricsTest` uses `SimpleMeterRegistry` to assert exact meter IDs and tags—for example `grpc.transport.rpc.calls` with `side` and `method`, `grpc.transport.rpc.outcomes` with `side`, `method`, and lowercase `status`, and `grpc.transport.frames.timeouts` with only `side=client`—as well as active gauges and timeout counts. `InventoryGrpcServerLifecycleTest.recordsTransportMetricsThroughTelemetryWiredServerLifecycle` explicitly attaches client/server interceptors to a local test listener and asserts each call counter. This evidence checks meter registration and wiring; it does not verify HTTP exposure at `/actuator/prometheus`, scrape authorization, deployment labels, or a trace backend. A live scrape is a useful additional operational check, not a prerequisite for these deterministic meter assertions. Run `mvn -B -fae clean verify` when implementation changes, and report only configured backends and identity scopes.

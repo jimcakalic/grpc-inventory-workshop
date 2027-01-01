@@ -100,6 +100,7 @@ Short unary calls are simple to deadline and retry; long-lived streams reduce re
 
 Draw the listener phase 0 and registration phase 10 startup, then reverse them for stop. Include readiness, the shared mutation gate, the bounded admission wait, the flush, heartbeat stream completion, registry snapshot push, and transport termination. Add one partial-start failure (listener bind or registry unavailable) and state which resources must be closed, whether the shard is ready, and what clients may still know. Mark the timeout path where the drain window expires and shutdown continues.
 
+::: {.foundations-exercises}
 ## Applied Exercise: Map Owners and Buffers
 
 For a SKU write, label the key-to-shard function, registry endpoint view, selected `instanceId`, and actual gRPC session. Then draw a bidirectional call with one inbound request credit, one outbound-not-ready interval, and a bounded application queue. List which bytes or messages can still be buffered at each layer and what happens at capacity. Identify which guarantees the workshop currently implements and which need a stronger migration, fencing, or stream-flow-control design.
@@ -123,3 +124,4 @@ Decide whether readiness means “the gRPC listener is bound,” “the heartbea
 ## Verification Note
 
 Test lifecycle transitions and stream demand separately. A passing fixed-topology routing test does not prove a safe reshard, and a passing `request(n)` test does not prove all application and transport buffers are bounded.
+:::
