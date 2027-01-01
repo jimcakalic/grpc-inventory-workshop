@@ -13,6 +13,14 @@ A browser needs something it can display and a way to ask for updates. Server-re
 
 **htmx** is a JavaScript library that reads attributes in HTML. For example, it can send a form with an HTTP request and replace a selected element with the HTML response. It enhances HTML; it does not turn the browser into an inventory service or guarantee that a backend is available. **SSE** is a separate HTTP mechanism for a server to send a sequence of named events to a browser over a long-lived response. It is one-way from server to browser; a form or other request is still needed for browser-to-server actions.
 
+### Minimal Web Prerequisites
+
+HTTP exchanges a request and a response. A method expresses the request's intended semantics: `GET` retrieves a representation and should not request a state change; `POST` submits data for server-defined processing and is not inherently idempotent. A response carries a status: for example, `200` indicates success, `400` a client request problem, and `500` a server failure. A successful response does not by itself prove a later display is fresh.
+
+HTML describes elements such as forms, buttons, and headings. The browser parses it into a document object model (DOM), a tree that scripts can inspect or change. An `id` identifies one element in that document. A full-page response replaces the displayed document through navigation; a fragment response is partial HTML that a script inserts into a chosen place in the existing DOM. A fragment must fit its target and swap operation; it is not automatically a complete page.
+
+People may double-click, refresh, resubmit a form, or retry after a timeout; intermediaries or client code can also retry under their own policies. A timeout does not establish whether the server completed an action. Idempotency means repeating the same operation has the same intended effect as performing it once, not that only one request is sent. For mutations, design and test a server-side idempotency contract, including how a stable key is reused and how long it is retained; disabling a button alone cannot guarantee it. This chapter's preview lookup is read-only even though its enhanced route uses `POST`.
+
 ### Three Different Starting Points
 
 | Source | What exists | What this chapter can demonstrate |
@@ -24,6 +32,10 @@ A browser needs something it can display and a way to ask for updates. Server-re
 ![Figure 13.1: The unpublished starter lookup and the separate workshop snapshot path.](../figures/ch13-browser-boundaries.svg)
 
 The preview is not an upgrade included in the pinned release. Until it is separately published or otherwise supplied, its files and commands are **unavailable on the pinned starter checkout**. Do not silently switch revisions or copy workshop packages into the starter. The workshop is a different repository and its dashboard is not the starter lookup page. The repository coordinates and checkout instructions are in Technical Requirements & Environment Setup.
+
+> **Version and Contract.** The unpublished starter preview loads htmx `2.0.8`; the pinned workshop loads `1.9.12` and its SSE extension. Neither is described here as using 4.x. Verify the actual assets and their versions in the checkout you run.
+>
+> For a proposed migration, the htmx authors' [4.0 migration guide](https://four.htmx.org/docs/get-started/migration) says 4.x uses `fetch()` instead of `XMLHttpRequest`, requires explicit `:inherited` for attributes intended to propagate to descendants by default, and swaps error responses by default, unlike 2.x. Verify inherited targets, event listeners, extensions, and error fragments against the actual 4.0.0 configuration and exercise both success and failure responses before upgrading. These are migration observations, not claims about the existing pins.
 
 ### A Form With and Without htmx
 
@@ -49,6 +61,8 @@ A URL identifies the HTTP endpoint being addressed; the request method describes
 Keeping both routes thin gives a test a useful seam. A controlled `InventoryClient` can return a known outcome while a web test checks the response shape and escaped text without starting a network listener. That verifies how the controller presents the chosen outcome, not whether a real remote server is reachable. A separate local run or integration test provides evidence about the transport and wiring; these observations complement the unchanged Chapter 1 contract cases.
 
 The input's `required` and `maxlength="64"` assist ordinary browser users, but HTTP clients can bypass browser checks. The controller strips surrounding whitespace and rejects an empty SKU or one longer than 64 characters before calling `InventoryClient`. It presents found, missing, unavailable, and exercise-pending outcomes. The fragment at `templates/fragments/lookup-result.html` uses `th:text` for the message, so a submitted SKU rendered as part of that message is escaped as text rather than interpreted as markup. Escaping is context-specific: do not replace `th:text` with unescaped HTML or assume it alone secures every URL, attribute, script, or later feature.
+
+![The target and swap lifecycle for a server-rendered lookup.](../figures/htmx-target-swap-lifecycle.svg)
 
 ### Worked Walkthrough: One Local Lookup
 
@@ -148,6 +162,20 @@ For a modest server-owned form, htmx can keep rendering and validation close to 
 React or Angular can be useful when a team needs sophisticated client-side interaction, substantial local state, offline workflows, or an established frontend ecosystem. They also introduce client-side application code and integration choices; they can consume HTTP APIs and do not inherently require the browser to call gRPC. Either approach can be accessible, secure, or maintainable when designed and tested appropriately. Choose based on the interaction, team skills, deployment, and failure requirements rather than assuming one framework is universally better or that htmx removes backend complexity.
 
 [React](https://react.dev/learn/start-a-new-react-project) is a UI library commonly combined with other tooling or a framework for application concerns; [Angular](https://angular.dev/overview) is a more integrated web framework with its own tools and APIs. Neither distinction determines whether a particular application needs server rendering, works offline, handles reconnects, or is accessible. Those remain design, integration, and testing responsibilities; both ecosystems can support server rendering.
+
+![Server-rendered fragment and single-page application request loops.](../figures/htmx-fragment-vs-spa-loop.svg)
+
+### Common Pitfalls and Rapid Diagnosis
+
+| Symptom or risk | Diagnose and respond |
+| :--- | :--- |
+| A mutation runs twice after a double submission or uncertain response | Inspect request attempts and server outcomes; use a stable idempotency key and server-side duplicate handling. UI disabling is helpful feedback, not a correctness boundary. |
+| A validation or error response does not appear, or unexpectedly replaces content | Inspect status, response body, target, version and swap configuration in browser developer tools. Test error HTML as well as success; 2.x and 4.x have different defaults. |
+| An update lands in the wrong place or a later swap cannot find its target | Inspect the live DOM for duplicate `id` values and verify the replacement retains the expected unique target. |
+| Templates decide stock or eligibility rules | Trace the decision back to the application or domain boundary; render its outcome rather than duplicating business rules in presentation. |
+| A cache returns a fragment as a full page, or leaks a personalized result | Check response headers and cache keys. If one URL varies its representation by `HX-Request`, send an appropriate `Vary: HX-Request`; choose explicit `Cache-Control` for sensitive or user-specific responses. Separate routes may avoid that particular variation but still need a caching policy. |
+
+> **Where to Go Next.** Compare [SSE](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events) with [WebSockets](https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API) when choosing one-way updates or bidirectional communication. Add minimal client scripting only where an interaction needs it, and test its failure and accessibility behavior. Study [CSP](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP) and [CSRF defenses](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html) before deploying authenticated mutations. For an upgrade, read the [2.x-to-4.x migration guide](https://four.htmx.org/docs/get-started/migration) and test the actual application and extensions.
 
 ### Recap
 

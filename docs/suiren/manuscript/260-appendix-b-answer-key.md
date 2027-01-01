@@ -199,6 +199,7 @@ Rendezvous can be a defensible choice when membership changes matter, provided c
 ## Chapter 13: Server-Rendered Lookup and Live Inventory Snapshots
 1. **What happens without htmx?**
    The browser submits an ordinary GET, and `GET /lookup` renders the complete page.
+   With the enhancement, the separate POST route returns a fragment for the existing target; both routes are read-only lookups, not evidence that POST is generally idempotent.
 2. **Why is the preview initially pending despite the example data?**
    The example server has fixed data, but the learner's client adapter is still unfinished and does not issue the lookup.
 3. **Does a snapshot acknowledge a mutation or guarantee freshness?**
@@ -207,6 +208,7 @@ Rendezvous can be a defensible choice when membership changes matter, provided c
    Replayed snapshots can duplicate articles, and appended history can grow without a bound.
 5. **How might the lookup and an offline editor lead to different UI choices?**
    Server-rendered HTML with optional htmx fits a small lookup with a server-owned result and a normal-form fallback, at the cost of maintaining server-rendered routes and fragment contracts; enhancement also depends on the script being available. A state-heavy offline editor might justify React or Angular and additional client tooling, but the team must build and test offline persistence, synchronization, conflict handling, security, and accessibility. Other choices can be defensible given different team and deployment constraints.
+   In either design, validate mutations and retry behavior on the server, keep target IDs unique, and configure caching for the response representation and its sensitivity.
 
 ### Applied Exercise: Trace and Improve the Display
 
@@ -225,14 +227,17 @@ For `inventory-0` and `SKU-43`, compare actual version and stock at the replacem
    No. Test sources compile, but tests do not execute; run and report normal Maven verification separately.
 3. **Why does the web port work but not host gRPC on port 9091?**
    Only web port `8080` is published. The gRPC server listens on loopback within the container's network context.
+   For a Kubernetes Service, also check listener binding, selector labels, ready EndpointSlices, and the Service and target ports; a caller's `localhost` is not another Pod.
 4. **Why does a StatefulSet or single-host drill not prove durable multi-host failover?**
    Stable identity alone does not provide replication, fencing, or durable shared storage, and a single-host observation does not test independent host failure.
 5. **What does a client verify, and what does mTLS add?**
    It validates the server's certificate chain against trusted authority material and checks the intended peer name. With mTLS, the server additionally verifies a client certificate; that authentication alone does not authorize an operation.
 6. **Why might Kubernetes fail to use a successfully built Podman image?**
    Cluster nodes may use a different image store, VM, architecture, or registry. The exact image must be available to each eligible node; a cached mutable tag can also refer to an older build.
+   A digest identifies the intended content more precisely than a mutable tag; verify its provenance and node availability separately.
 7. **Which deployment fits one local demonstration?**
    A supervised process is often sufficient; a single container can help demonstrate packaging. Coordinated multi-workload deployment or rollout needs may justify Kubernetes, but its networking, security, upgrades, storage, and application recovery still need ownership. Podman and Kubernetes are different layers, not mutually exclusive choices.
+   Diagnose resource limits, signal forwarding, mount permissions, and probe behavior at their respective boundaries; a passing image build establishes none of them.
 8. **How do server TLS, mTLS, and proxy termination differ?**
    Server TLS lets a client verify the intended server; mTLS additionally authenticates a client certificate when the listener requires it. Choose based on the threat model and identity needs, including issuance and rotation costs. If a proxy terminates TLS, decide explicitly how the next hop is protected, which identity the application trusts, and how authorization is enforced.
 
@@ -257,7 +262,9 @@ Record the process identity, scrape times, bounded meter tags, and actual call/o
    The comparison reveals a possible shared slowdown or other confounder, not its cause. Both shards share a host and measuring tools, so investigate before attributing the result.
 4. **Why inspect all assault settings before latency injection?**
    Endpoint updates are partial: omitted settings can remain enabled, unintentionally expanding the intervention. Confirm the full configuration and disable unrelated assaults.
+   `level: 1` selects eligible watched invocations for the configured request assault; it does not create a network partition. Keep injection disabled by default and use only the verified isolated local environment.
 5. **What evidence supports a claim about a status, retry, or failover?**
    Record actual client statuses and server logs; establish a retry from correlated attempts and failover from ownership and data-continuity observations. An injected exception alone establishes none of them.
+   Proxy advice may throw outside normal application status mapping. `grpcurl` wall time also includes process and network overhead, and a quiet dashboard alone does not establish health; correlate direct probes, timestamps, stream state, and metrics.
 6. **Which evidence route fits each uncertainty?**
    Start with a deterministic test of the status mapping, a real-network positive and negative handshake for the TLS name, and a bounded runtime experiment with correlated attempts for the suspected retry. Complement these with integration tests, logs, metrics, or focused regression tests as appropriate. Do not run injection without the chapter's isolated environment, stop conditions, and restoration; each observation remains limited to the tested setup.
