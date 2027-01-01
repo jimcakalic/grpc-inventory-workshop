@@ -9,6 +9,10 @@ After this chapter, you should be able to explain why controlled fault injection
 
 ## Lecture Notes: Learn From a Disturbance
 
+### Why This Matters Before You Memorize Flags
+
+Building a dependable service includes learning how its parts behave at timing and proxy seams, not just making the happy path work. A controlled experiment turns a specific uncertainty into evidence you can use to improve the design and its tests. It is not theater: a dramatic disruption without a hypothesis, boundaries, and a way to restore the system teaches less than a small, well-observed intervention.
+
 A system may pass every test you wrote and still behave unexpectedly when real components interact. A deterministic test deliberately controls inputs, scheduling, or collaborators and checks a specific contract. It is an excellent way to reproduce a known boundary case: for example, an in-process inventory test can send a request and assert an exact response. It is also fast enough to run repeatedly. Its controlled environment, however, may not reproduce the process wiring, network timing, monitoring, and operator actions of a running deployment.
 
 Monitoring answers another question: what did our instruments observe while a system was running? A latency graph, a log, and a dashboard are useful evidence, but an ordinary period of normal traffic does not establish how the system reacts to a particular disturbance. An alert that never fires may mean the system stayed healthy, the workload never exercised the condition, or the alert cannot detect the problem. A quiet graph alone cannot distinguish those explanations.
@@ -184,6 +188,20 @@ After completing Chapter 14, you can design an isolated container version of the
 Suppose the affected samples are slower and the comparison samples remain fast. That supports the specific prediction under this configuration, workload, and observation window; it does not establish that production traffic, every RPC type, a different number of shards, or an entire failure class would behave the same way. Suppose both shards slow down. The common machine, CPU scheduling, another workload, or the measurement tool might be involved; the comparison has exposed a confounder, not proven its cause. Suppose the targeted calls fail with an unexpected code. Record the code and logs, locate the boundary where it arose, and make any stronger claim only after an appropriate test.
 
 An exception, delay, process termination, network partition, and data loss are different interventions. Neither a latency injection nor an exception injection tests the others. In particular, these shards hold separate local in-memory data, not replicas of one another. A healthy shard 0 cannot establish continuity of shard 1's data. Repeated polling is also not proof of an automatic retry of the same RPC, and a later successful read is not proof that a mutation was applied exactly once. If a result motivates a new requirement, write it as a specific contract and add controlled tests without replacing the evidence from the running system.
+
+### Common Pitfalls & Rapid Diagnosis
+
+| Symptom or assumption | First diagnostic step |
+| :--- | :--- |
+| A latency-only update has an unexpected effect | In Chaos Monkey `4.0.0`, `/assaults` updates are partial: omitted flags can remain active. Stop and restore, then inspect the full configuration rather than trusting the submitted payload. |
+| `level: 1` is mistaken for a network partition | Check the watcher, proxy boundary, and eligible invocation. This level selects every eligible invocation for the configured request assault; it does not partition the network. |
+| An injected exception is assumed to follow application gRPC status mapping | Correlate the actual client status with server logs and the proxy and application boundaries; advice can throw before normal application mapping. |
+| `grpcurl` wall time is treated as pure server latency | Compare the same baseline and intervention measurements and server-side timing boundaries; process startup and network overhead are included in wall time. |
+| A quiet dashboard is taken as proof of health | Check polling, stream state, timestamps, direct probes, and relevant metrics. Unchanged or stale content can appear quiet even when observation has stopped. |
+
+> **Verification note.** Injection remains disabled by default. Run only on an owned, disposable local host or isolated VM after verifying the firewall and all listener boundaries; loopback advertising alone does not secure the gRPC listener. If control or observation is lost, stop and follow the restoration procedure above.
+
+> **Where to Go Next.** Develop game-day runbooks with explicit ownership, stop conditions, and restoration; study distributed tracing and sampling so missing spans are not mistaken for missing calls. Consider bounded fault-injection CI gates in isolated environments, and turn confirmed incident lessons into deterministic post-incident regression tests where practical.
 
 ### Recap
 

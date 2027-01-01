@@ -262,7 +262,9 @@ Record the process identity, scrape times, bounded meter tags, and actual call/o
    The comparison reveals a possible shared slowdown or other confounder, not its cause. Both shards share a host and measuring tools, so investigate before attributing the result.
 4. **Why inspect all assault settings before latency injection?**
    Endpoint updates are partial: omitted settings can remain enabled, unintentionally expanding the intervention. Confirm the full configuration and disable unrelated assaults.
+   `level: 1` selects eligible watched invocations for the configured request assault; it does not create a network partition. Keep injection disabled by default and use only the verified isolated local environment.
 5. **What evidence supports a claim about a status, retry, or failover?**
    Record actual client statuses and server logs; establish a retry from correlated attempts and failover from ownership and data-continuity observations. An injected exception alone establishes none of them.
+   Proxy advice may throw outside normal application status mapping. `grpcurl` wall time also includes process and network overhead, and a quiet dashboard alone does not establish health; correlate direct probes, timestamps, stream state, and metrics.
 6. **Which evidence route fits each uncertainty?**
    Start with a deterministic test of the status mapping, a real-network positive and negative handshake for the TLS name, and a bounded runtime experiment with correlated attempts for the suspected retry. Complement these with integration tests, logs, metrics, or focused regression tests as appropriate. Do not run injection without the chapter's isolated environment, stop conditions, and restoration; each observation remains limited to the tested setup.
