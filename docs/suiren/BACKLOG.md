@@ -1,6 +1,6 @@
 # Suiren Documentation Completion Backlog
 
-Editorial completion checklist for the manuscript and its companion `suiren-starter`. All four part expansions and the whole-book build integration are complete; the remaining notes document the scope of validation and known rendering limitations.
+Historical editorial completion checklist for the original four-part expansion through Chapter 12 and its companion `suiren-starter`. Its whole-book integration checkpoint refers to that earlier scope, not the later Chapters 13–15 expansion or its outstanding verification; the remaining notes document the validation and rendering limitations at that checkpoint.
 
 ## Part I — From Procedural Java to Wire Contracts
 
@@ -37,7 +37,7 @@ Editorial completion checklist for the manuscript and its companion `suiren-star
 - [x] **Chapter 12:** Reconcile the actual reactor, multiplexed request path, local recovery, SSE updates, and migration route.
 - [x] Update both appendices, Part IV visuals, prompt entries, and all 16 revised ratios.
 
-## Whole-book integration
+## Earlier whole-book integration checkpoint
 
 - [x] Update both explicit build input lists and the main-matter boundaries for the new foundations chapters without redesigning the deferred footer.
 - [x] Check all chapter and figure references, image-prompt entries, the 57-question answer mapping, and all 16 revised instructional/exercise ratios.
@@ -50,4 +50,4 @@ Editorial completion checklist for the manuscript and its companion `suiren-star
 - DOCX structure preserves the cover, front-matter, and main-matter sections; heading extraction confirms foundations, numbered chapters, and appendices appear in order.
 - The PDF extraction shows the cover on page 1 and Roman-numbered contents on page 2. A page-by-page visual review of all footer placements was not completed.
 - WeasyPrint reports three unsupported CSS properties. DOCX contains 30 media entries but warns that `rsvg-convert` is unavailable for SVG PNG fallbacks; compatibility with viewers requiring PNG fallback was not visually checked.
-- The counting script reports all 16 chapters within 3:1–4:1; counts are recorded in `EDITORIAL_BALANCE.md`.
+- The counting script reports instructional/exercise ratios; counts are recorded in `EDITORIAL_BALANCE.md`. The editorial minimum is 3:1, with no upper limit that requires removing useful teaching material.

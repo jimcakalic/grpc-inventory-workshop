@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 340" width="760" height="340" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif">
+  <title>Figure 1.4: An illustrative unary request</title>
+  <desc>A stub call with a deadline enters client gRPC and HTTP/2 framing before a socket write. TCP carries bytes from the client endpoint to the server endpoint and acknowledges received bytes. Server software reads and decodes the message before its handler runs; the reply and final status return separately. The client deadline can expire at any stage, and the ordering shown is illustrative.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
@@ -9,7 +11,7 @@
   </defs>
   <rect x="1" y="1" width="758" height="338" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
   <text x="24" y="28" font-size="14" font-weight="700" fill="#1e293b">Figure 1.4: Life of a Unary gRPC Request Across Buffers and Layers</text>
-  <text x="24" y="46" font-size="11" fill="#475569">Socket send/receive buffers decouple TCP ACKs from application execution and deadline expiration</text>
+  <text x="24" y="46" font-size="11" fill="#475569">One possible sequence on one connection; a local deadline can expire at any stage</text>
   <line x1="24" y1="56" x2="736" y2="56" stroke="#cbd5e1" stroke-width="1"/>
   
   <rect x="28" y="68" width="126" height="30" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
@@ -17,15 +19,15 @@
   <line x1="91" y1="98" x2="91" y2="322" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4,4"/>
 
   <rect x="180" y="68" width="126" height="30" rx="4" fill="#fff7ed" stroke="#9a3412" stroke-width="1.5"/>
-  <text x="243" y="88" text-anchor="middle" font-size="10.5" font-weight="700" fill="#7c2d12">Client Socket Buf</text>
+  <text x="243" y="88" text-anchor="middle" font-size="10.5" font-weight="700" fill="#7c2d12">Client gRPC / HTTP/2</text>
   <line x1="243" y1="98" x2="243" y2="322" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4,4"/>
 
   <rect x="332" y="68" width="126" height="30" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
-  <text x="395" y="88" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e293b">HTTP/2 Stream</text>
+  <text x="395" y="88" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e293b">Client TCP / socket</text>
   <line x1="395" y1="98" x2="395" y2="322" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4,4"/>
 
   <rect x="484" y="68" width="126" height="30" rx="4" fill="#fff7ed" stroke="#9a3412" stroke-width="1.5"/>
-  <text x="547" y="88" text-anchor="middle" font-size="10.5" font-weight="700" fill="#7c2d12">Server Socket Buf</text>
+  <text x="547" y="88" text-anchor="middle" font-size="10.5" font-weight="700" fill="#7c2d12">Server TCP / socket</text>
   <line x1="547" y1="98" x2="547" y2="322" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4,4"/>
 
   <rect x="636" y="68" width="102" height="30" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
@@ -33,24 +35,23 @@
   <line x1="687" y1="98" x2="687" y2="322" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4,4"/>
 
   <line x1="91" y1="122" x2="239" y2="122" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="167" y="116" text-anchor="middle" font-size="9" fill="#1e293b">1. write bytes + start deadline</text>
+  <text x="167" y="116" text-anchor="middle" font-size="9" fill="#1e293b">1. call with deadline</text>
 
   <line x1="243" y1="150" x2="391" y2="150" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="319" y="144" text-anchor="middle" font-size="9" fill="#1e293b">2. HEADERS + DATA frames</text>
+  <text x="319" y="144" text-anchor="middle" font-size="9" fill="#1e293b">2. frame; local write accepted</text>
 
   <line x1="395" y1="178" x2="543" y2="178" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="471" y="172" text-anchor="middle" font-size="9" fill="#1e293b">3. TCP segments arrive</text>
+  <text x="471" y="172" text-anchor="middle" font-size="9" fill="#1e293b">3. bytes sent over TCP</text>
 
   <line x1="547" y1="198" x2="399" y2="198" stroke="#9a3412" stroke-width="1.6" stroke-dasharray="4,2" marker-end="url(#arrow-ember)"/>
-  <text x="471" y="211" text-anchor="middle" font-size="9" fill="#7c2d12">4. TCP ACK (kernel only!)</text>
+  <text x="471" y="211" text-anchor="middle" font-size="9" fill="#7c2d12">4. TCP ACK for received bytes</text>
 
   <line x1="547" y1="238" x2="683" y2="238" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="617" y="232" text-anchor="middle" font-size="9" fill="#1e293b">5. read &amp; execute RPC</text>
+  <text x="617" y="232" text-anchor="middle" font-size="9" fill="#1e293b">5. read, decode, execute</text>
 
-  <line x1="687" y1="274" x2="247" y2="274" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="467" y="268" text-anchor="middle" font-size="9" fill="#1e293b">6. DATA + Trailers reply (if not lost/delayed)</text>
+  <line x1="687" y1="274" x2="95" y2="274" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="391" y="268" text-anchor="middle" font-size="9" fill="#1e293b">6. response and final status via gRPC / HTTP/2 / TCP (if delivered in time)</text>
 
-  <line x1="91" y1="306" x2="239" y2="306" stroke="#9a3412" stroke-width="1.6" marker-end="url(#arrow-ember)"/>
-  <text x="167" y="300" text-anchor="middle" font-size="9" fill="#7c2d12">7. if timer expires: DEADLINE_EXCEEDED</text>
+  <text x="95" y="306" text-anchor="start" font-size="9" fill="#7c2d12">Local deadline may expire at any stage: DEADLINE_EXCEEDED is not proof of no execution.</text>
 
 </svg>

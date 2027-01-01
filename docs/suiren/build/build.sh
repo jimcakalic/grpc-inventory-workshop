@@ -85,58 +85,59 @@ fi
 
 PYTHON_BIN=""
 if [[ "$TARGET" == "all" || "$TARGET" == "docx" ]]; then
-  if command -v python3 >/dev/null 2>&1; then
+  if command -v python3 >/dev/null 2>&1 && python3 -c 'import sys; sys.exit(sys.version_info.major != 3)' >/dev/null 2>&1; then
     PYTHON_BIN="$(command -v python3)"
-  elif command -v python >/dev/null 2>&1; then
+  elif command -v python >/dev/null 2>&1 && python -c 'import sys; sys.exit(sys.version_info.major != 3)' >/dev/null 2>&1; then
     PYTHON_BIN="$(command -v python)"
   else
     printf 'Python 3 was not found on PATH; it is required to add DOCX page footers.\n' >&2
     exit 1
   fi
 
-  case "$PYTHON_BIN" in
-    *.exe|*.EXE)
-      PYTHON_WINDOWS_NATIVE=true
-      if [[ ${#PATH_CONVERTER[@]} -eq 0 ]]; then
-        if command -v wslpath >/dev/null 2>&1; then
-          PATH_CONVERTER=(wslpath -w)
-        elif command -v cygpath >/dev/null 2>&1; then
-          PATH_CONVERTER=(cygpath -w)
-        else
-          printf 'wslpath or cygpath is required when Bash invokes native Windows Python.\n' >&2
-          exit 1
-        fi
+  if [[ "$("$PYTHON_BIN" -c 'import os; print(os.name)')" == "nt" ]]; then
+    PYTHON_WINDOWS_NATIVE=true
+    if [[ ${#PATH_CONVERTER[@]} -eq 0 ]]; then
+      if command -v wslpath >/dev/null 2>&1; then
+        PATH_CONVERTER=(wslpath -w)
+      elif command -v cygpath >/dev/null 2>&1; then
+        PATH_CONVERTER=(cygpath -w)
+      else
+        printf 'wslpath or cygpath is required when Bash invokes native Windows Python.\n' >&2
+        exit 1
       fi
-      ;;
-  esac
+    fi
+  fi
 fi
 
 FILES=(
-  "$ROOT/manuscript/00-title-page.md"
-  "$ROOT/manuscript/00-preface.md"
-  "$ROOT/manuscript/00-technical-requirements.md"
-  "$ROOT/manuscript/00-intro-agents-and-objects.md"
-  "$ROOT/manuscript/00-how-to-use-this-book.md"
-  "$ROOT/manuscript/00-part-i-foundations.md"
-  "$ROOT/manuscript/01-chapter-01.md"
-  "$ROOT/manuscript/02-chapter-02.md"
-  "$ROOT/manuscript/03-chapter-03.md"
-  "$ROOT/manuscript/03a-part-ii-foundations.md"
-  "$ROOT/manuscript/04-chapter-04.md"
-  "$ROOT/manuscript/05-chapter-05.md"
-  "$ROOT/manuscript/06-chapter-06.md"
-  "$ROOT/manuscript/06a-part-iii-foundations.md"
-  "$ROOT/manuscript/07-chapter-07.md"
-  "$ROOT/manuscript/08-chapter-08.md"
-  "$ROOT/manuscript/09-chapter-09.md"
-  "$ROOT/manuscript/09a-part-iv-foundations.md"
-  "$ROOT/manuscript/10-chapter-10.md"
-  "$ROOT/manuscript/11-chapter-11.md"
-  "$ROOT/manuscript/12-chapter-12.md"
-  "$ROOT/manuscript/13-appendix-a-authoring-transparency.md"
-  "$ROOT/manuscript/14-appendix-b-answer-key.md"
-  "$ROOT/manuscript/15-appendix-c-principles-and-practices.md"
-  "$ROOT/manuscript/16-appendix-d-annotated-bibliography.md"
+  "$ROOT/manuscript/010-title-page.md"
+  "$ROOT/manuscript/020-preface.md"
+  "$ROOT/manuscript/030-technical-requirements.md"
+  "$ROOT/manuscript/040-intro-agents-and-objects.md"
+  "$ROOT/manuscript/050-how-to-use-this-book.md"
+  "$ROOT/manuscript/060-part-i-foundations.md"
+  "$ROOT/manuscript/070-chapter-01.md"
+  "$ROOT/manuscript/080-chapter-02.md"
+  "$ROOT/manuscript/090-chapter-03.md"
+  "$ROOT/manuscript/100-part-ii-foundations.md"
+  "$ROOT/manuscript/110-chapter-04.md"
+  "$ROOT/manuscript/120-chapter-05.md"
+  "$ROOT/manuscript/130-chapter-06.md"
+  "$ROOT/manuscript/140-part-iii-foundations.md"
+  "$ROOT/manuscript/150-chapter-07.md"
+  "$ROOT/manuscript/160-chapter-08.md"
+  "$ROOT/manuscript/170-chapter-09.md"
+  "$ROOT/manuscript/180-part-iv-foundations.md"
+  "$ROOT/manuscript/190-chapter-10.md"
+  "$ROOT/manuscript/200-chapter-11.md"
+  "$ROOT/manuscript/210-chapter-12.md"
+  "$ROOT/manuscript/220-chapter-13.md"
+  "$ROOT/manuscript/230-chapter-14.md"
+  "$ROOT/manuscript/240-chapter-15.md"
+  "$ROOT/manuscript/250-appendix-a-authoring-transparency.md"
+  "$ROOT/manuscript/260-appendix-b-answer-key.md"
+  "$ROOT/manuscript/270-appendix-c-principles-and-practices.md"
+  "$ROOT/manuscript/280-appendix-d-annotated-bibliography.md"
 )
 
 FILTER="$ROOT/filters/suiren-filter.lua"

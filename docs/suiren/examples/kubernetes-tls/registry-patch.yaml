@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grpc-registry
+spec:
+  template:
+    spec:
+      containers:
+        - name: registry
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: tls
+            - name: GRPC_TLS_SERVER_CERTIFICATE_CHAIN
+              value: /run/suiren-tls/registry.crt
+            - name: GRPC_TLS_SERVER_PRIVATE_KEY
+              value: /run/suiren-tls/registry.key
+            - name: GRPC_TLS_TRUST_CERTIFICATE
+              value: /run/suiren-tls/ca.crt
+            - name: GRPC_TLS_SERVER_MUTUAL_TLS
+              value: "true"
+          volumeMounts:
+            - name: suiren-registry-tls
+              mountPath: /run/suiren-tls
+              readOnly: true
+      volumes:
+        - name: suiren-registry-tls
+          secret:
+            secretName: suiren-registry-tls

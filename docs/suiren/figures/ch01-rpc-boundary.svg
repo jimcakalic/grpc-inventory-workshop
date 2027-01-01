@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 230" width="760" height="230" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif">
+  <title>Figure 1.5: The inventory client adapter seam</title>
+  <desc>A caller uses the InventoryClient contract. GrpcInventoryClient implements that contract and translates between typed domain outcomes and the generated gRPC stub; the network carries requests to the server.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
@@ -8,7 +10,7 @@
     </marker>
   </defs>
   <rect x="1" y="1" width="758" height="228" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
-  <text x="24" y="28" font-size="14" font-weight="700" fill="#1e293b">Figure 1.1: Crossing the Network Boundary</text>
+  <text x="24" y="28" font-size="14" font-weight="700" fill="#1e293b">Figure 1.5: Crossing the Network Boundary</text>
   <text x="24" y="46" font-size="11" fill="#475569">Hiding gRPC stubs and StatusRuntimeException behind a clean InventoryClient seam</text>
   <line x1="24" y1="56" x2="736" y2="56" stroke="#cbd5e1" stroke-width="1"/>
   <rect x="24" y="92" width="150" height="72" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
@@ -16,13 +18,13 @@
   <text x="99.0" y="136" text-anchor="middle" font-size="10.5" fill="#475569">knows typed outcomes</text>
   <text x="99.0" y="151" text-anchor="middle" font-size="10" fill="#475569">zero gRPC imports</text><line x1="174" y1="128" x2="224" y2="128" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
   <text x="199.0" y="121.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">call()</text><rect x="228" y="92" width="175" height="72" rx="6" fill="#fff7ed" stroke="#9a3412" stroke-width="1.8"/>
-  <text x="315.5" y="118" text-anchor="middle" font-size="12" font-weight="700" fill="#7c2d12">InventoryClient</text>
-  <text x="315.5" y="136" text-anchor="middle" font-size="10.5" fill="#475569">Boundary Adapter</text>
+  <text x="315.5" y="118" text-anchor="middle" font-size="11" font-weight="700" fill="#7c2d12">GrpcInventoryClient</text>
+  <text x="315.5" y="136" text-anchor="middle" font-size="10.5" fill="#475569">implements InventoryClient</text>
   <text x="315.5" y="151" text-anchor="middle" font-size="10" fill="#475569">Facade / Information Hiding</text><line x1="403" y1="128" x2="453" y2="128" stroke="#9a3412" stroke-width="1.8" marker-end="url(#arrow-ember)"/>
-  <text x="428.0" y="121.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#9a3412">stub + deadline</text><rect x="457" y="92" width="145" height="72" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+  <text x="428.0" y="121.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#9a3412">RPC</text><rect x="457" y="92" width="145" height="72" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
   <text x="529.5" y="118" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">ManagedChannel</text>
-  <text x="529.5" y="136" text-anchor="middle" font-size="10.5" fill="#475569">HTTP/2 + Protobuf</text>
-  <text x="529.5" y="151" text-anchor="middle" font-size="10" fill="#475569">reused connection pool</text><line x1="602" y1="128" x2="636" y2="128" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="529.5" y="136" text-anchor="middle" font-size="10.5" fill="#475569">gRPC transport</text>
+  <text x="529.5" y="151" text-anchor="middle" font-size="10" fill="#475569">manages connections</text><line x1="602" y1="128" x2="636" y2="128" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
   <text x="619.0" y="121.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">wire</text><rect x="640" y="92" width="96" height="72" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
   <text x="688.0" y="118" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">Remote</text>
   <text x="688.0" y="136" text-anchor="middle" font-size="10.5" fill="#475569">Server</text>

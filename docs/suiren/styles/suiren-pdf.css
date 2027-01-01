@@ -110,6 +110,30 @@ body {
   counter-reset: listing;
 }
 
+.preface-text {
+  line-height: 1.4;
+}
+
+.foundations-exercises {
+  line-height: 1.4;
+}
+
+.foundations-exercises h2 {
+  margin-top: 10pt;
+}
+
+.breakable-evidence-table table {
+  break-inside: auto;
+}
+
+.breakable-evidence-table tr {
+  break-inside: avoid;
+}
+
+.balanced-chapter-close {
+  break-before: page;
+}
+
 /* Dedicated Contents Page & Two-Column Subheading TOC */
 #TOC, nav#TOC, .contents-page {
   page: frontmatter;
@@ -289,6 +313,14 @@ pre.numberSource code {
   white-space: normal;
 }
 
+pre.numberSource.keep-together {
+  break-inside: avoid;
+}
+
+pre.numberSource.compact-fixture {
+  font-size: 7.5pt;
+}
+
 pre.numberSource code > span {
   display: block;
   counter-increment: source-line;
@@ -386,6 +418,7 @@ pre.numberSource a {
 
 /* Keep a numbered implementation step with its code, while allowing long listings to paginate. */
 .lecture ol > li > p:first-child {
+  break-inside: avoid;
   break-after: avoid;
 }
 
@@ -395,6 +428,10 @@ pre.numberSource a {
 
 .lecture ol > li > .sourceCode pre {
   break-inside: auto;
+}
+
+.lecture ol > li > .sourceCode pre.keep-together {
+  break-inside: avoid;
 }
 
 /* Pedagogy Callout Blocks */
@@ -449,6 +486,7 @@ pre.numberSource a {
 .section-callout-intuition {
   border-left-color: #b45309;
   background-color: #fffbeb;
+  break-inside: avoid;
 }
 
 .section-callout-intuition > h2,
@@ -459,6 +497,7 @@ pre.numberSource a {
 .section-callout-verification-gate {
   border-left-color: #9a3412;
   background-color: #fff7ed;
+  break-inside: avoid;
 }
 
 .section-callout-verification-gate > h2,

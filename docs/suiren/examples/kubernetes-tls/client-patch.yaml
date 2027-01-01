@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inventory-client
+spec:
+  template:
+    spec:
+      containers:
+        - name: inventory-client
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: tls
+            - name: GRPC_TLS_TRUST_CERTIFICATE
+              value: /run/suiren-tls/ca.crt
+            - name: GRPC_TLS_MUTUAL_TLS
+              value: "true"
+            - name: SPRING_APPLICATION_JSON
+              value: '{"grpc":{"tls":{"client":{"certificate-chain":"/run/suiren-tls/client.crt","private-key":"/run/suiren-tls/client.key"}}}}'
+          volumeMounts:
+            - name: suiren-client-tls
+              mountPath: /run/suiren-tls
+              readOnly: true
+      volumes:
+        - name: suiren-client-tls
+          secret:
+            secretName: suiren-client-tls

@@ -1,43 +1,64 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="430" viewBox="0 0 1000 430" role="img" aria-labelledby="title description">
-  <title id="title">Inbound demand and outbound readiness control opposite stream directions</title>
-  <desc id="description">A server grants request(n) credits for inbound client messages. Separately, server-side isReady and onReady callbacks guide outbound response production. Application queues still need finite capacity and terminal cleanup.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="520" viewBox="0 0 1000 520" role="img" aria-labelledby="title description">
+  <title id="title">Local stream demand and readiness versus HTTP/2 flow control</title>
+  <desc id="description">In a proposed bidirectional RPC, client request messages travel through both gRPC runtimes to the server application. The server calls request(n) locally on its outbound observer to allow inbound message delivery; this API call is not a wire message. Response messages travel in the opposite direction. Local server isReady and onReady signals guide the server application when producing responses. HTTP/2 stream and connection byte windows and WINDOW_UPDATE frames are separate transport mechanisms. Application queues and message sizes still need bounds. The workshop order and multiplexed handlers use automatic inbound flow control; ProductListStream uses outbound readiness.</desc>
   <defs>
     <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#9a3412" /></marker>
-    <marker id="arrow-muted" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#475569" /></marker>
+    <marker id="local-arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#475569" /></marker>
     <style>
       .head { font-family: Arial, sans-serif; font-size: 20px; font-weight: 700; fill: #1e293b; }
-      .text { font: 15px Arial, sans-serif; fill: #334155; }
-      .small { font: 13px Arial, sans-serif; fill: #475569; }
-      .box { fill: #f8fafc; stroke: #64748b; stroke-width: 2; rx: 12; }
-      .credit { fill: #fff7ed; stroke: #c2410c; stroke-width: 2; rx: 12; }
-      .data { stroke: #9a3412; stroke-width: 3; marker-end: url(#arrow); }
-      .control { stroke: #475569; stroke-width: 2.5; stroke-dasharray: 8 6; marker-end: url(#arrow-muted); }
+      .label { font-family: Arial, sans-serif; font-size: 16px; font-weight: 700; fill: #1e293b; }
+      .text { font-family: Arial, sans-serif; font-size: 15px; fill: #334155; }
+      .small { font-family: Arial, sans-serif; font-size: 14px; fill: #475569; }
+      .box { fill: #f8fafc; stroke: #64748b; stroke-width: 2; rx: 10; }
+      .server { fill: #fff7ed; stroke: #c2410c; stroke-width: 2; rx: 10; }
+      .data { fill: none; stroke: #9a3412; stroke-width: 3; marker-end: url(#arrow); }
+      .local { fill: none; stroke: #475569; stroke-width: 2.5; stroke-dasharray: 7 5; marker-end: url(#local-arrow); }
     </style>
   </defs>
-  <rect width="1000" height="430" fill="#ffffff" />
-  <text x="35" y="42" class="head">One bidirectional RPC, two independent flow-control directions</text>
-  <rect x="55" y="100" width="190" height="92" class="box" />
-  <text x="82" y="135" class="head">Client</text>
-  <text x="82" y="163" class="small">inbound producer</text>
-  <rect x="755" y="100" width="190" height="92" class="box" />
-  <text x="782" y="135" class="head">Server</text>
-  <text x="782" y="163" class="small">inbound consumer</text>
-  <line x1="250" y1="125" x2="752" y2="125" class="data" />
-  <text x="410" y="114" class="text">request messages</text>
-  <line x1="752" y1="170" x2="250" y2="170" class="control" />
-  <text x="410" y="193" class="text">request(n) grants inbound credits</text>
+  <rect width="1000" height="520" fill="#ffffff" />
+  <text x="30" y="32" class="head">One bidi RPC: distinguish local API signals from transport</text>
 
-  <rect x="55" y="245" width="190" height="92" class="box" />
-  <text x="82" y="280" class="head">Client</text>
-  <text x="82" y="308" class="small">outbound consumer</text>
-  <rect x="755" y="245" width="190" height="92" class="credit" />
-  <text x="782" y="280" class="head">Server</text>
-  <text x="782" y="308" class="small">isReady / onReady</text>
-  <line x1="752" y1="270" x2="250" y2="270" class="data" />
-  <text x="415" y="259" class="text">response messages</text>
-  <line x1="250" y1="315" x2="752" y2="315" class="control" />
-  <text x="400" y="340" class="small">transport readiness guides outbound production</text>
+  <text x="30" y="62" class="label">Inbound requests: proposed manual server demand</text>
+  <rect x="30" y="95" width="175" height="72" class="box" />
+  <text x="48" y="124" class="label">Client app</text>
+  <text x="48" y="148" class="small">sends requests</text>
+  <rect x="260" y="95" width="175" height="72" class="box" />
+  <text x="278" y="124" class="label">Client gRPC</text>
+  <text x="278" y="148" class="small">local runtime</text>
+  <rect x="540" y="95" width="175" height="72" class="box" />
+  <text x="558" y="124" class="label">Server gRPC</text>
+  <text x="558" y="148" class="small">local runtime</text>
+  <rect x="770" y="95" width="200" height="72" class="server" />
+  <text x="788" y="124" class="label">Server app</text>
+  <text x="788" y="148" class="small">inbound observer</text>
+  <path d="M205 132 H256" class="data" />
+  <path d="M435 132 H536" class="data" />
+  <path d="M715 132 H766" class="data" />
+  <text x="450" y="118" class="small">requests</text>
+  <path d="M870 167 V205 H627 V171" class="local" />
+  <text x="655" y="225" class="text">request(n): local message demand</text>
 
-  <rect x="55" y="372" width="890" height="42" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5" rx="8" />
-  <text x="75" y="399" class="small">Neither signal bounds every application queue, message size, or HTTP/2 buffer; serialize callbacks and define terminal cleanup.</text>
+  <text x="30" y="265" class="label">Outbound responses: local server readiness</text>
+  <rect x="30" y="298" width="175" height="72" class="box" />
+  <text x="48" y="327" class="label">Client app</text>
+  <text x="48" y="351" class="small">receives responses</text>
+  <rect x="260" y="298" width="175" height="72" class="box" />
+  <text x="278" y="327" class="label">Client gRPC</text>
+  <text x="278" y="351" class="small">local runtime</text>
+  <rect x="540" y="298" width="175" height="72" class="box" />
+  <text x="558" y="327" class="label">Server gRPC</text>
+  <text x="558" y="351" class="small">outbound observer</text>
+  <rect x="770" y="298" width="200" height="72" class="server" />
+  <text x="788" y="327" class="label">Server app</text>
+  <text x="788" y="351" class="small">sends responses</text>
+  <path d="M260 335 H209" class="data" />
+  <path d="M540 335 H439" class="data" />
+  <path d="M770 335 H719" class="data" />
+  <text x="448" y="321" class="small">responses</text>
+  <path d="M627 370 V407 H870 V374" class="local" />
+  <text x="656" y="427" class="text">isReady / onReady: local signal</text>
+
+  <text x="30" y="453" class="small">HTTP/2 byte windows and WINDOW_UPDATE frames are separate; request(n) is not a wire credit.</text>
+  <text x="30" y="474" class="small">Bound application queues and message sizes separately. The workshop order/bidi handlers use</text>
+  <text x="30" y="495" class="small">automatic inbound demand; ProductListStream uses outbound readiness for server streaming.</text>
 </svg>

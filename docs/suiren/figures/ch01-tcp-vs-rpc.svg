@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" width="760" height="250" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif">
+  <title>Figure 1.1: TCP acknowledgement versus application completion</title>
+  <desc>A client sends bytes to the server TCP stack, which acknowledges transport receipt. Separately, the server application reads and processes a request and may send a reply. The acknowledgement does not report application execution or a result.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
@@ -9,22 +11,22 @@
   </defs>
   <rect x="1" y="1" width="758" height="248" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
   <text x="24" y="28" font-size="14" font-weight="700" fill="#1e293b">Figure 1.1: TCP Byte-Stream Delivery vs. RPC Application Completion</text>
-  <text x="24" y="46" font-size="11" fill="#475569">TCP ACKs confirm packets reached the OS kernel, not that application code finished or replied</text>
+  <text x="24" y="46" font-size="11" fill="#475569">TCP ACKs acknowledge received byte sequence space, not application completion or reply</text>
   <line x1="24" y1="56" x2="736" y2="56" stroke="#cbd5e1" stroke-width="1"/>
   <rect x="24" y="78" width="175" height="138" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
   <text x="111.5" y="100" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">Client Process</text>
   <text x="111.5" y="117" text-anchor="middle" font-size="10" fill="#475569">JVM + Stub</text>
   <text x="111.5" y="131" text-anchor="middle" font-size="9.5" fill="#475569">Deadline timer runs here</text><rect x="290" y="78" width="180" height="62" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
   <text x="380.0" y="100" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">OS Kernel (TCP)</text>
-  <text x="380.0" y="117" text-anchor="middle" font-size="10" fill="#475569">Buffers packets</text>
+  <text x="380.0" y="117" text-anchor="middle" font-size="10" fill="#475569">Receives TCP bytes</text>
   <text x="380.0" y="131" text-anchor="middle" font-size="9.5" fill="#475569">Sends TCP ACK</text><rect x="290" y="154" width="180" height="62" rx="6" fill="#fff7ed" stroke="#9a3412" stroke-width="1.8"/>
   <text x="380.0" y="176" text-anchor="middle" font-size="11.5" font-weight="700" fill="#7c2d12">Server Process</text>
   <text x="380.0" y="193" text-anchor="middle" font-size="10" fill="#475569">Executes handler</text>
-  <text x="380.0" y="207" text-anchor="middle" font-size="9.5" fill="#475569">Updates inventory</text><line x1="199" y1="108" x2="286" y2="108" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="380.0" y="207" text-anchor="middle" font-size="9.5" fill="#475569">Reads inventory</text><line x1="199" y1="108" x2="286" y2="108" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
   <text x="242.5" y="101.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">1. request bytes</text><line x1="286" y1="128" x2="199" y2="128" stroke="#9a3412" stroke-width="1.8" marker-end="url(#arrow-ember)"/>
-  <text x="242.5" y="142.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#9a3412">2. TCP ACK (not reply)</text><line x1="380" y1="140" x2="380" y2="152" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/><rect x="540" y="78" width="194" height="138" rx="6" fill="#fff7ed" stroke="#9a3412" stroke-width="1.8"/>
+  <text x="242.5" y="142.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#9a3412">2. TCP ACK</text><line x1="380" y1="140" x2="380" y2="152" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/><rect x="540" y="78" width="194" height="138" rx="6" fill="#fff7ed" stroke="#9a3412" stroke-width="1.8"/>
   <text x="637.0" y="100" text-anchor="middle" font-size="11.5" font-weight="700" fill="#7c2d12">What Client Knows</text>
   <text x="637.0" y="117" text-anchor="middle" font-size="10" fill="#475569">ACK != RPC done</text>
-  <text x="637.0" y="131" text-anchor="middle" font-size="9.5" fill="#475569">Stalled/dropped = AMBIGUOUS</text><line x1="470" y1="185" x2="536" y2="185" stroke="#9a3412" stroke-width="1.8" marker-end="url(#arrow-ember)"/>
-  <text x="503.0" y="178.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#9a3412">3. reply (can be lost)</text>
+  <text x="637.0" y="131" text-anchor="middle" font-size="9.5" fill="#475569">Stalled/dropped = AMBIGUOUS</text><line x1="286" y1="185" x2="199" y2="185" stroke="#9a3412" stroke-width="1.8" marker-end="url(#arrow-ember)"/>
+  <text x="242.5" y="178.0" text-anchor="middle" font-size="9.5" font-weight="600" fill="#9a3412">3. reply</text>
 </svg>
