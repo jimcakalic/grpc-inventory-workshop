@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="390" viewBox="0 0 1200 390" role="img" aria-labelledby="title desc">
+  <title id="title">htmx Target Swap Lifecycle</title>
+  <desc id="desc">Submitting the form sends its fields in a POST request. The server returns an HTML fragment. htmx selects the existing lookup-result element and replaces the entire element using outerHTML. The returned fragment supplies a new lookup-result element, preserving a target for the next submission.</desc>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/></marker></defs>
+  <rect x="1" y="1" width="1198" height="388" rx="12" fill="#ffffff" stroke="#cbd5e1"/>
+  <g font-family="Arial, sans-serif" fill="#1e293b">
+    <text x="30" y="39" font-size="25" font-weight="bold">Form Submit To Retained Swap Target</text>
+    <g fill="#f1f5f9" stroke="#94a3b8"><rect x="30" y="90" width="210" height="115" rx="8"/><rect x="270" y="90" width="210" height="115" rx="8"/><rect x="510" y="90" width="210" height="115" rx="8"/><rect x="750" y="90" width="210" height="115" rx="8"/><rect x="990" y="90" width="180" height="115" rx="8"/></g>
+    <g font-size="19"><text x="45" y="120">1. Submit Form</text><text x="45" y="151">Enter SKU</text><text x="285" y="120">2. HTTP Request</text><text x="285" y="151">POST /lookup</text><text x="525" y="120">3. Server Response</text><text x="525" y="151">HTML Fragment</text><text x="765" y="120">4. Replace Target</text><text x="765" y="151">outerHTML Swap</text><text x="1005" y="120">5. New Target</text><text x="1005" y="151">Ready Again</text></g>
+    <g stroke="#475569" stroke-width="2" fill="none" marker-end="url(#arrow)"><path d="M 240 147 H 260"/><path d="M 480 147 H 500"/><path d="M 720 147 H 740"/><path d="M 960 147 H 980"/><path d="M 1080 205 V 252 H 135 V 215"/></g>
+    <text x="420" y="277" font-size="18" fill="#9a3412">Next Submit Repeats The Loop</text>
+    <text x="30" y="325" font-size="19">Target: #lookup-result</text>
+    <text x="30" y="355" font-size="19">The Response Includes A New Element With The Same ID For The Next Swap.</text>
+  </g>
+</svg>

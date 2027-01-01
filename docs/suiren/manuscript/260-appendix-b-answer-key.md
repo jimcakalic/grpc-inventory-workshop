@@ -199,6 +199,7 @@ Rendezvous can be a defensible choice when membership changes matter, provided c
 ## Chapter 13: Server-Rendered Lookup and Live Inventory Snapshots
 1. **What happens without htmx?**
    The browser submits an ordinary GET, and `GET /lookup` renders the complete page.
+   With the enhancement, the separate POST route returns a fragment for the existing target; both routes are read-only lookups, not evidence that POST is generally idempotent.
 2. **Why is the preview initially pending despite the example data?**
    The example server has fixed data, but the learner's client adapter is still unfinished and does not issue the lookup.
 3. **Does a snapshot acknowledge a mutation or guarantee freshness?**
@@ -207,6 +208,7 @@ Rendezvous can be a defensible choice when membership changes matter, provided c
    Replayed snapshots can duplicate articles, and appended history can grow without a bound.
 5. **How might the lookup and an offline editor lead to different UI choices?**
    Server-rendered HTML with optional htmx fits a small lookup with a server-owned result and a normal-form fallback, at the cost of maintaining server-rendered routes and fragment contracts; enhancement also depends on the script being available. A state-heavy offline editor might justify React or Angular and additional client tooling, but the team must build and test offline persistence, synchronization, conflict handling, security, and accessibility. Other choices can be defensible given different team and deployment constraints.
+   In either design, validate mutations and retry behavior on the server, keep target IDs unique, and configure caching for the response representation and its sensitivity.
 
 ### Applied Exercise: Trace and Improve the Display
 
