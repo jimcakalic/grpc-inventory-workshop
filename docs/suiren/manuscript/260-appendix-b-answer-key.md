@@ -227,14 +227,17 @@ For `inventory-0` and `SKU-43`, compare actual version and stock at the replacem
    No. Test sources compile, but tests do not execute; run and report normal Maven verification separately.
 3. **Why does the web port work but not host gRPC on port 9091?**
    Only web port `8080` is published. The gRPC server listens on loopback within the container's network context.
+   For a Kubernetes Service, also check listener binding, selector labels, ready EndpointSlices, and the Service and target ports; a caller's `localhost` is not another Pod.
 4. **Why does a StatefulSet or single-host drill not prove durable multi-host failover?**
    Stable identity alone does not provide replication, fencing, or durable shared storage, and a single-host observation does not test independent host failure.
 5. **What does a client verify, and what does mTLS add?**
    It validates the server's certificate chain against trusted authority material and checks the intended peer name. With mTLS, the server additionally verifies a client certificate; that authentication alone does not authorize an operation.
 6. **Why might Kubernetes fail to use a successfully built Podman image?**
    Cluster nodes may use a different image store, VM, architecture, or registry. The exact image must be available to each eligible node; a cached mutable tag can also refer to an older build.
+   A digest identifies the intended content more precisely than a mutable tag; verify its provenance and node availability separately.
 7. **Which deployment fits one local demonstration?**
    A supervised process is often sufficient; a single container can help demonstrate packaging. Coordinated multi-workload deployment or rollout needs may justify Kubernetes, but its networking, security, upgrades, storage, and application recovery still need ownership. Podman and Kubernetes are different layers, not mutually exclusive choices.
+   Diagnose resource limits, signal forwarding, mount permissions, and probe behavior at their respective boundaries; a passing image build establishes none of them.
 8. **How do server TLS, mTLS, and proxy termination differ?**
    Server TLS lets a client verify the intended server; mTLS additionally authenticates a client certificate when the listener requires it. Choose based on the threat model and identity needs, including issuance and rotation costs. If a proxy terminates TLS, decide explicitly how the next hop is protected, which identity the application trusts, and how authorization is enforced.
 

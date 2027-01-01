@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="470" viewBox="0 0 1000 470" role="img" aria-labelledby="title desc">
+  <title id="title">JVM Memory Versus Container cgroup Limit</title>
+  <desc id="desc">The container memory limit covers more than the JVM heap: resident heap, JVM native memory, other processes, and charged file cache all contribute. The heap maximum is not the container limit or current usage. Exceeding the limit can trigger a cgroup out-of-memory kill, distinct from a Java OutOfMemoryError.</desc>
+  <rect x="1" y="1" width="998" height="468" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+  <g font-family="Arial, sans-serif" fill="#1e293b">
+    <text x="30" y="40" font-size="25" font-weight="bold">JVM Memory Versus Container cgroup Limit</text>
+    <text x="30" y="70" font-size="17" fill="#475569">Illustrative accounting, not proportional to actual usage</text>
+    <rect x="30" y="95" width="940" height="260" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
+    <text x="50" y="125" font-size="20" font-weight="bold">Container cgroup Memory Limit</text>
+    <rect x="50" y="145" width="570" height="185" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+    <text x="70" y="174" font-size="19" font-weight="bold">JVM Process</text>
+    <rect x="70" y="190" width="240" height="115" rx="6" fill="#ffffff" stroke="#64748b"/>
+    <text x="88" y="220" font-size="18" font-weight="bold">Resident Heap</text>
+    <text x="88" y="248" font-size="16">Heap Maximum (-Xmx)</text>
+    <text x="88" y="273" font-size="16">Is Not Current Usage</text>
+    <rect x="330" y="190" width="270" height="115" rx="6" fill="#ffffff" stroke="#64748b"/>
+    <text x="348" y="220" font-size="18" font-weight="bold">Native Memory</text>
+    <text x="348" y="248" font-size="16">Metaspace, Thread Stacks,</text>
+    <text x="348" y="273" font-size="16">Direct Buffers, JVM Internals</text>
+    <rect x="640" y="145" width="310" height="185" rx="8" fill="#fff7ed" stroke="#c2410c"/>
+    <text x="660" y="174" font-size="18" font-weight="bold">Other Charged Memory</text>
+    <text x="660" y="208" font-size="16">Other Processes</text>
+    <text x="660" y="235" font-size="16">Charged File Cache And</text>
+    <text x="660" y="262" font-size="16">Other Kernel Accounting</text>
+    <text x="30" y="391" font-size="17" font-weight="bold" fill="#9a3412">Leave Headroom Beyond -Xmx</text>
+    <text x="30" y="420" font-size="16">A cgroup OOM kill can terminate a process; a Java OutOfMemoryError is a different failure.</text>
+    <text x="30" y="445" font-size="16">The JVM may throw an OutOfMemoryError without the cgroup reaching its limit.</text>
+  </g>
+</svg>

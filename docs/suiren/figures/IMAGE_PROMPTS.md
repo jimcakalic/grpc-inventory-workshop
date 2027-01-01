@@ -32,6 +32,15 @@ Both `build/build.ps1` and `build/build.sh` pass `--resource-path` pointing at t
 ## SVG Diagrams and Optional Targets
 Referenced diagrams are passed to the document builders; actual display depends on output-format and viewer support. Other files and prompt targets are optional until referenced. Numbered chapters use chapter-specific diagrams where referenced; Chapter 9 instead refers back to the Part III foundations diagram `part3-foundations-stream-directions.svg` (Figure P3.3). Foundations chapters use separately named diagrams where a concept needs to be established before the numbered walkthroughs.
 
+**JVM Memory Versus Container cgroup Limit (`figures/jvm-memory-vs-cgroup-limit.svg`)**
+   * *Prompt:* Contrast resident heap and native JVM memory with other cgroup charges and the container limit. Distinguish `-Xmx` from current usage and the limit, and a Java `OutOfMemoryError` from a cgroup OOM kill. Show the need for headroom; do not imply proportional accounting.
+
+**PID 1 And SIGTERM Shutdown (`figures/pid1-sigterm-shutdown.svg`)**
+   * *Prompt:* Show the container runtime sending SIGTERM to PID 1, Java receiving it and running shutdown hooks, and bounded graceful shutdown. Explain that a shell wrapper must forward signals and reap children, or use `exec` to replace itself with Java; forced termination can prevent hooks from completing.
+
+**Kubernetes Probes And Lifecycle Timeline (`figures/k8s-probes-lifecycle-timeline.svg`)**
+   * *Prompt:* Distinguish startup suppression of readiness and liveness, readiness traffic eligibility, and restart on repeated startup or liveness failure. Show termination grace including `preStop`, followed by SIGTERM and eventual forced termination, with endpoint removal occurring concurrently and propagation delays possible.
+
 **htmx Fragment Versus SPA Loop (`figures/htmx-fragment-vs-spa-loop.svg`)**
    * *Prompt:* Contrast an htmx interaction, server-rendered HTML fragment, and browser swap with an SPA interaction, data response, and client-rendered page update. Show that each loop repeats on later interactions.
 

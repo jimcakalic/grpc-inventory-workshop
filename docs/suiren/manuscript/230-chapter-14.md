@@ -13,6 +13,46 @@ Running a Java application directly is the shortest path from source to feedback
 
 An image is a reusable, read-only template, not a running service. A container is an instance with a process and its own writable layer and network context. Starting two containers from one image gives two instances, not one shared JVM. Removing a container does not remove its image; without a separately managed volume, do not rely on the container's writable layer surviving removal. A tag such as `suiren-starter:local` is a convenient local name, not a guarantee of immutable contents or remote availability.
 
+> **Where to Go Next — Containers.** Explore [Linux namespaces](https://man7.org/linux/man-pages/man7/namespaces.7.html) and [seccomp](https://docs.kernel.org/userspace-api/seccomp_filter.html) to understand isolation and syscall filtering; neither makes an untrusted workload automatically safe.
+
+### Image Layers and Cache Boundaries
+
+Image builds can reuse cached layers when their instructions and inputs have not changed. Order `COPY` instructions so that stable dependency descriptors come before frequently edited source where the build recipe permits, then resolve dependencies before copying the source: a source edit can otherwise invalidate that layer and later work. Cache behavior depends on the builder and inputs; verify a changed dependency really invalidates the appropriate step. Multi-stage builds can leave build tools behind, but do not automatically remove secrets or vulnerabilities.
+
+Tags, including `:latest`, can be moved to different content. A digest identifies specific image content; record and verify the digest and its provenance when reproducibility matters. A non-root runtime user reduces privileges inside the container, but still needs access to its files and is not a substitute for host and cluster security controls.
+
+> **Where to Go Next — Images.** Learn how an [SBOM](https://www.cisa.gov/sbom) records components and how image signing and verification establish an intended publisher and artifact integrity. Neither alone proves an image is free of vulnerabilities.
+
+### Podman: Rootless and Daemonless
+
+Podman can run containers rootlessly under an ordinary user's account using user namespaces and mapped IDs. Its daemonless model starts processes without requiring a persistent central engine daemon; it does not mean containers lack processes, a host kernel, or security responsibilities. On Windows the Linux VM remains a separate boundary, and host file permissions and networking can differ from native Linux.
+
+> **Where to Go Next — Podman.** Explore [Quadlet and systemd](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html) for managed services. Before relying on `podman generate kube`, check the installed version's documentation for deprecation and supported alternatives.
+
+### Worked Reasoning: From Source to a Running Process
+
+Consider two edits to a Java application: one changes only a method body, while the other changes the dependency descriptor. A layered recipe that copies dependency descriptors and resolves dependencies before copying the source may reuse the dependency layer for the first edit. The second edit should invalidate the descriptor's layer and the steps that depend on it. This is a strategy, not a promise that every dependency will be downloaded only once: build arguments, base image changes, cache configuration, and networked dependency resolution can affect the outcome. Read the actual recipe and build output before attributing a fast build to cache reuse.
+
+The build context is also a boundary. A broad context can send files the build does not need, potentially including local credentials or generated output. An ignore file reduces that exposure, but it does not excuse inspecting the context or treating a builder as trusted without review. A file copied into a layer can remain in an earlier layer even if a later command removes it. Keep credentials out of the context and image layers, and use the builder's documented secret mechanism when a build legitimately requires one.
+
+After the build, distinguish the image's configured user from the identity that owns a mounted host directory. The image may set a numeric user that can read the application JAR but cannot write a volume. In rootless Podman, user-namespace mapping translates container IDs to host IDs; the same number inside the container need not denote the same host identity. Check the actual mapping and the directory's owner and permissions before changing either. An SELinux denial is a separate access-control decision, so ordinary Unix permissions alone do not rule it out.
+
+The image digest identifies content, whereas a tag provides a movable reference to content. A team can record both a readable tag and the resolved digest, then compare what the deployment actually pulled with what was reviewed. A digest is not a vulnerability assessment or a signature: trusted sourcing and signature verification answer different questions. Multi-architecture images can also involve an index and platform-specific manifests, so compare the appropriate resolved identifiers for the node's architecture.
+
+### Memory and Process Shutdown Are Separate Budgets
+
+A JVM heap is the region used for Java objects, not a measurement of every byte charged to a container. Metaspace, compiled code, native libraries, direct buffers, thread stacks, and other process or cgroup memory contribute to the total. The exact accounting depends on the operating system and cgroup configuration. A container limit that leaves no room beyond the heap can be exceeded even when the Java heap itself has not thrown an exception. Conversely, an `OutOfMemoryError` can arise from a JVM allocation limit without the container being killed. These are different failure observations.
+
+Start diagnosis with the container's termination state and events, then correlate timestamps with memory usage and application logs. `OOMKilled` is useful evidence of an out-of-memory termination; a bare exit code or `SIGKILL` is not enough to prove why it happened. Check which process was killed and whether the node itself experienced pressure. Review the JVM's effective flags and container awareness for the deployed Java version, not just the intended configuration. Choose a heap budget with measured non-heap headroom, test realistic load, and monitor the resulting limit and usage; increasing a limit without understanding the workload can merely postpone the failure.
+
+![JVM memory components share a container cgroup memory limit.](../figures/jvm-memory-vs-cgroup-limit.svg)
+
+Shutdown has its own time budget. When a runtime requests a stop, signal delivery first depends on the actual process tree. If Java is the container's entrypoint process, it can receive the stop signal directly; if a shell is PID 1, the shell must forward the signal or replace itself with the JVM. Do not assume every shell wrapper forwards signals. An init process may provide forwarding and child reaping, but its behavior and configuration still need verification.
+
+Once the JVM receives a graceful termination request, the application needs enough time to stop admitting work and execute its lifecycle callbacks. For a service using `SmartLifecycle`, inspect the actual implementation and observe readiness, active work, and completion rather than assuming signal receipt proves a successful drain. A container runtime or orchestrator can send a forced kill after its grace period; that later signal cannot be handled by the application. Align the application drain timeout with the orchestrator's budget, including any pre-stop work, and exercise an owned instance with a controlled in-flight request. Record completed, rejected, interrupted, and uncertain requests separately.
+
+![Signal delivery from the container runtime to the JVM during shutdown.](../figures/pid1-sigterm-shutdown.svg)
+
 ### Which Starter Do You Actually Have?
 
 The original **published** starter pinned at `2463dac9d5e397547709e31cae6c1010d1f1b670` contains the intentionally unfinished unary lookup exercise. It has **no application runtime or `Containerfile`**. A fresh clone of that revision cannot perform the container walkthrough below as written, even after the Chapter 1 adapter is completed.
@@ -81,6 +121,30 @@ Podman builds and runs containers; Kubernetes coordinates workloads, so using on
 | **StatefulSet** | A controller gives Pods stable ordinal identities and can associate persistent storage with them. Identity or a volume alone does not provide replication, fencing, or safe failover. |
 | **Service** | A stable networking abstraction for reaching selected Pods despite changing Pod addresses. A headless Service can expose individual endpoints; a Service is not encryption or an application-level discovery policy. |
 | **Probes** | Startup probes allow initialization time, readiness controls eligibility for ordinary Service traffic, and liveness can trigger a restart after repeated failures. An HTTP response or a passing probe proves only what its check actually measures. |
+
+![Startup, readiness, and liveness probes across a container lifecycle.](../figures/k8s-probes-lifecycle-timeline.svg)
+
+> **Where to Go Next — Kubernetes.** Study [StatefulSets and persistent volumes](https://kubernetes.io/docs/concepts/storage/persistent-volumes/), [CNI networking](https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/), [Ingress](https://kubernetes.io/docs/concepts/services-networking/ingress/), and [RBAC](https://kubernetes.io/docs/reference/access-authn-authz/rbac/). Storage, network exposure, and least-privilege access each require explicit design.
+
+### Worked Reasoning: Traffic and Probe Boundaries
+
+Suppose a client in one Pod calls `localhost`. That name refers to the client's own Pod network namespace; containers in that Pod share it, but a separate Pod has its own network context. A Service name instead resolves to a Service address or, for a headless Service, to endpoint addresses according to the cluster's DNS configuration. The Service's port and its target port need not be the same number. Verify the destination, protocol, and listener binding at each boundary before concluding that the application is unreachable.
+
+A Service selector matches Pod labels, not a Deployment's name. If the labels do not match, the Service can exist without useful endpoints. Read the Service selector, Pod labels, and EndpointSlices together, and consider readiness conditions as well as ports. A matching endpoint does not prove that the server listens on the right interface, that a network policy allows traffic, or that TLS names match. Conversely, directly reaching a Pod does not prove the Service selects it. These observations isolate different segments of the path.
+
+Probes answer different operational questions. A startup probe gives an application time to initialize; until it succeeds, Kubernetes suppresses liveness and readiness probing for that container. Once startup succeeds, readiness controls whether the Pod normally receives Service traffic. Readiness can change again later, and a failure alone does not restart the container. A liveness probe detects a condition for which restarting that container is intended; repeated failures can cause a restart. Without a startup probe, liveness timing must itself accommodate startup. These distinctions depend on the configured probes, thresholds, and Kubernetes behavior, not on the names of arbitrary application endpoints.
+
+Avoid putting a transient external dependency into liveness without considering the consequence: many otherwise healthy replicas could restart together during a dependency outage. Whether readiness should depend on that dependency is also a design decision; removing every replica from traffic can change the failure mode. Probe success is not a substitute for checking a real request and its contract. Compare probe events, endpoint readiness, restart counts, and application logs before changing thresholds, and test slow initialization as well as a genuinely stuck process.
+
+Configuration has a lifecycle too. Environment variables are supplied to a process when it starts; changing a ConfigMap or Secret does not rewrite the environment of an already running process. Mounted configuration has different update behavior and the application may still need to reread it. Check the delivery mechanism, the deployed Pod specification, and the application's documented reload support. If a rollout is needed, use the authorized workload procedure and verify the replacement actually receives the intended values. Never expose secret values in shared diagnostic output merely to prove a configuration changed.
+
+### A Diagnostic Sequence That Preserves Evidence
+
+When a deployment fails, first identify the exact workload, namespace, container, and observation time. A restart can replace a process before its logs are collected, and a new Pod can have a different address even when a controller preserves the workload name. Compare current and previous container termination information where available. Record whether the failure occurred during startup, after readiness, or during termination; those timelines point to different hypotheses. Inspect events and logs before changing settings, and avoid restarting a shared workload just to see whether it recovers.
+
+Next follow one request from its origin. Identify the caller's network context, the name or address it used, the destination port, the Service selector and endpoint if applicable, and the server's actual listener. A DNS response, an open port, and a successful application response are different pieces of evidence. If TLS is involved, verify the expected peer name and trust separately from network reachability. If the Service has no ready endpoint, investigate labels and readiness before changing the client. If a direct Pod request works but the Service does not, that narrows the search without establishing why the selection or routing failed.
+
+Change one justified setting at a time in an authorized environment and repeat the same observation. Save relevant timestamps and the effective configuration without recording secrets. Report a timeout, a refused connection, a probe failure, or a forced termination as the observation it is, not as proof of a preferred explanation. A corrected example remains evidence for that particular environment and workload; it does not establish that other nodes, images, traffic levels, or failure conditions behave identically.
 
 The separate `grpc-inventory-workshop` reference at pinned revision `19ad164f0c0abd20fa2ef8ae2f99d3d083a97120` has its own `Containerfile`, `k8s/` manifests, and container smoke scripts. Its `com.workshop.*` reactor is not the single-module `org.suiren` scaffold. For example, its inventory server manifest uses a StatefulSet and a headless Service; its probes and lifecycle checks belong to that workshop implementation, not to the starter.
 
@@ -344,6 +408,17 @@ Choose a disposable registry and shard, identify the exact client-to-server hop,
 | Drain and restoration | Before stopping the selected shard, arrange to observe readiness and the registry watch separately; record actual admitted-request outcomes and any scrape obtainable while the process remains reachable. Stop only the owned shard and restore or remove only resources created for the exercise. | The implementation begins shutdown by changing lifecycle readiness, closing mutation admission, waiting within the configured drain window, attempting a flush, and completing the heartbeat stream. Observation timing can miss intermediate states; a failed scrape after termination is not a zero gauge, and a flush error or stalled flush changes what can be concluded. |
 
 Counters can reset when a process is replaced, and concurrent calls can affect deltas. A server callback log does not show whether a particular `tracestate` was propagated: use an appropriate metadata observation or focused test for that question. Likewise, a single log entry cannot establish that a pooled thread's prior MDC was restored; Chapter 10's reused-worker and exception tests address selected cleanup cases. The transport carries context, but it does not create tracing spans. Keep results for authentication, propagation, callback scope, aggregate metrics, and draining in separate rows even if they refer to the same run.
+
+### Common Pitfalls and Rapid Diagnosis
+
+| Symptom | Diagnose and respond |
+| :--- | :--- |
+| JVM disappears with `SIGKILL` or Kubernetes reports `OOMKilled`, but logs contain no `OutOfMemoryError` | Inspect container termination reason, cgroup memory limits and usage, and node events. Heap is only part of process memory: native allocations, thread stacks, and other memory also need headroom. A kill can have other causes; verify the evidence before resizing. |
+| Shutdown exceeds the grace period and drain is incomplete | Inspect the actual PID 1 and process tree. A `sh -c` wrapper that does not forward `SIGTERM` can prevent Java from receiving it; use an appropriate exec-form entrypoint or forwarding init and test `SmartLifecycle` drain within the termination grace period. A later forced kill cannot run graceful hooks. |
+| Rootless container cannot write a mounted directory | Check host ownership, mapped UID/GID, directory permissions, and SELinux audit messages and labels where enabled. Select an appropriate mapping or mount labeling policy for the owned directory; do not disable SELinux or grant broad permissions as a shortcut. |
+| Service cannot reach a seemingly healthy application | `localhost` refers to the caller's network namespace, not an arbitrary Pod or Service. Check listener binding, Pod and Service addresses and ports, selectors against Pod labels, EndpointSlices and readiness, then network policy and routing. |
+| Slow startup restarts, or traffic reaches an unready application | Check startup, readiness, and liveness paths, ports, thresholds, and timing independently. Startup protects slow initialization, readiness gates normal Service traffic, and liveness failure can restart the container; do not use liveness as a dependency availability test without considering restart loops. |
+| Changed configuration has no effect | Environment variables in an existing process do not automatically reload when their source changes. Check the actual Pod specification and application configuration source, then perform an authorized rollout or use a documented reload mechanism; a new Pod must receive the intended values. |
 
 ### Recap
 
